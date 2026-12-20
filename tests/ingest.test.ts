@@ -64,6 +64,25 @@ describe('ingestFiles', () => {
     expect(data.activities).toHaveLength(4);
   });
 
+  it('caps each entry and the total decompressed size', async () => {
+    const zip = makeZip({
+      'a/videos_watched.json': json(igVideosWatched),
+      'b/liked_posts.json': json(igLikedOld),
+      'user_data_tiktok.json': json(tiktokNew),
+    });
+    const bytes = (v: unknown) => new TextEncoder().encode(json(v)).length;
+    const size = bytes(igVideosWatched) + bytes(igLikedOld);
+    const data = await ingestFiles([file('x.zip', zip)], undefined, {
+      maxEntryBytes: 10_000,
+      maxTotalBytes: size,
+    });
+    expect(data.activities.map((a) => a.platform)).not.toContain('tiktok');
+    expect(data.activities).toHaveLength(3);
+    await expect(
+      ingestFiles([file('x.zip', zip)], undefined, { maxEntryBytes: 10, maxTotalBytes: 1e9 }),
+    ).rejects.toThrow(/couldn’t find any/);
+  });
+
   it('dedupes the same export uploaded twice', async () => {
     const zip = makeZip({ 'user_data_tiktok.json': json(tiktokNew) });
     const data = await ingestFiles([file('a.zip', zip), file('b.zip', zip)]);

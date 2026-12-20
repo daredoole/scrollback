@@ -82,6 +82,19 @@ describe('helpers', () => {
     expect(tiktokTxtKind('Likes.json')).toBeUndefined();
   });
 
+  it('drops non-web links and treats __proto__ as an ordinary key', () => {
+    const [a] = parseTikTokJson({
+      Activity: { Likes: [{ Date: '2025-01-01 00:00:00', Link: 'javascript:alert(1)' }] },
+    }).activities;
+    expect(a).not.toHaveProperty('url');
+    const [b] = parseTikTokTxt(
+      'watch',
+      '__proto__: polluted\nDate: 2025-01-01 00:00:00\nLink: data:text/html,x',
+    );
+    expect(b).toEqual({ platform: 'tiktok', kind: 'watch', at: Date.UTC(2025, 0, 1) });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
   it('parses TXT blocks', () => {
     const acts = parseTikTokTxt('watch', tiktokTxt.replace(/\n/g, '\r\n'));
     expect(acts).toHaveLength(2);

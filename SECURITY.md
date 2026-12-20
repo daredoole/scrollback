@@ -8,3 +8,6 @@ Scrollback processes sensitive personal data entirely in the browser. We treat a
 
 Please report vulnerabilities privately through GitHub's **Security → Report a vulnerability** on this repository,
 not in a public issue. Include a minimal synthetic file that reproduces the problem; never send real export data.
+
+Private vulnerability reporting is enabled for this repository. See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md)
+for the threat model, past findings and the controls in place.

@@ -14,6 +14,10 @@ your top creators, your rewatched videos, your scroll personality, and a share c
 [![Deploy](../../actions/workflows/deploy.yml/badge.svg)](../../actions/workflows/deploy.yml)
 ![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)
 ![License MIT](https://img.shields.io/badge/license-MIT-blue)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/daredoole/scrollback/badge)](https://scorecard.dev/viewer/?uri=github.com/daredoole/scrollback)
+[![Sponsor](https://img.shields.io/badge/sponsor-%E2%99%A5-ff3d8b?logo=githubsponsors)](https://github.com/sponsors/daredoole)
+
+**[Open Scrollback →](https://daredoole.github.io/scrollback/)** · **[♥ Sponsor this project](https://github.com/sponsors/daredoole)**
 
 <img src="docs/screenshots/landing.jpg" alt="Scrollback landing page" width="860" />
 
@@ -49,6 +53,10 @@ Scrollback is a static site with no backend.
 - The production build ships a strict **Content-Security-Policy** with `connect-src 'none'`, so the page _cannot_ make network requests, even if it wanted to. An end-to-end test verifies this on every change.
 - There are no analytics, cookies, trackers, third-party fonts or CDNs, and no secrets or API keys in the repo.
 - Free-text from your export (comments, searches) is only ever inserted with `textContent`, never as HTML.
+- Trusted Types are enforced, so the browser refuses any HTML injection at all; links from your export are limited to `http(s)`.
+- Every CI action is pinned to a commit SHA; CodeQL, Dependabot, secret scanning and OpenSSF Scorecard run continuously.
+
+See the full **[security and privacy audit](docs/SECURITY_AUDIT.md)**.
 
 ## Get your data
 
@@ -59,6 +67,17 @@ Scrollback is a static site with no backend.
 
 Exports can take minutes to a few days to be ready. Upload the `.zip` exactly as downloaded.
 See [docs/DATA_FORMATS.md](docs/DATA_FORMATS.md) for the files Scrollback reads.
+
+## How accurate is it?
+
+Scrollback counts exactly what your export contains, and tells you what it doesn't contain:
+
+- **Instagram exports only a short window of watch history**, so Reels watch counts are partial. Likes, saves,
+  comments and searches go back much further. The ready screen shows each export's watch-history range.
+- **TikTok's watch history depth varies.** If it covers only part of the year you pick, the story says so.
+- Times are shown in your browser's time zone; exports store UTC.
+- Instagram labels written in other languages are understood (English, Spanish, Portuguese, French, German,
+  Italian, Turkish, plus language-independent fallbacks).
 
 ## How the numbers work
 
@@ -85,8 +104,8 @@ The first time you run e2e tests locally: `npx playwright install --with-deps ch
 
 ### Testing
 
-- **Unit and integration** (Vitest + jsdom): 135 tests with a **100% statements / branches / functions / lines** threshold enforced in CI. Covers the ZIP reader (including hand-built ZIP64 archives), both parsers with realistic fixtures, stats, slides, rendering, the story player (timers, keyboard, tap, hold, swipe), the share card (mock canvas), and the whole app flow against the real `index.html`.
-- **End-to-end** (Playwright, desktop and mobile Chrome): the CSP is present and blocks `fetch`, the demo plays through to a downloadable PNG, a real ZIP upload works, the HTML-export error appears, controls work, and no request ever leaves the origin.
+- **Unit and integration** (Vitest + jsdom): 145 tests with a **100% statements / branches / functions / lines** threshold enforced in CI. Covers the ZIP reader (including hand-built ZIP64 archives), both parsers with realistic fixtures, stats, slides, rendering, the story player (timers, keyboard, tap, hold, swipe), the share card (mock canvas), and the whole app flow against the real `index.html`.
+- **End-to-end** (Playwright, desktop and mobile Chrome): the CSP is present, blocks `fetch` and HTML injection, no CSP violation occurs, the demo plays through to a downloadable PNG, a real ZIP upload works, the HTML-export error appears, controls work, and no request ever leaves the origin.
 
 ### Project structure
 
@@ -120,6 +139,10 @@ Any static host works too: upload `dist/`. For an even stronger guarantee, also 
 Found an export layout Scrollback doesn't understand? Please open an issue using the
 _My export isn't recognized_ template. Share **file names and record shapes only, never your actual data**.
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support the project
+
+Scrollback is free, has no ads and never will. If it made you smile, **[sponsor it on GitHub](https://github.com/sponsors/daredoole)**. ♥
 
 ## License and disclaimer
 

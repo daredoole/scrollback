@@ -19,7 +19,10 @@ export interface Session {
 export interface WrappedStats {
   scope: Scope;
   platforms: Platform[];
+  /** Share of everything you did, per app. */
   platformSplit: Record<Platform, number>;
+  /** First and last watch inside the scope: exports often hold only part of the year. */
+  watchCoverage: { first: number; last: number; days: number } | null;
   username?: string;
   counts: Record<Kind, number>;
   total: number;
@@ -65,6 +68,18 @@ export function availableYears(activities: readonly Activity[]): number[] {
 export function startOfDay(ms: number): number {
   const d = new Date(ms);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+/** Min/max without spreading (exports can hold hundreds of thousands of rows). */
+export function span(items: readonly Activity[]): { first: number; last: number } | null {
+  if (items.length === 0) return null;
+  let first = Infinity;
+  let last = -Infinity;
+  for (const { at } of items) {
+    if (at < first) first = at;
+    if (at > last) last = at;
+  }
+  return { first, last };
 }
 
 const argmax = (values: number[]): number =>
@@ -135,7 +150,7 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
   const timeline = watches.length > 0 ? watches : acts;
 
   const platformSplit: Record<Platform, number> = { tiktok: 0, instagram: 0 };
-  for (const a of timeline) platformSplit[a.platform]++;
+  for (const a of acts) platformSplit[a.platform]++;
   const platforms = (['tiktok', 'instagram'] as const).filter((p) =>
     acts.some((a) => a.platform === p),
   );
@@ -225,10 +240,17 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
 
   const username = platforms.map((p) => dataset.usernames[p]).find(Boolean);
 
+  const watchSpan = span(watches);
+  const watchCoverage = watchSpan && {
+    ...watchSpan,
+    days: Math.round((startOfDay(watchSpan.last) - startOfDay(watchSpan.first)) / DAY_MS) + 1,
+  };
+
   const stats: WrappedStats = {
     scope,
     platforms,
     platformSplit,
+    watchCoverage,
     counts,
     total: acts.length,
     watchMinutes,
@@ -255,4 +277,31 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
   };
   if (username) stats.username = username;
   return stats;
+}
+
+export interface PlatformCoverage {
+  platform: Platform;
+  total: number;
+  first: number;
+  last: number;
+  watchFirst?: number;
+  watchLast?: number;
+}
+
+/** What each export actually contains, so the UI can be honest about gaps. */
+export function coverageByPlatform(activities: readonly Activity[]): PlatformCoverage[] {
+  const out: PlatformCoverage[] = [];
+  for (const platform of ['tiktok', 'instagram'] as const) {
+    const mine = activities.filter((a) => a.platform === platform);
+    if (mine.length === 0) continue;
+    const all = span(mine) as { first: number; last: number };
+    const watched = span(mine.filter((a) => a.kind === 'watch'));
+    const entry: PlatformCoverage = { platform, total: mine.length, ...all };
+    if (watched) {
+      entry.watchFirst = watched.first;
+      entry.watchLast = watched.last;
+    }
+    out.push(entry);
+  }
+  return out;
 }

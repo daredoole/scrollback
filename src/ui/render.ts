@@ -1,3 +1,4 @@
+import { safeHttpUrl } from '../lib/url';
 import { formatDecimal, formatInt } from './format';
 import { animateNumber, h } from './dom';
 import type { BigNumber, Slide, Visual } from './slides';
@@ -75,12 +76,16 @@ function renderVisual(v: Visual): HTMLElement {
           );
         }),
       );
-    case 'link':
-      return h(
-        'a',
-        { class: 'viz-link', href: v.url, target: '_blank', rel: 'noopener noreferrer' },
-        `Watch it again: ${v.label}`,
-      );
+    case 'link': {
+      const href = safeHttpUrl(v.url);
+      return href
+        ? h(
+            'a',
+            { class: 'viz-link', href, target: '_blank', rel: 'noopener noreferrer' },
+            `Watch it again: ${v.label}`,
+          )
+        : h('p', { class: 'viz-link' }, v.label);
+    }
   }
 }
 

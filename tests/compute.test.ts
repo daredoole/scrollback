@@ -3,6 +3,8 @@ import {
   availableYears,
   buildSessions,
   computeStats,
+  coverageByPlatform,
+  span,
   longestStreak,
   MAX_VIDEO_MS,
   SESSION_GAP_MS,
@@ -91,7 +93,8 @@ describe('computeStats', () => {
       save: 0,
     });
     expect(s.platforms).toEqual(['tiktok', 'instagram']);
-    expect(s.platformSplit).toEqual({ tiktok: 3, instagram: 2 });
+    expect(s.platformSplit).toEqual({ tiktok: 9, instagram: 2 });
+    expect(s.watchCoverage).toEqual({ first: at(2025, 3, 1, 1), last: at(2025, 3, 3, 9), days: 3 });
     expect(s.username).toBe('tok.me');
     expect(s.sessions).toBe(3);
     expect(s.longestSession).toMatchObject({ videos: 3 });
@@ -130,6 +133,7 @@ describe('computeStats', () => {
     expect(s.byHour[8]).toBe(1);
     expect(s.platformSplit.instagram).toBe(1);
     expect(s.watchMinutes).toBe(0);
+    expect(s.watchCoverage).toBeNull();
     expect(s.longestSession).toBeNull();
     expect(s.mostRewatched).toBeNull();
     expect(s.username).toBeUndefined();
@@ -159,5 +163,29 @@ describe('computeStats', () => {
       'all',
     );
     expect(s.mostRewatched).toEqual({ url: 'https://www.instagram.com/reel/Q1/?x=1', count: 2 });
+  });
+});
+
+describe('span', () => {
+  it('finds bounds without spreading huge arrays', () => {
+    const many = Array.from({ length: 300_000 }, (_, i) => act({ at: (i * 7919) % 300_000 }));
+    expect(span(many)).toEqual({ first: 0, last: 299_999 });
+    expect(span([])).toBeNull();
+  });
+});
+
+describe('coverageByPlatform', () => {
+  it('reports what each export contains', () => {
+    expect(
+      coverageByPlatform([
+        act({ at: 5, platform: 'instagram', kind: 'like' }),
+        act({ at: 1 }),
+        act({ at: 9, kind: 'like' }),
+        act({ at: 3 }),
+      ]),
+    ).toEqual([
+      { platform: 'tiktok', total: 3, first: 1, last: 9, watchFirst: 1, watchLast: 3 },
+      { platform: 'instagram', total: 1, first: 5, last: 5 },
+    ]);
   });
 });

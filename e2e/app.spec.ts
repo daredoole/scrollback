@@ -18,6 +18,15 @@ const tiktokExport = {
 const zipBuffer = (files: Record<string, string>): Buffer =>
   Buffer.from(zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)]))));
 
+/** Collect any Content-Security-Policy violation the browser reports. */
+async function guardCsp(page: Page): Promise<string[]> {
+  const violations: string[] = [];
+  page.on('console', (msg) => {
+    if (/Content Security Policy|Trusted Type/i.test(msg.text())) violations.push(msg.text());
+  });
+  return violations;
+}
+
 /** Fail the test if the page ever tries to reach a different origin. */
 async function guardNetwork(page: Page): Promise<string[]> {
   const external: string[] = [];
@@ -39,6 +48,16 @@ test('ships a strict privacy CSP', async ({ page }) => {
     .locator('meta[http-equiv="Content-Security-Policy"]')
     .getAttribute('content');
   expect(csp).toContain("connect-src 'none'");
+  expect(csp).toContain("require-trusted-types-for 'script'");
+  const sinkBlocked = await page.evaluate(() => {
+    try {
+      document.body.insertAdjacentHTML('beforeend', '<b>x</b>');
+      return false;
+    } catch {
+      return true;
+    }
+  });
+  expect(sinkBlocked).toBe(true);
   const blocked = await page.evaluate(async () => {
     try {
       await fetch('https://example.com/');
@@ -52,6 +71,7 @@ test('ships a strict privacy CSP', async ({ page }) => {
 
 test('demo: landing → ready → full story → summary', async ({ page }) => {
   const external = await guardNetwork(page);
+  const violations = await guardCsp(page);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
 
@@ -71,6 +91,10 @@ test('demo: landing → ready → full story → summary', async ({ page }) => {
   }
   await expect(dialog.locator('.slide')).toHaveAttribute('data-slide', 'summary');
   await expect(dialog.getByRole('button', { name: 'Save image' })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: /Sponsor Scrollback/ })).toHaveAttribute(
+    'href',
+    'https://github.com/sponsors/daredoole',
+  );
 
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Save image' }).click();
@@ -80,6 +104,7 @@ test('demo: landing → ready → full story → summary', async ({ page }) => {
   await expect(dialog).toBeHidden();
   expect(errors).toEqual([]);
   expect(external).toEqual([]);
+  expect(violations).toEqual([]);
 });
 
 test('upload: a TikTok zip becomes a story', async ({ page }) => {
@@ -121,4 +146,17 @@ test('story can be paused and navigated with taps', async ({ page }) => {
   await expect(page.locator('.slide')).toHaveAttribute('data-slide', 'watched');
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('heading', { name: 'Your scrollback is ready.' })).toBeVisible();
+});
+
+test('sponsor and source links are on the landing page', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /Sponsor this project/ })).toHaveAttribute(
+    'href',
+    'https://github.com/sponsors/daredoole',
+  );
+  await expect(page.getByRole('link', { name: '♥ Sponsor', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Source on GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/daredoole/scrollback',
+  );
 });

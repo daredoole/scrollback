@@ -59,6 +59,13 @@ export interface Slide {
 
 const PLATFORM_LABEL = { tiktok: 'TikTok', instagram: 'Instagram Reels' } as const;
 
+/** Apps often export only part of your watch history; say so instead of under-counting silently. */
+export function coverageNote(s: WrappedStats): string {
+  const c = s.watchCoverage;
+  if (!c || s.scope === 'all' || c.days >= 300) return '';
+  return ` Your export’s watch history only covers ${formatDate(c.first)} to ${formatDate(c.last)}, so the real number is likely higher.`;
+}
+
 export const scopeLabel = (s: WrappedStats): string =>
   s.scope === 'all' ? 'All time' : String(s.scope);
 
@@ -81,7 +88,7 @@ export function buildSlides(s: WrappedStats): Slide[] {
       eyebrow: 'You watched',
       big: { value: s.counts.watch },
       title: s.counts.watch === 1 ? 'video' : 'videos',
-      body: `About ${formatInt(s.avgPerActiveDay)} a day on the ${plural(s.activeDays, 'day')} you showed up.`,
+      body: `About ${formatInt(s.avgPerActiveDay)} a day on the ${plural(s.activeDays, 'day')} you showed up.${coverageNote(s)}`,
     });
     const t = watchTime(s.watchMinutes);
     slides.push({
@@ -235,6 +242,7 @@ export function buildSlides(s: WrappedStats): Slide[] {
       eyebrow: 'Platform split',
       bigText: s.platformSplit.tiktok >= s.platformSplit.instagram ? 'Team TikTok' : 'Team Reels',
       title: 'but you kept a foot in both worlds',
+      body: 'Share of everything you watched, liked, saved, shared, searched and commented.',
       visual: {
         type: 'split',
         items: (['tiktok', 'instagram'] as const).map((p) => ({

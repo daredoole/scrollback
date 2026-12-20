@@ -131,6 +131,10 @@ describe('renderSlide', () => {
     expect(split.querySelector<HTMLElement>('.fill')!.style.getPropertyValue('--w')).toBe('75%');
     expect(split.querySelector('.split-label strong')!.textContent).toBe('75%');
 
+    const unsafe = render({ type: 'link', url: 'javascript:alert(1)', label: 'nope' });
+    expect(unsafe.querySelector('a')).toBeNull();
+    expect(unsafe.querySelector('.viz-link')!.textContent).toBe('nope');
+
     const link = render({ type: 'link', url: 'https://example.com/v', label: 'example.com/v' });
     const a = link.querySelector('a')!;
     expect(a.href).toBe('https://example.com/v');

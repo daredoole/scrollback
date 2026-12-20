@@ -1,8 +1,14 @@
 import { generateDemo } from './demo';
 import { IngestError, ingestFiles, type InputFile } from './parsers';
-import { availableYears, computeStats, type Scope, type WrappedStats } from './stats/compute';
+import {
+  availableYears,
+  computeStats,
+  coverageByPlatform,
+  type Scope,
+  type WrappedStats,
+} from './stats/compute';
 import { h } from './ui/dom';
-import { formatDate, formatInt } from './ui/format';
+import { formatDate, formatInt, plural } from './ui/format';
 import { downloadBlob, renderSummaryPng, shareBlob } from './ui/share';
 import { buildSlides } from './ui/slides';
 import { mountStory, type StoryHandle } from './ui/story';
@@ -79,9 +85,30 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
     const years = availableYears(data.activities);
     const first = data.activities[0]!.at;
     const lastAt = data.activities[data.activities.length - 1]!.at;
-    const platforms = [...new Set(data.activities.map((a) => a.platform))]
-      .map((p) => (p === 'tiktok' ? 'TikTok' : 'Instagram'))
+    const coverage = coverageByPlatform(data.activities);
+    const platforms = coverage
+      .map((c) => (c.platform === 'tiktok' ? 'TikTok' : 'Instagram'))
       .join(' + ');
+    const coverageList = h(
+      'ul',
+      { class: 'coverage' },
+      ...coverage.map((c) =>
+        h(
+          'li',
+          {},
+          h('strong', {}, c.platform === 'tiktok' ? 'TikTok' : 'Instagram'),
+          ` · ${plural(c.total, 'moment')} · ` +
+            (c.watchFirst !== undefined
+              ? `watch history ${formatDate(c.watchFirst, true)} to ${formatDate(c.watchLast as number, true)}`
+              : 'no watch history in this export'),
+        ),
+      ),
+    );
+    const igPartial = coverage.some(
+      (c) =>
+        c.platform === 'instagram' &&
+        (c.watchFirst === undefined || (c.watchLast as number) - c.watchFirst < 60 * 86_400_000),
+    );
     const scopes: Scope[] = [...years, 'all'];
 
     const choices = h(
@@ -130,6 +157,14 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
           { class: 'ready-meta' },
           `${platforms} · ${formatInt(data.activities.length)} moments · ${formatDate(first, true)} to ${formatDate(lastAt, true)}`,
         ),
+        coverageList,
+        igPartial
+          ? h(
+              'p',
+              { class: 'ready-note' },
+              'Instagram only exports a short window of watch history, so Reels watch stats are partial. Likes, saves, comments and searches go back much further.',
+            )
+          : null,
         h('p', { class: 'ready-label', id: 'scope-label' }, 'Which year do you want to relive?'),
         choices,
         h('div', { class: 'ready-actions' }, playBtn, resetBtn),

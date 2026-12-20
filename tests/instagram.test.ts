@@ -98,6 +98,46 @@ describe('parseInstagramFile', () => {
     });
   });
 
+  it('reads exports whose labels are in another language (and mis-encoded)', () => {
+    const spanish = [
+      {
+        label_values: [
+          { label: 'Enlace', href: 'https://www.instagram.com/reel/Es1/' },
+          {
+            title: 'Propietario',
+            dict: [{ dict: [{ label: 'Nombre de usuario', value: 'creadora' }] }],
+          },
+          { label: 'B\u00c3\u00basqueda', value: 'recetas' },
+        ],
+        fbid: '1',
+        media: [{ timestamp: 1735772000 }],
+      },
+    ];
+    expect(parseInstagramFile('search', spanish)).toEqual([
+      {
+        platform: 'instagram',
+        kind: 'search',
+        at: 1735772000000,
+        author: 'creadora',
+        text: 'recetas',
+        url: 'https://www.instagram.com/reel/Es1/',
+      },
+    ]);
+    expect(
+      parseInstagramProfile([
+        { timestamp: 1, label_values: [{ label: 'Benutzername', value: 'ich' }] },
+      ]),
+    ).toBe('ich');
+  });
+
+  it('falls back to any web link and never keeps unsafe ones', () => {
+    expect(parseInstagramFile('save', igSaved)[0]!.url).toBe('https://www.instagram.com/reel/S/');
+    const [a] = parseInstagramFile('like', [
+      { timestamp: 5, label_values: [{ label: 'URL', value: 'javascript:alert(1)' }] },
+    ]);
+    expect(a).toEqual({ platform: 'instagram', kind: 'like', at: 5000 });
+  });
+
   it('ignores primitives in the tree', () => {
     expect(parseInstagramFile('watch', [1, 'x', null, [true]])).toEqual([]);
   });

@@ -24,6 +24,8 @@ export class IngestError extends Error {
 
 /** Entries larger than this are skipped rather than risking the tab crashing. */
 export const MAX_ENTRY_BYTES = 512 * 1024 * 1024;
+/** Upper bound on everything decompressed in one session (guards against ZIP bombs). */
+export const MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024;
 
 const decoder = new TextDecoder('utf-8');
 
@@ -31,6 +33,13 @@ interface Sink {
   activities: Activity[];
   usernames: Partial<Record<Platform, string>>;
   sawHtml: boolean;
+  bytesRead: number;
+  limits: IngestLimits;
+}
+
+export interface IngestLimits {
+  maxEntryBytes: number;
+  maxTotalBytes: number;
 }
 
 function isRelevant(path: string): boolean {
@@ -84,7 +93,9 @@ async function ingestOne(file: InputFile, sink: Sink): Promise<void> {
     const entries = await listEntries(file);
     if (entries.some((e) => /\.html?$/i.test(e.name))) sink.sawHtml = true;
     for (const entry of entries) {
-      if (!isRelevant(entry.name) || entry.uncompressedSize > MAX_ENTRY_BYTES) continue;
+      if (!isRelevant(entry.name) || entry.uncompressedSize > sink.limits.maxEntryBytes) continue;
+      if (sink.bytesRead + entry.uncompressedSize > sink.limits.maxTotalBytes) continue;
+      sink.bytesRead += entry.uncompressedSize;
       absorb(entry.name, decoder.decode(await readEntry(file, entry)), sink);
     }
   } else if (lower.endsWith('.json') || lower.endsWith('.txt')) {
@@ -110,9 +121,10 @@ export function dedupe(activities: Activity[]): Activity[] {
 export async function ingestFiles(
   files: readonly InputFile[],
   onProgress?: (p: IngestProgress) => void,
+  limits: IngestLimits = { maxEntryBytes: MAX_ENTRY_BYTES, maxTotalBytes: MAX_TOTAL_BYTES },
 ): Promise<Dataset> {
   if (files.length === 0) throw new IngestError('Choose at least one file to get started.');
-  const sink: Sink = { activities: [], usernames: {}, sawHtml: false };
+  const sink: Sink = { activities: [], usernames: {}, sawHtml: false, bytesRead: 0, limits };
   for (const [i, file] of files.entries()) {
     onProgress?.({ file: file.name, done: i, total: files.length });
     try {

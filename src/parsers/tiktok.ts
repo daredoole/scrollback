@@ -1,3 +1,4 @@
+import { safeHttpUrl } from '../lib/url';
 import type { Activity, Kind } from '../types';
 
 /**
@@ -57,7 +58,7 @@ function toActivity(kind: Kind, item: Obj): Activity | undefined {
   const at = parseTikTokDate(item.Date ?? item.date);
   if (at === undefined) return undefined;
   const activity: Activity = { platform: 'tiktok', kind, at };
-  const url = pick(item, ['link', 'videolink', 'url']);
+  const url = safeHttpUrl(pick(item, ['link', 'videolink', 'url']));
   if (url) activity.url = url;
   const text = pick(item, ['searchterm', 'comment', 'text']);
   if (text) activity.text = text;
@@ -144,7 +145,8 @@ export function tiktokTxtKind(fileName: string): Kind | undefined {
 export function parseTikTokTxt(kind: Kind, text: string): Activity[] {
   const out: Activity[] = [];
   for (const block of text.split(/\r?\n\s*\r?\n/)) {
-    const item: Obj = {};
+    // Null prototype: keys come from the file, so "__proto__" must stay an ordinary key.
+    const item: Obj = Object.create(null) as Obj;
     for (const line of block.split(/\r?\n/)) {
       const idx = line.indexOf(':');
       if (idx > 0) item[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();

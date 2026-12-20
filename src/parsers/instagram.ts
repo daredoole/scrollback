@@ -1,4 +1,5 @@
 import { fixMojibake } from '../lib/text';
+import { safeHttpUrl } from '../lib/url';
 import type { Activity, Kind } from '../types';
 
 /**
@@ -57,7 +58,7 @@ function labelValue(node: Json, labels: string[]): { value?: string; href?: stri
       if (found) return found;
     }
   } else if (isObj(node)) {
-    if (typeof node.label === 'string' && labels.includes(node.label.toLowerCase())) {
+    if (typeof node.label === 'string' && labels.includes(normalizeLabel(node.label))) {
       const value = str(node.value);
       const href = str(node.href);
       if (value || href) return { value, href };
@@ -73,25 +74,97 @@ function labelValue(node: Json, labels: string[]): { value?: string; href?: stri
 function mapEntry(map: Json, keys: string[]): Obj | undefined {
   if (!isObj(map)) return undefined;
   for (const [k, v] of Object.entries(map)) {
-    if (keys.includes(k.toLowerCase()) && isObj(v)) return v;
+    if (keys.includes(normalizeLabel(k)) && isObj(v)) return v;
   }
   return undefined;
 }
 
-const AUTHOR_KEYS = ['author', 'media owner', 'owner', 'username'];
-const TEXT_KEYS = ['comment', 'search'];
+/** Repair, lowercase and strip accents so "BÃºsqueda" and "Búsqueda" both match "busqueda". */
+export const normalizeLabel = (label: string): string =>
+  fixMojibake(label) // labels are mis-encoded just like values
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .trim();
 
-function firstTimestamp(rec: Obj): number | undefined {
-  for (const key of ['timestamp', 'creation_timestamp']) {
-    if (typeof rec[key] === 'number' && rec[key] > 0) return rec[key];
-  }
-  const candidates: Json[] = [];
-  if (isObj(rec.string_map_data)) candidates.push(...Object.values(rec.string_map_data));
-  if (Array.isArray(rec.string_list_data)) candidates.push(...rec.string_list_data);
-  for (const c of candidates) {
-    if (isObj(c) && typeof c.timestamp === 'number' && c.timestamp > 0) return c.timestamp;
+/*
+ * Newer exports write labels in the account's language. These cover the most
+ * common ones; anything else still parses thanks to the language-independent
+ * fallbacks below (numeric timestamps, hrefs, record titles).
+ */
+const AUTHOR_KEYS = [
+  'author',
+  'media owner',
+  'owner',
+  'username',
+  'autor',
+  'auteur',
+  'autore',
+  'propietario',
+  'proprietario',
+  'proprietaire',
+  'eigentumer',
+  'nombre de usuario',
+  'nome utente',
+  'nome de usuario',
+  "nom d'utilisateur",
+  'benutzername',
+  'kullanici adi',
+].map(normalizeLabel);
+const TEXT_KEYS = [
+  'comment',
+  'search',
+  'comentario',
+  'commentaire',
+  'kommentar',
+  'commento',
+  'yorum',
+  'busqueda',
+  'busca',
+  'pesquisa',
+  'recherche',
+  'suche',
+  'ricerca',
+  'arama',
+].map(normalizeLabel);
+const USERNAME_KEYS = [
+  'username',
+  'nombre de usuario',
+  'nome utente',
+  'nome de usuario',
+  "nom d'utilisateur",
+  'benutzername',
+].map(normalizeLabel);
+const URL_KEYS = ['url', 'link', 'enlace', 'lien'];
+
+/** Depth-first search for the first value under `key` that passes `accept`. */
+function deepFind<T>(node: Json, key: string, accept: (v: Json) => T | undefined): T | undefined {
+  if (Array.isArray(node)) {
+    for (const v of node) {
+      const found = deepFind(v, key, accept);
+      if (found !== undefined) return found;
+    }
+  } else if (isObj(node)) {
+    if (key in node) {
+      const found = accept(node[key]);
+      if (found !== undefined) return found;
+    }
+    for (const v of Object.values(node)) {
+      const found = deepFind(v, key, accept);
+      if (found !== undefined) return found;
+    }
   }
   return undefined;
+}
+
+const positive = (v: Json): number | undefined => (typeof v === 'number' && v > 0 ? v : undefined);
+
+function firstTimestamp(rec: Obj): number | undefined {
+  return (
+    positive(rec.timestamp) ??
+    positive(rec.creation_timestamp) ??
+    deepFind(rec, 'timestamp', positive)
+  );
 }
 
 export function parseInstagramRecord(kind: Kind, rec: Obj): Activity | undefined {
@@ -115,8 +188,11 @@ export function parseInstagramRecord(kind: Kind, rec: Obj): Activity | undefined
     (kind === 'post' ? str(rec.title) : undefined);
   if (text) activity.text = text;
 
-  const labelUrl = labelValue(rec.label_values, ['url']);
-  const url = str(firstListItem?.href) ?? labelUrl?.href ?? labelUrl?.value;
+  const labelUrl = labelValue(rec.label_values, URL_KEYS);
+  const url =
+    safeHttpUrl(labelUrl?.href) ??
+    safeHttpUrl(labelUrl?.value) ??
+    deepFind(rec, 'href', safeHttpUrl);
   if (url) activity.url = url;
 
   return activity;
@@ -138,8 +214,8 @@ export function parseInstagramProfile(root: Json): string | undefined {
   collectRecords(root, records);
   for (const rec of records) {
     const name =
-      str(mapEntry(rec.string_map_data, ['username'])?.value) ??
-      labelValue(rec.label_values, ['username'])?.value;
+      str(mapEntry(rec.string_map_data, USERNAME_KEYS)?.value) ??
+      labelValue(rec.label_values, USERNAME_KEYS)?.value;
     if (name) return name;
   }
   return undefined;

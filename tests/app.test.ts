@@ -87,6 +87,45 @@ describe('app', () => {
     expect(document.querySelector('.ready-meta')!.textContent).toMatch(
       /^TikTok · 10 moments · January 5, 2025 to April 1, 2025$/,
     );
+    expect(document.querySelector('.coverage')!.textContent).toBe(
+      'TikTok · 10 moments · watch history March 1, 2025 to March 1, 2025',
+    );
+    expect(document.querySelector('.ready-note')).toBeNull();
+  });
+
+  it('is honest about partial Instagram watch history', async () => {
+    const likes = {
+      likes_media_likes: [
+        {
+          title: 'a',
+          string_list_data: [{ href: 'https://instagram.com/p/1', timestamp: 1735772440 }],
+        },
+      ],
+    };
+    await app.handleFiles([
+      file('your_instagram_activity/likes/liked_posts.json', JSON.stringify(likes)),
+    ]);
+    expect(document.querySelector('.coverage')!.textContent).toBe(
+      'Instagram · 1 moment · no watch history in this export',
+    );
+    expect(document.querySelector('.ready-note')!.textContent).toMatch(
+      /short window of watch history/,
+    );
+
+    app.loadDemo();
+    expect(document.querySelector('.ready-note')).toBeNull();
+    expect(document.querySelectorAll('.coverage li')).toHaveLength(2);
+
+    const watched = {
+      impressions_history_videos_watched: [
+        { string_map_data: { Author: { value: 'x' }, Time: { timestamp: 1735772400 } } },
+        {
+          string_map_data: { Author: { value: 'x' }, Time: { timestamp: 1735772400 + 3 * 86_400 } },
+        },
+      ],
+    };
+    await app.handleFiles([file('a/videos_watched.json', JSON.stringify(watched))]);
+    expect(document.querySelector('.ready-note')).not.toBeNull();
   });
 
   it('ignores an empty file selection', () => {

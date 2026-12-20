@@ -1,4 +1,5 @@
 import type { WrappedStats } from '../stats/compute';
+import { SPONSOR_URL } from '../config';
 import { h } from './dom';
 import { renderSlide } from './render';
 import { summaryItems, summaryTop } from './share';
@@ -87,6 +88,11 @@ function renderSummary(
         : null,
     ),
     h('div', { class: 'summary-actions' }, save, share, replay, done),
+    h(
+      'a',
+      { class: 'sponsor-link', href: SPONSOR_URL, target: '_blank', rel: 'noopener noreferrer' },
+      '♥ Enjoyed this? Sponsor Scrollback',
+    ),
   );
 }
 

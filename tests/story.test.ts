@@ -164,6 +164,9 @@ describe('story player', () => {
     expect($('.summary-user').textContent).toBe('@demo.scroller');
     expect(root.querySelectorAll('.summary-grid dd')).toHaveLength(4);
     expect(root.querySelectorAll('.summary-top li')).toHaveLength(3);
+    const sponsor = root.querySelector<HTMLAnchorElement>('.sponsor-link')!;
+    expect(sponsor.href).toBe('https://github.com/sponsors/daredoole');
+    expect(sponsor.rel).toBe('noopener noreferrer');
     $('[data-action="save"]').click();
     $('[data-action="share"]').click();
     expect(opts.onSave).toHaveBeenCalledOnce();

@@ -11,6 +11,7 @@ export function bareStats(overrides: Partial<WrappedStats> = {}): WrappedStats {
     scope: 2025,
     platforms: ['tiktok'],
     platformSplit: { tiktok: 0, instagram: 0 },
+    watchCoverage: null,
     counts: { watch: 0, like: 0, save: 0, share: 0, comment: 0, search: 0, post: 0, follow: 0 },
     total: 1,
     watchMinutes: 0,

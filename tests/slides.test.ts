@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSlides, scopeLabel, THEMES } from '../src/ui/slides';
+import { buildSlides, coverageNote, scopeLabel, THEMES } from '../src/ui/slides';
 import { bareStats, demoStats } from './stats-fixture';
 
 const ids = (s: ReturnType<typeof buildSlides>) => s.map((x) => x.id);
@@ -72,6 +72,24 @@ describe('buildSlides', () => {
     expect(byId['peak-day']!.title).toBe('2 interactions in a single day');
     expect(byId.searches!.title).toBe('and 2 other searches');
     expect(byId.split!.bigText).toBe('Team Reels');
+  });
+
+  it('warns when the watch history covers only part of the year', () => {
+    const partial = {
+      first: new Date(2025, 5, 3).getTime(),
+      last: new Date(2025, 11, 18).getTime(),
+      days: 199,
+    };
+    expect(coverageNote(bareStats({ watchCoverage: partial }))).toMatch(
+      /only covers June 3 to December 18/,
+    );
+    expect(coverageNote(bareStats({ watchCoverage: { ...partial, days: 340 } }))).toBe('');
+    expect(coverageNote(bareStats({ watchCoverage: partial, scope: 'all' }))).toBe('');
+    expect(coverageNote(bareStats())).toBe('');
+    const slides = buildSlides(
+      bareStats({ watchCoverage: partial, counts: { ...bareStats().counts, watch: 5 } }),
+    );
+    expect(slides.find((x) => x.id === 'watched')!.body).toMatch(/likely higher/);
   });
 
   it('labels scopes', () => {
