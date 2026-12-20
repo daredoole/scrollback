@@ -1,0 +1,127 @@
+<div align="center">
+
+<img src="public/favicon.svg" width="72" alt="" />
+
+# Scrollback
+
+**Your year in scroll.** A beautiful, private Wrapped for your **TikTok** and **Instagram Reels** data.
+
+Drop in your data export and get a story-style recap: how much you watched, when you scrolled,
+your top creators, your rewatched videos, your scroll personality, and a share card made for posting.
+**Everything runs in your browser. Nothing is uploaded, ever.**
+
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![Deploy](../../actions/workflows/deploy.yml/badge.svg)](../../actions/workflows/deploy.yml)
+![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)
+![License MIT](https://img.shields.io/badge/license-MIT-blue)
+
+<img src="docs/screenshots/landing.jpg" alt="Scrollback landing page" width="860" />
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/slide-watched.jpg" alt="Videos watched slide" width="180" /></td>
+    <td><img src="docs/screenshots/slide-hour.jpg" alt="Golden hour slide" width="180" /></td>
+    <td><img src="docs/screenshots/slide-creators.jpg" alt="Top creators slide" width="180" /></td>
+    <td><img src="docs/screenshots/slide-persona.jpg" alt="Scroll personality slide" width="180" /></td>
+    <td><img src="docs/screenshots/slide-summary.jpg" alt="Summary card" width="180" /></td>
+  </tr>
+</table>
+
+</div>
+
+## Features
+
+- **TikTok + Instagram Reels:** upload either export, or both at once for a combined story with a platform split.
+- **Story player:** full-screen slides with progress bars, tap or swipe to navigate, hold to pause, and full keyboard support (`←` `→` `Space` `Esc`).
+- **Up to 17 slides:** videos watched, estimated watch time, distance scrolled, golden hour, favorite weekday, peak month, biggest day and longest session, streaks, likes/saves/shares/comments, top creators, the video you rewatched most, top searches, comment emoji vibe, platform split, and your **scroll personality** (9 archetypes).
+- **Share card:** a 1080×1920 PNG drawn on canvas, shared with the native share sheet or downloaded.
+- **Year picker:** relive any year in your export, or all time.
+- **Handles huge exports:** a custom lazy ZIP reader (with ZIP64) reads only the JSON it needs, so multi-gigabyte Instagram exports full of media are fine.
+- **Robust parsing:** old and new TikTok key names, the legacy TikTok TXT export, both Instagram JSON shapes (`string_map_data` and `label_values`), and repair of Instagram's broken emoji encoding.
+- **Accessible:** semantic HTML, a dialog role for the story, a pause control, visible focus, a screen-reader slide counter, and `prefers-reduced-motion` support.
+- **Tiny:** around 16 KB of gzipped JavaScript, with no framework, no web fonts and one runtime dependency ([fflate](https://github.com/101arrowz/fflate)).
+
+## Privacy
+
+Scrollback is a static site with no backend.
+
+- Your files are read with the browser's File API and processed in memory. They are never uploaded.
+- The production build ships a strict **Content-Security-Policy** with `connect-src 'none'`, so the page _cannot_ make network requests, even if it wanted to. An end-to-end test verifies this on every change.
+- There are no analytics, cookies, trackers, third-party fonts or CDNs, and no secrets or API keys in the repo.
+- Free-text from your export (comments, searches) is only ever inserted with `textContent`, never as HTML.
+
+## Get your data
+
+| App           | Where                                                                                                                                                                                                                 | Format                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| **TikTok**    | Profile → ☰ → Settings and privacy → Account → Download your data → _All data_                                                                                                                                       | **JSON** (TXT also works)       |
+| **Instagram** | Accounts Center → Your information and permissions → Download your information → Download or transfer information → _Some of your information_: Your activity, Connections, Personal information → Download to device | **JSON**, date range _All time_ |
+
+Exports can take minutes to a few days to be ready. Upload the `.zip` exactly as downloaded.
+See [docs/DATA_FORMATS.md](docs/DATA_FORMATS.md) for the files Scrollback reads.
+
+## How the numbers work
+
+| Metric            | Method                                                                                                                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Watch time        | Neither app exports durations. Consecutive videos less than 10 minutes apart form a session; time between videos counts, capped at 3 minutes per video, plus 20 s for the last one. |
+| Distance scrolled | One swipe ≈ one phone-screen height (15 cm).                                                                                                                                        |
+| Times of day      | Exports are in UTC; Scrollback shows them in your browser's time zone.                                                                                                              |
+| Personality       | Ordered rules over night/early/lunch/weekend share, longest session, and save/social/search rates. See [`src/stats/persona.ts`](src/stats/persona.ts).                              |
+
+## Development
+
+Requires Node 20+ (CI uses the version in `.nvmrc`).
+
+```bash
+npm install
+npm run dev            # http://localhost:5173 (no CSP in dev, for hot reload)
+npm run check          # lint + typecheck + unit tests with 100% coverage + build
+npm run test:e2e       # Playwright against the production build (desktop + mobile)
+npm run build          # static site in dist/
+```
+
+The first time you run e2e tests locally: `npx playwright install --with-deps chromium`.
+
+### Testing
+
+- **Unit and integration** (Vitest + jsdom): 135 tests with a **100% statements / branches / functions / lines** threshold enforced in CI. Covers the ZIP reader (including hand-built ZIP64 archives), both parsers with realistic fixtures, stats, slides, rendering, the story player (timers, keyboard, tap, hold, swipe), the share card (mock canvas), and the whole app flow against the real `index.html`.
+- **End-to-end** (Playwright, desktop and mobile Chrome): the CSP is present and blocks `fetch`, the demo plays through to a downloadable PNG, a real ZIP upload works, the HTML-export error appears, controls work, and no request ever leaves the origin.
+
+### Project structure
+
+```
+src/
+  lib/zip.ts             lazy ZIP/ZIP64 reader over Blob slices
+  lib/text.ts            mojibake repair, word/emoji extraction
+  parsers/tiktok.ts      TikTok JSON + TXT
+  parsers/instagram.ts   Instagram JSON (both shapes)
+  parsers/index.ts       file routing, dedupe, friendly errors
+  stats/compute.ts       sessions, streaks, distributions, rankings
+  stats/persona.ts       scroll personality rules
+  ui/slides.ts           stats → slide descriptors (pure data)
+  ui/render.ts           slide descriptors → DOM
+  ui/story.ts            story player
+  ui/share.ts            1080×1920 share card (canvas)
+  app.ts                 landing → ready → story controller
+  demo.ts                seeded demo data generator
+```
+
+## Deploy your own
+
+1. Fork this repo (any name works because the build uses relative paths).
+2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+3. Push to `main`. The [deploy workflow](.github/workflows/deploy.yml) tests, builds and publishes, and it sets the absolute social-preview URL automatically.
+
+Any static host works too: upload `dist/`. For an even stronger guarantee, also send the CSP from [`vite.config.ts`](vite.config.ts) as an HTTP header.
+
+## Contributing
+
+Found an export layout Scrollback doesn't understand? Please open an issue using the
+_My export isn't recognized_ template. Share **file names and record shapes only, never your actual data**.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License and disclaimer
+
+[MIT](LICENSE). Scrollback is an independent project and is **not affiliated with, endorsed by, or sponsored by
+TikTok, ByteDance, Instagram, or Meta**. All trademarks belong to their owners.

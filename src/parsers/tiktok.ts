@@ -1,0 +1,156 @@
+import type { Activity, Kind } from '../types';
+
+/**
+ * TikTok's "Download your data" export. Key names have changed over the years
+ * ("Video Browsing History" → "Watch History", "Activity" → "Your Activity"),
+ * so sections are matched by alias anywhere in the tree rather than by path.
+ */
+
+const SECTIONS: Array<[RegExp, Kind]> = [
+  [/^(video browsing history|watch history|browsing history)$/i, 'watch'],
+  [/^(like list|likes|liked videos)$/i, 'like'],
+  [/^(favou?rite videos)$/i, 'save'],
+  [/^(share history|shares)$/i, 'share'],
+  [/^(search history|searches)$/i, 'search'],
+  [/^comments?$/i, 'comment'],
+  [/^(videos|posts)$/i, 'post'],
+  [/^(following list|following)$/i, 'follow'],
+];
+
+function sectionKind(key: string): Kind | undefined {
+  return SECTIONS.find(([re]) => re.test(key.trim()))?.[1];
+}
+
+type Json = unknown;
+type Obj = Record<string, Json>;
+
+const isObj = (v: Json): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** "2024-03-01 14:22:10" in UTC → epoch ms. */
+export function parseTikTokDate(value: unknown): number | undefined {
+  if (typeof value !== 'string') return undefined;
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(value.trim());
+  if (!m) return undefined;
+  const [, y, mo, d, h, mi, s] = m.map(Number) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  return Date.UTC(y, mo - 1, d, h, mi, s);
+}
+
+function pick(item: Obj, keys: string[]): string | undefined {
+  for (const key of Object.keys(item)) {
+    if (keys.includes(key.toLowerCase().replace(/[\s_]/g, ''))) {
+      const v = item[key];
+      if (typeof v === 'string' && v.trim() && v.trim().toUpperCase() !== 'N/A') return v.trim();
+    }
+  }
+  return undefined;
+}
+
+function toActivity(kind: Kind, item: Obj): Activity | undefined {
+  const at = parseTikTokDate(item.Date ?? item.date);
+  if (at === undefined) return undefined;
+  const activity: Activity = { platform: 'tiktok', kind, at };
+  const url = pick(item, ['link', 'videolink', 'url']);
+  if (url) activity.url = url;
+  const text = pick(item, ['searchterm', 'comment', 'text']);
+  if (text) activity.text = text;
+  const author = pick(item, ['username', 'user']);
+  if (author) activity.author = author;
+  return activity;
+}
+
+function collectItems(node: Json, out: Obj[]): void {
+  if (Array.isArray(node)) {
+    for (const v of node) {
+      if (isObj(v) && ('Date' in v || 'date' in v)) out.push(v);
+      else collectItems(v, out);
+    }
+  } else if (isObj(node)) {
+    for (const v of Object.values(node)) collectItems(v, out);
+  }
+}
+
+export function findUsername(root: Json): string | undefined {
+  if (Array.isArray(root)) {
+    for (const v of root) {
+      const found = findUsername(v);
+      if (found) return found;
+    }
+  } else if (isObj(root)) {
+    for (const [key, v] of Object.entries(root)) {
+      if (/^user_?name$/i.test(key) && typeof v === 'string' && v.trim()) return v.trim();
+    }
+    for (const v of Object.values(root)) {
+      const found = findUsername(v);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+export function looksLikeTikTok(root: Json): boolean {
+  return isObj(root) && ['Activity', 'Your Activity', 'Video', 'Profile'].some((k) => k in root);
+}
+
+export function parseTikTokJson(root: Json): { activities: Activity[]; username?: string } {
+  const activities: Activity[] = [];
+  const walk = (node: Json): void => {
+    if (!isObj(node)) return;
+    for (const [key, value] of Object.entries(node)) {
+      const kind = sectionKind(key);
+      if (kind) {
+        const items: Obj[] = [];
+        collectItems(value, items);
+        for (const item of items) {
+          const a = toActivity(kind, item);
+          if (a) activities.push(a);
+        }
+      } else {
+        walk(value);
+      }
+    }
+  };
+  walk(root);
+  const profile = isObj(root) ? root.Profile : undefined;
+  const username = findUsername(profile);
+  return username ? { activities, username } : { activities };
+}
+
+const TXT_FILES: Array<[RegExp, Kind]> = [
+  [/(browsing|watch) history/i, 'watch'],
+  [/^(like list|likes)/i, 'like'],
+  [/favou?rite videos/i, 'save'],
+  [/share history/i, 'share'],
+  [/search(es| history)/i, 'search'],
+  [/^comments?/i, 'comment'],
+  [/^(videos|posts)/i, 'post'],
+  [/^following/i, 'follow'],
+];
+
+export function tiktokTxtKind(fileName: string): Kind | undefined {
+  const base = fileName.split('/').pop() as string;
+  if (!/\.txt$/i.test(base)) return undefined;
+  return TXT_FILES.find(([re]) => re.test(base))?.[1];
+}
+
+/** Legacy TXT export: blank-line-separated blocks of "Key: value" lines. */
+export function parseTikTokTxt(kind: Kind, text: string): Activity[] {
+  const out: Activity[] = [];
+  for (const block of text.split(/\r?\n\s*\r?\n/)) {
+    const item: Obj = {};
+    for (const line of block.split(/\r?\n/)) {
+      const idx = line.indexOf(':');
+      if (idx > 0) item[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+    }
+    const a = toActivity(kind, item);
+    if (a) out.push(a);
+  }
+  return out;
+}

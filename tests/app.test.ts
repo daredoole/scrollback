@@ -1,0 +1,193 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { findElements, mountApp, type App } from '../src/app';
+import { loadIndexHtml } from './dom-fixture';
+import { file, makeZip } from './helpers';
+import { tiktokNew } from './fixtures/tiktok';
+import { mockCtx } from './share.test';
+
+let app: App;
+const els = () => findElements();
+const status = () => document.getElementById('status')!;
+
+beforeEach(() => {
+  loadIndexHtml();
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  vi.stubGlobal('scrollTo', vi.fn());
+  app = mountApp(els(), { now: () => new Date(2026, 11, 20) });
+});
+
+afterEach(() => {
+  app.reset();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+const tiktokFile = () =>
+  file('tiktok.zip', makeZip({ 'user_data_tiktok.json': JSON.stringify(tiktokNew) }));
+
+describe('findElements', () => {
+  it('fails loudly when the markup is incomplete', () => {
+    document.body.innerHTML = '<main id="landing"></main>';
+    expect(() => findElements()).toThrow('Missing element: #ready');
+  });
+});
+
+describe('app', () => {
+  it('loads the demo, shows the ready screen and plays the story', () => {
+    document.querySelector<HTMLElement>('[data-action="demo"]')!.click();
+    expect(app.dataset).not.toBeNull();
+    expect(els().landing.hidden).toBe(true);
+    expect(els().ready.hidden).toBe(false);
+    expect(document.querySelector('.ready-meta')!.textContent).toMatch(/TikTok \+ Instagram/);
+    const chips = [...document.querySelectorAll<HTMLInputElement>('input[name="scope"]')].map(
+      (i) => [i.value, i.checked],
+    );
+    expect(chips[0]).toEqual(['2026', true]);
+    expect(chips.at(-1)).toEqual(['all', false]);
+    expect(document.activeElement?.getAttribute('data-action')).toBe('play');
+
+    document.querySelector<HTMLElement>('[data-action="play"]')!.click();
+    expect(els().story.hidden).toBe(false);
+    expect(document.body.classList.contains('is-locked')).toBe(true);
+    expect(app.story!.index).toBe(0);
+    expect(document.querySelector('.slide')!.textContent).toMatch(/Scrollback · 2026/);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(app.story).toBeNull();
+    expect(els().ready.hidden).toBe(false);
+    expect(document.body.classList.contains('is-locked')).toBe(false);
+  });
+
+  it('plays the all-time scope and replaces a running story', () => {
+    app.loadDemo();
+    document.querySelector<HTMLInputElement>('input[value="all"]')!.checked = true;
+    document.querySelector<HTMLElement>('[data-action="play"]')!.click();
+    const first = app.story;
+    expect(document.querySelector('.slide')!.textContent).toMatch(/All time/);
+    app.play(2026);
+    expect(app.story).not.toBe(first);
+    expect(document.querySelectorAll('.story')).toHaveLength(1);
+  });
+
+  it('uses last year for the demo until December', () => {
+    app = mountApp(els(), { now: () => new Date(2026, 5, 1) });
+    app.loadDemo();
+    expect(document.querySelector<HTMLInputElement>('input[name="scope"]')!.value).toBe('2025');
+  });
+
+  it('reads uploaded files from the file input', async () => {
+    const input = els().input;
+    Object.defineProperty(input, 'files', { configurable: true, value: [tiktokFile()] });
+    input.dispatchEvent(new Event('change'));
+    expect(status().textContent).toMatch(/Reading/);
+    expect(els().dropzone.classList.contains('is-busy')).toBe(true);
+    await vi.waitFor(() => expect(els().ready.hidden).toBe(false));
+    expect(status().textContent).toBe('');
+    expect(els().dropzone.classList.contains('is-busy')).toBe(false);
+    expect(document.querySelector('.ready-meta')!.textContent).toMatch(
+      /^TikTok · 10 moments · January 5, 2025 to April 1, 2025$/,
+    );
+  });
+
+  it('ignores an empty file selection', () => {
+    const input = els().input;
+    Object.defineProperty(input, 'files', { configurable: true, value: [] });
+    input.dispatchEvent(new Event('change'));
+    Object.defineProperty(input, 'files', { configurable: true, value: null });
+    input.dispatchEvent(new Event('change'));
+    expect(status().textContent).toBe('');
+  });
+
+  it('supports drag and drop', async () => {
+    const dz = els().dropzone;
+    const drag = (type: string, files?: unknown) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      if (files !== undefined) Object.defineProperty(e, 'dataTransfer', { value: { files } });
+      dz.dispatchEvent(e);
+      return e;
+    };
+    expect(drag('dragover').defaultPrevented).toBe(true);
+    expect(dz.classList.contains('is-dragging')).toBe(true);
+    drag('dragleave');
+    expect(dz.classList.contains('is-dragging')).toBe(false);
+    drag('dragover');
+    expect(drag('drop').defaultPrevented).toBe(true);
+    expect(dz.classList.contains('is-dragging')).toBe(false);
+    drag('drop', []);
+    expect(app.dataset).toBeNull();
+    drag('drop', [tiktokFile()]);
+    await vi.waitFor(() => expect(app.dataset).not.toBeNull());
+  });
+
+  it('shows friendly errors', async () => {
+    await app.handleFiles([file('notes.txt', 'hello')]);
+    expect(status().dataset.tone).toBe('error');
+    expect(status().getAttribute('role')).toBe('alert');
+    expect(status().textContent).toMatch(/couldn’t find any/);
+    expect(els().landing.hidden).toBe(false);
+
+    const weird = {
+      get name(): string {
+        throw new Error('boom');
+      },
+      size: 0,
+      slice: () => new Blob(),
+    };
+    await app.handleFiles([weird]);
+    expect(status().textContent).toBe('Something went wrong while reading your files.');
+  });
+
+  it('saves the summary image, and falls back to download when sharing is unavailable', async () => {
+    const create = vi.fn(() => 'blob:x');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mockCtx().ctx as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) =>
+      cb(new Blob(['p'], { type: 'image/png' })),
+    );
+
+    app.loadDemo();
+    app.play(2026);
+    app.story!.go(99);
+    document.querySelector<HTMLElement>('[data-action="save"]')!.click();
+    await vi.waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+
+    vi.stubGlobal('navigator', {});
+    document.querySelector<HTMLElement>('[data-action="share"]')!.click();
+    await vi.waitFor(() => expect(click).toHaveBeenCalledTimes(2));
+
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { canShare: () => true, share });
+    document.querySelector<HTMLElement>('[data-action="share"]')!.click();
+    await vi.waitFor(() => expect(share).toHaveBeenCalledOnce());
+    expect(click).toHaveBeenCalledTimes(2);
+  });
+
+  it('alerts when the image cannot be created', async () => {
+    const alert = vi.fn();
+    vi.stubGlobal('alert', alert);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    app.loadDemo();
+    app.play('all');
+    app.story!.go(99);
+    document.querySelector<HTMLElement>('[data-action="save"]')!.click();
+    document.querySelector<HTMLElement>('[data-action="share"]')!.click();
+    await vi.waitFor(() => expect(alert).toHaveBeenCalledTimes(2));
+    expect(alert).toHaveBeenCalledWith('Canvas is not available in this browser.');
+  });
+
+  it('starts over from the ready screen or a running story', () => {
+    app.loadDemo();
+    document.querySelector<HTMLElement>('[data-action="reset"]')!.click();
+    expect(app.dataset).toBeNull();
+    expect(els().landing.hidden).toBe(false);
+    expect(els().ready.children).toHaveLength(0);
+    expect(document.activeElement).toBe(els().input);
+
+    app.loadDemo();
+    app.play(2026);
+    app.reset();
+    expect(app.story).toBeNull();
+    expect(els().story.hidden).toBe(true);
+  });
+});

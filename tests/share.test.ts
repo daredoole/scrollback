@@ -1,0 +1,167 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  CARD_HEIGHT,
+  CARD_WIDTH,
+  downloadBlob,
+  drawSummary,
+  renderSummaryPng,
+  shareBlob,
+  summaryItems,
+  summaryTop,
+  wrapText,
+  type Ctx,
+} from '../src/ui/share';
+import { bareStats, demoStats } from './stats-fixture';
+
+export function mockCtx() {
+  const texts: string[] = [];
+  const gradient = { addColorStop: vi.fn() };
+  const ctx = {
+    fillStyle: '',
+    font: '',
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    globalAlpha: 1,
+    fillRect: vi.fn(),
+    fillText: vi.fn((t: string) => texts.push(t)),
+    measureText: vi.fn((t: string) => ({ width: t.length * 40 })),
+    createLinearGradient: vi.fn(() => gradient),
+    createRadialGradient: vi.fn(() => gradient),
+    beginPath: vi.fn(),
+    roundRect: vi.fn(),
+    fill: vi.fn(),
+  };
+  return { ctx: ctx as unknown as Ctx & typeof ctx, texts };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('wrapText', () => {
+  it('wraps on word boundaries', () => {
+    const { ctx } = mockCtx();
+    expect(wrapText(ctx, 'The 3 AM Philosopher', 400)).toEqual(['The 3 AM', 'Philosopher']);
+    expect(wrapText(ctx, '  ', 400)).toEqual([]);
+    expect(wrapText(ctx, 'Supercalifragilistic', 10)).toEqual(['Supercalifragilistic']);
+  });
+});
+
+describe('summary content', () => {
+  it('prefers watch metrics and likes', () => {
+    const items = summaryItems(demoStats());
+    expect(items.map((i) => i.label)).toEqual([
+      'Videos watched',
+      'Hours scrolled',
+      'Golden hour',
+      'Longest streak',
+    ]);
+  });
+
+  it('falls back for small or watch-less data', () => {
+    expect(
+      summaryItems(bareStats({ counts: { ...bareStats().counts, watch: 2 }, watchMinutes: 30 }))[1],
+    ).toEqual({
+      label: 'Minutes scrolled',
+      value: '30',
+    });
+    const items = summaryItems(bareStats({ total: 9, counts: { ...bareStats().counts, like: 4 } }));
+    expect(items).toEqual([
+      { label: 'Interactions', value: '9' },
+      { label: 'Golden hour', value: '12 AM' },
+      { label: 'Longest streak', value: '1d' },
+      { label: 'Likes given', value: '4' },
+    ]);
+  });
+
+  it('picks the best top list', () => {
+    expect(summaryTop(demoStats())!.heading).toBe('Top creators');
+    expect(summaryTop(bareStats({ topSearches: [{ label: 'cats', count: 2 }] }))).toEqual({
+      heading: 'Top searches',
+      items: ['cats'],
+    });
+    expect(summaryTop(bareStats())).toBeNull();
+  });
+});
+
+describe('drawSummary', () => {
+  it('draws persona, stats and top list', () => {
+    const { ctx, texts } = mockCtx();
+    drawSummary(ctx, demoStats());
+    expect(ctx.fillRect).toHaveBeenCalledWith(0, 0, CARD_WIDTH, CARD_HEIGHT);
+    expect(texts).toContain('@demo.scroller');
+    expect(texts).toContain('TOP CREATORS');
+    expect(texts.some((t) => t.startsWith('1  @'))).toBe(true);
+    expect(ctx.roundRect).toHaveBeenCalledTimes(4);
+    expect(ctx.globalAlpha).toBe(1);
+  });
+
+  it('handles anonymous, sparse stats', () => {
+    const { ctx, texts } = mockCtx();
+    drawSummary(ctx, bareStats({ scope: 'all' }));
+    expect(texts).toContain('My year in scroll');
+    expect(texts).toContain('SCROLLBACK · ALL TIME');
+    expect(texts.some((t) => t.startsWith('TOP'))).toBe(false);
+  });
+});
+
+describe('renderSummaryPng', () => {
+  it('renders to a PNG blob', async () => {
+    const { ctx } = mockCtx();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (cb) {
+      cb(new Blob(['png'], { type: 'image/png' }));
+    });
+    const blob = await renderSummaryPng(bareStats());
+    expect(blob.type).toBe('image/png');
+  });
+
+  it('fails clearly without canvas support or output', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    await expect(renderSummaryPng(bareStats())).rejects.toThrow(/Canvas is not available/);
+
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mockCtx().ctx as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => cb(null));
+    await expect(renderSummaryPng(bareStats())).rejects.toThrow(/Could not create image/);
+  });
+});
+
+describe('downloadBlob', () => {
+  it('clicks a temporary link and revokes the URL', () => {
+    vi.useFakeTimers();
+    const create = vi.fn(() => 'blob:x');
+    const revoke = vi.fn();
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    downloadBlob(new Blob(['x']), 'card.png');
+    expect(click).toHaveBeenCalledOnce();
+    expect(document.querySelector('a[download]')).toBeNull();
+    vi.runAllTimers();
+    expect(revoke).toHaveBeenCalledWith('blob:x');
+  });
+});
+
+describe('shareBlob', () => {
+  const blob = new Blob(['x'], { type: 'image/png' });
+
+  it('returns false when file sharing is unsupported', async () => {
+    vi.stubGlobal('navigator', {});
+    expect(await shareBlob(blob, 'a.png')).toBe(false);
+    vi.stubGlobal('navigator', { canShare: () => false });
+    expect(await shareBlob(blob, 'a.png')).toBe(false);
+  });
+
+  it('shares and treats cancel as handled', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { canShare: () => true, share });
+    expect(await shareBlob(blob, 'a.png')).toBe(true);
+    expect(share.mock.calls[0]![0].files[0].name).toBe('a.png');
+
+    share.mockRejectedValueOnce(Object.assign(new Error('cancel'), { name: 'AbortError' }));
+    expect(await shareBlob(blob, 'a.png')).toBe(true);
+
+    share.mockRejectedValueOnce(new Error('boom'));
+    await expect(shareBlob(blob, 'a.png')).rejects.toThrow('boom');
+  });
+});

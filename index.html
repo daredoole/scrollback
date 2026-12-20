@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#07060b" />
+    <title>Scrollback · Your year in scroll, for TikTok &amp; Instagram Reels</title>
+    <meta
+      name="description"
+      content="A private, open-source Wrapped for your TikTok and Instagram Reels data. Upload your export, get your year in scroll. Everything happens in your browser. Nothing is uploaded."
+    />
+    <meta property="og:title" content="Scrollback · Your year in scroll" />
+    <meta
+      property="og:description"
+      content="A private Wrapped for TikTok and Instagram Reels. 100% in your browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#upload">Skip to upload</a>
+    <div class="backdrop" aria-hidden="true">
+      <span class="blob blob-a"></span>
+      <span class="blob blob-b"></span>
+      <span class="blob blob-c"></span>
+    </div>
+
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Scrollback home">
+        <img src="favicon.svg" alt="" width="32" height="32" />
+        <span>Scrollback</span>
+      </a>
+      <nav aria-label="Primary">
+        <a href="#get-data">Get your data</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </header>
+
+    <main id="landing">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="pill"><span class="dot"></span> TikTok + Instagram Reels · 100% private</p>
+          <h1>Your year<br /><span class="gradient-text">in scroll.</span></h1>
+          <p class="lede">
+            Drop in your data export and get a gorgeous, shareable story of everything you watched,
+            liked, and searched. Your data never leaves this device.
+          </p>
+
+          <div id="upload" class="upload">
+            <label id="dropzone" class="dropzone" for="file-input">
+              <input
+                id="file-input"
+                class="sr-only"
+                type="file"
+                multiple
+                accept=".zip,.json,.txt,application/zip,application/json,text/plain"
+              />
+              <span class="dz-icon" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="28"
+                  height="28"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M12 16V4m0 0-5 5m5-5 5 5" />
+                  <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                </svg>
+              </span>
+              <span class="dz-title">Drop your TikTok or Instagram export</span>
+              <span class="dz-sub"
+                >or <u>browse files</u> · .zip, .json or .txt · add both apps at once</span
+              >
+              <span class="dz-spinner" aria-hidden="true"></span>
+            </label>
+            <p id="status" class="status" role="status" aria-live="polite"></p>
+            <button class="btn btn-ghost demo-btn" type="button" data-action="demo">
+              No export yet? <strong>Try the demo</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="phone">
+            <div class="phone-progress"><i></i><i></i><i></i><i></i></div>
+            <p class="eyebrow">You watched</p>
+            <p class="phone-big">12,408</p>
+            <p class="phone-title">videos</p>
+            <div class="phone-bars">
+              <span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="phone-body">That’s 34 a day. Your thumb traveled 1.9 km.</p>
+          </div>
+          <div class="float-card float-a"><small>Golden hour</small><strong>11 PM</strong></div>
+          <div class="float-card float-b">
+            <small>Personality</small><strong>3 AM Philosopher</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="steps" aria-labelledby="how-title">
+        <h2 id="how-title" class="section-title">Three steps. Zero uploads.</h2>
+        <ol class="step-list">
+          <li>
+            <span class="step-num">1</span>
+            <h3>Request your data</h3>
+            <p>Ask TikTok and/or Instagram for your export in <strong>JSON</strong> format.</p>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <h3>Drop the file here</h3>
+            <p>Use the .zip exactly as you downloaded it. Large Instagram exports are fine.</p>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <h3>Relive &amp; share</h3>
+            <p>Tap through your story, then save a story-sized card to post anywhere.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="get-data" class="guides" aria-labelledby="guides-title">
+        <h2 id="guides-title" class="section-title">How to get your data</h2>
+        <div class="guide-grid">
+          <article class="guide">
+            <header>
+              <span class="badge badge-tt">TikTok</span
+              ><span class="eta">Ready in minutes to a few days</span>
+            </header>
+            <ol>
+              <li>Open TikTok and go to <strong>Profile → ☰ → Settings and privacy</strong>.</li>
+              <li>Tap <strong>Account → Download your data</strong>.</li>
+              <li>
+                Choose <strong>All data</strong> and set the file format to <strong>JSON</strong>.
+              </li>
+              <li>
+                Tap <strong>Request data</strong>, then download it from the
+                <em>Download data</em> tab when ready.
+              </li>
+            </ol>
+          </article>
+          <article class="guide">
+            <header>
+              <span class="badge badge-ig">Instagram Reels</span
+              ><span class="eta">Ready in minutes to a few days</span>
+            </header>
+            <ol>
+              <li>Go to <strong>Accounts Center → Your information and permissions</strong>.</li>
+              <li>
+                Tap <strong>Download your information → Download or transfer information</strong>.
+              </li>
+              <li>
+                Pick your Instagram account, choose <strong>Some of your information</strong> and
+                select <em>Your activity</em>, <em>Connections</em> and
+                <em>Personal information</em>.
+              </li>
+              <li>
+                Choose <strong>Download to device</strong>, set format to <strong>JSON</strong> and
+                date range to <strong>All time</strong>.
+              </li>
+            </ol>
+          </article>
+        </div>
+        <p class="fineprint">
+          Menu names change from time to time. If something looks different, search the app’s help
+          center for “download your data”.
+        </p>
+      </section>
+
+      <section id="privacy" class="privacy" aria-labelledby="privacy-title">
+        <div class="privacy-card">
+          <span class="lock" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="30"
+              height="30"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="privacy-title">Private by design, not by promise.</h2>
+            <ul>
+              <li>
+                <strong>No servers.</strong> Scrollback is a static page. Your files are read by
+                your browser and nowhere else.
+              </li>
+              <li>
+                <strong>Technically can’t phone home.</strong> A strict Content-Security-Policy
+                (<code>connect-src 'none'</code>) blocks every network request.
+              </li>
+              <li>
+                <strong>No analytics, cookies, or trackers.</strong> Not even fonts are loaded from
+                elsewhere.
+              </li>
+              <li><strong>Open source.</strong> Read every line, or run it offline yourself.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title" class="section-title">Questions</h2>
+        <details>
+          <summary>Does it work with Instagram Reels?</summary>
+          <p>
+            Yes. Scrollback reads Reels and videos watched, likes, saves, comments, searches,
+            follows and your own posted Reels from an Instagram JSON export. Drop TikTok and
+            Instagram together for a combined story.
+          </p>
+        </details>
+        <details>
+          <summary>How is watch time calculated?</summary>
+          <p>
+            Neither app exports watch duration, so Scrollback estimates it from the gaps between
+            videos in each viewing session, capped at three minutes per video. It’s an estimate, but
+            a good one.
+          </p>
+        </details>
+        <details>
+          <summary>My export is HTML or TXT. Does that work?</summary>
+          <p>
+            TikTok’s legacy TXT export works. HTML exports don’t contain the data in a readable
+            form, so request your data again and choose JSON.
+          </p>
+        </details>
+        <details>
+          <summary>Why do some slides not appear?</summary>
+          <p>
+            Slides only show when your export has the data behind them. For example, TikTok watch
+            history doesn’t include creator names, so top creators come from your likes, saves and
+            Instagram activity.
+          </p>
+        </details>
+        <details>
+          <summary>Is this affiliated with TikTok or Instagram?</summary>
+          <p>
+            No. Scrollback is an independent open-source project, not affiliated with or endorsed by
+            TikTok, ByteDance, Instagram, or Meta.
+          </p>
+        </details>
+      </section>
+    </main>
+
+    <section id="ready" class="ready" hidden aria-live="polite"></section>
+    <div id="story" hidden></div>
+
+    <footer class="site-footer">
+      <p>
+        Scrollback is open source under the MIT license · Not affiliated with TikTok or Instagram ·
+        Your data stays on your device.
+      </p>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,227 @@
+import { generateDemo } from './demo';
+import { IngestError, ingestFiles, type InputFile } from './parsers';
+import { availableYears, computeStats, type Scope, type WrappedStats } from './stats/compute';
+import { h } from './ui/dom';
+import { formatDate, formatInt } from './ui/format';
+import { downloadBlob, renderSummaryPng, shareBlob } from './ui/share';
+import { buildSlides } from './ui/slides';
+import { mountStory, type StoryHandle } from './ui/story';
+import type { Dataset } from './types';
+
+export interface AppElements {
+  landing: HTMLElement;
+  ready: HTMLElement;
+  story: HTMLElement;
+  input: HTMLInputElement;
+  dropzone: HTMLElement;
+  status: HTMLElement;
+  demoButtons: HTMLElement[];
+}
+
+function query<T extends Element>(root: ParentNode, selector: string): T {
+  const el = root.querySelector<T>(selector);
+  if (!el) throw new Error(`Missing element: ${selector}`);
+  return el;
+}
+
+export function findElements(root: ParentNode = document): AppElements {
+  return {
+    landing: query(root, '#landing'),
+    ready: query(root, '#ready'),
+    story: query(root, '#story'),
+    input: query(root, '#file-input'),
+    dropzone: query(root, '#dropzone'),
+    status: query(root, '#status'),
+    demoButtons: [...root.querySelectorAll<HTMLElement>('[data-action="demo"]')],
+  };
+}
+
+export interface App {
+  readonly dataset: Dataset | null;
+  readonly story: StoryHandle | null;
+  handleFiles(files: readonly InputFile[]): Promise<void>;
+  loadDemo(): void;
+  play(scope: Scope): void;
+  reset(): void;
+}
+
+export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App {
+  const now = opts.now ?? (() => new Date());
+  let dataset: Dataset | null = null;
+  let story: StoryHandle | null = null;
+  let stats: WrappedStats | null = null;
+
+  const setStatus = (message: string, tone: 'info' | 'error' | '' = ''): void => {
+    els.status.textContent = message;
+    els.status.dataset.tone = tone;
+    els.status.setAttribute('role', tone === 'error' ? 'alert' : 'status');
+  };
+
+  const show = (view: 'landing' | 'ready' | 'story'): void => {
+    els.landing.hidden = view !== 'landing';
+    els.ready.hidden = view !== 'ready';
+    els.story.hidden = view !== 'story';
+    document.body.classList.toggle('is-locked', view === 'story');
+    window.scrollTo?.({ top: 0 });
+  };
+
+  const exportImage = async (): Promise<Blob | null> => {
+    try {
+      return await renderSummaryPng(stats as WrappedStats);
+    } catch (err) {
+      window.alert((err as Error).message);
+      return null;
+    }
+  };
+  const filename = (): string => `scrollback-${(stats as WrappedStats).scope}.png`;
+
+  const renderReady = (data: Dataset): void => {
+    const years = availableYears(data.activities);
+    const first = data.activities[0]!.at;
+    const lastAt = data.activities[data.activities.length - 1]!.at;
+    const platforms = [...new Set(data.activities.map((a) => a.platform))]
+      .map((p) => (p === 'tiktok' ? 'TikTok' : 'Instagram'))
+      .join(' + ');
+    const scopes: Scope[] = [...years, 'all'];
+
+    const choices = h(
+      'div',
+      { class: 'year-chips', role: 'radiogroup', 'aria-label': 'Choose a year' },
+      ...scopes.map((scope, i) => {
+        const input = h('input', {
+          type: 'radio',
+          name: 'scope',
+          value: String(scope),
+          id: `scope-${scope}`,
+        });
+        input.checked = i === 0;
+        return h(
+          'label',
+          { class: 'chip', for: `scope-${scope}` },
+          input,
+          h('span', {}, scope === 'all' ? 'All time' : String(scope)),
+        );
+      }),
+    );
+    const playBtn = h(
+      'button',
+      { class: 'btn btn-primary btn-lg', type: 'button', 'data-action': 'play' },
+      'Play my Scrollback',
+    );
+    const resetBtn = h(
+      'button',
+      { class: 'btn btn-ghost', type: 'button', 'data-action': 'reset' },
+      'Use different files',
+    );
+    playBtn.addEventListener('click', () => {
+      const value = (choices.querySelector('input:checked') as HTMLInputElement).value;
+      app.play(value === 'all' ? 'all' : Number(value));
+    });
+    resetBtn.addEventListener('click', () => app.reset());
+
+    els.ready.replaceChildren(
+      h(
+        'div',
+        { class: 'ready-card' },
+        h('p', { class: 'eyebrow' }, 'All set, processed on your device'),
+        h('h2', {}, 'Your scrollback is ready.'),
+        h(
+          'p',
+          { class: 'ready-meta' },
+          `${platforms} · ${formatInt(data.activities.length)} moments · ${formatDate(first, true)} to ${formatDate(lastAt, true)}`,
+        ),
+        h('p', { class: 'ready-label', id: 'scope-label' }, 'Which year do you want to relive?'),
+        choices,
+        h('div', { class: 'ready-actions' }, playBtn, resetBtn),
+      ),
+    );
+    show('ready');
+    playBtn.focus();
+  };
+
+  const app: App = {
+    get dataset() {
+      return dataset;
+    },
+    get story() {
+      return story;
+    },
+    async handleFiles(files) {
+      els.dropzone.classList.add('is-busy');
+      setStatus('Reading your export…', 'info');
+      try {
+        dataset = await ingestFiles(files, (p) => {
+          if (p.done < p.total)
+            setStatus(`Reading ${p.file} (${p.done + 1} of ${p.total})…`, 'info');
+        });
+        setStatus('');
+        renderReady(dataset);
+      } catch (err) {
+        const message =
+          err instanceof IngestError
+            ? err.message
+            : 'Something went wrong while reading your files.';
+        setStatus(message, 'error');
+      } finally {
+        els.dropzone.classList.remove('is-busy');
+        els.input.value = '';
+      }
+    },
+    loadDemo() {
+      dataset = generateDemo(now().getFullYear() - (now().getMonth() < 11 ? 1 : 0));
+      setStatus('');
+      renderReady(dataset);
+    },
+    play(scope) {
+      stats = computeStats(dataset as Dataset, scope);
+      story?.destroy();
+      show('story');
+      story = mountStory(els.story, {
+        slides: buildSlides(stats),
+        stats,
+        onExit: () => {
+          story?.destroy();
+          story = null;
+          show('ready');
+        },
+        onSave: async () => {
+          const blob = await exportImage();
+          if (blob) downloadBlob(blob, filename());
+        },
+        onShare: async () => {
+          const blob = await exportImage();
+          if (blob && !(await shareBlob(blob, filename()))) downloadBlob(blob, filename());
+        },
+      });
+    },
+    reset() {
+      story?.destroy();
+      story = null;
+      dataset = null;
+      stats = null;
+      els.ready.replaceChildren();
+      setStatus('');
+      show('landing');
+      els.input.focus();
+    },
+  };
+
+  // Wiring
+  els.input.addEventListener('change', () => {
+    if (els.input.files && els.input.files.length > 0) void app.handleFiles([...els.input.files]);
+  });
+  els.dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    els.dropzone.classList.add('is-dragging');
+  });
+  els.dropzone.addEventListener('dragleave', () => els.dropzone.classList.remove('is-dragging'));
+  els.dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    els.dropzone.classList.remove('is-dragging');
+    const files = e.dataTransfer?.files;
+    if (files && files.length > 0) void app.handleFiles([...files]);
+  });
+  for (const btn of els.demoButtons) btn.addEventListener('click', () => app.loadDemo());
+
+  return app;
+}

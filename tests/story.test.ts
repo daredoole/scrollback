@@ -1,0 +1,196 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_DURATION_MS, mountStory, type StoryOptions } from '../src/ui/story';
+import { buildSlides, type Slide } from '../src/ui/slides';
+import { bareStats, demoStats } from './stats-fixture';
+
+const slides: Slide[] = [
+  { id: 'one', theme: 'violet', eyebrow: 'One', bigText: 'First' },
+  { id: 'two', theme: 'sunset', eyebrow: 'Two', bigText: 'Second' },
+  { id: 'summary', theme: 'ocean', eyebrow: 'Summary' },
+];
+
+let root: HTMLElement;
+let opts: StoryOptions;
+
+const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+const slideId = () => $('.slide').getAttribute('data-slide');
+const pointer = (type: string, target: Element, clientX = 100) =>
+  target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX }));
+const key = (k: string, target: EventTarget = document.body) =>
+  target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  root = document.body.appendChild(document.createElement('div'));
+  opts = {
+    slides,
+    stats: demoStats(),
+    onExit: vi.fn(),
+    onSave: vi.fn(),
+    onShare: vi.fn(),
+    durationMs: 1000,
+  };
+});
+
+afterEach(() => {
+  root.remove();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('story player', () => {
+  it('renders the first slide with progress and a11y state', () => {
+    const story = mountStory(root, opts);
+    expect(slideId()).toBe('one');
+    expect($('.story').getAttribute('role')).toBe('dialog');
+    expect($('.story').dataset.theme).toBe('violet');
+    expect($('.sr-only').textContent).toBe('Slide 1 of 3');
+    expect([...root.querySelectorAll('.segment')].map((s) => s.className)).toEqual([
+      'segment is-active',
+      'segment',
+      'segment',
+    ]);
+    expect($<HTMLButtonElement>('.tap-prev').disabled).toBe(true);
+    expect(document.activeElement).toBe($('[data-action="close"]'));
+    story.destroy();
+  });
+
+  it('auto-advances and stops at the summary', () => {
+    const story = mountStory(root, opts);
+    vi.advanceTimersByTime(1000);
+    expect(story.index).toBe(1);
+    expect(root.querySelectorAll('.segment')[0]!.className).toBe('segment is-done');
+    vi.advanceTimersByTime(1000);
+    expect(slideId()).toBe('summary');
+    expect($<HTMLButtonElement>('.tap-next').disabled).toBe(true);
+    vi.advanceTimersByTime(5000);
+    expect(story.index).toBe(2);
+    story.destroy();
+  });
+
+  it('navigates and clamps', () => {
+    const story = mountStory(root, opts);
+    story.prev();
+    expect(story.index).toBe(0);
+    story.go(99);
+    expect(story.index).toBe(2);
+    story.next();
+    expect(story.index).toBe(2);
+    story.go(-5);
+    expect(story.index).toBe(0);
+    story.destroy();
+  });
+
+  it('pauses, keeps the remaining time, and resumes', () => {
+    const story = mountStory(root, opts);
+    vi.advanceTimersByTime(400);
+    $('[data-action="pause"]').click();
+    expect(story.paused).toBe(true);
+    expect($('.story').classList.contains('is-paused')).toBe(true);
+    expect($('[data-action="pause"]').getAttribute('aria-label')).toBe('Play');
+    vi.advanceTimersByTime(5000);
+    expect(story.index).toBe(0);
+    story.pause(); // no-op
+    story.resume();
+    expect($('[data-action="pause"]').textContent).toBe('❚❚');
+    vi.advanceTimersByTime(599);
+    expect(story.index).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(story.index).toBe(1);
+    story.destroy();
+  });
+
+  it('supports the keyboard', () => {
+    const story = mountStory(root, opts);
+    key('ArrowRight');
+    expect(story.index).toBe(1);
+    key('ArrowLeft');
+    expect(story.index).toBe(0);
+    key(' ');
+    expect(story.paused).toBe(true);
+    key(' ', $('[data-action="pause"]')); // a focused button handles Space itself
+    expect(story.paused).toBe(true);
+    key('Enter');
+    key('Escape');
+    expect(opts.onExit).toHaveBeenCalledOnce();
+    story.destroy();
+    key('ArrowRight');
+    expect(root.children).toHaveLength(0);
+  });
+
+  it('taps forward and back, but treats a long press as a pause', () => {
+    const story = mountStory(root, opts);
+    const next = $('.tap-next');
+    pointer('pointerdown', next);
+    expect(story.paused).toBe(true);
+    pointer('pointerup', next);
+    expect(story.paused).toBe(false);
+    next.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(story.index).toBe(1);
+
+    const prev = $('.tap-prev');
+    pointer('pointerdown', prev);
+    vi.advanceTimersByTime(600);
+    expect(story.index).toBe(1);
+    pointer('pointerup', prev);
+    prev.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(story.index).toBe(1);
+
+    prev.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    expect(story.index).toBe(0);
+    next.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    expect(story.index).toBe(1);
+    story.destroy();
+  });
+
+  it('swipes and swallows the follow-up click', () => {
+    const story = mountStory(root, opts);
+    const frame = $('.story-frame');
+    pointer('pointerdown', $('.stage'), 300);
+    pointer('pointerup', $('.stage'), 150);
+    expect(story.index).toBe(1);
+    $('.tap-next').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(story.index).toBe(1);
+    pointer('pointerdown', frame, 100);
+    pointer('pointerup', frame, 260);
+    expect(story.index).toBe(0);
+    story.destroy();
+  });
+
+  it('wires the summary actions', () => {
+    const story = mountStory(root, opts);
+    story.go(2);
+    expect($('.summary-user').textContent).toBe('@demo.scroller');
+    expect(root.querySelectorAll('.summary-grid dd')).toHaveLength(4);
+    expect(root.querySelectorAll('.summary-top li')).toHaveLength(3);
+    $('[data-action="save"]').click();
+    $('[data-action="share"]').click();
+    expect(opts.onSave).toHaveBeenCalledOnce();
+    expect(opts.onShare).toHaveBeenCalledOnce();
+    $('[data-action="replay"]').click();
+    expect(story.index).toBe(0);
+    story.go(2);
+    $('[data-action="done"]').click();
+    $('[data-action="close"]').click();
+    expect(opts.onExit).toHaveBeenCalledTimes(2);
+    story.destroy();
+  });
+
+  it('renders a sparse summary and uses the default duration', () => {
+    const stats = bareStats();
+    const story = mountStory(root, {
+      ...opts,
+      stats,
+      slides: buildSlides(stats),
+      durationMs: undefined,
+    });
+    expect(root.querySelector<HTMLElement>('.segment')!.style.getPropertyValue('--dur')).toBe(
+      `${DEFAULT_DURATION_MS}ms`,
+    );
+    story.go(99);
+    expect($('.summary-user').textContent).toBe('My year in scroll');
+    expect(root.querySelector('.summary-top')).toBeNull();
+    story.destroy();
+  });
+});

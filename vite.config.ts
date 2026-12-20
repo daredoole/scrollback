@@ -1,0 +1,63 @@
+/// <reference types="vitest/config" />
+import { defineConfig, type Plugin } from 'vite';
+
+/**
+ * Strict Content-Security-Policy injected into production builds only (the dev
+ * server needs a websocket for hot reload). `connect-src 'none'` is the privacy
+ * guarantee: the page is technically unable to send your data anywhere.
+ */
+export const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-src 'none'",
+  "worker-src 'none'",
+].join('; ');
+
+function productionHtml(): Plugin {
+  // Social previews need an absolute image URL; CI passes the Pages URL in.
+  const siteUrl = process.env.SITE_URL;
+  return {
+    name: 'scrollback-production-html',
+    apply: 'build',
+    transformIndexHtml(html) {
+      let out = html.replace(
+        '<meta charset="UTF-8" />',
+        `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
+      );
+      if (siteUrl)
+        out = out.replace('content="og.jpg"', `content="${new URL('og.jpg', siteUrl).href}"`);
+      return out;
+    },
+  };
+}
+
+export default defineConfig({
+  // Relative base so the build works on any GitHub Pages repo path.
+  base: './',
+  plugins: [productionHtml()],
+  build: {
+    target: 'es2022',
+    modulePreload: { polyfill: false },
+    sourcemap: true,
+  },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['tests/setup.ts'],
+    include: ['tests/**/*.test.ts'],
+    restoreMocks: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.d.ts'],
+      reporter: ['text', 'html', 'lcov', 'json-summary'],
+      thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
+    },
+  },
+});

@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+import {
+  availableYears,
+  buildSessions,
+  computeStats,
+  longestStreak,
+  MAX_VIDEO_MS,
+  SESSION_GAP_MS,
+  startOfDay,
+  TAIL_MS,
+} from '../src/stats/compute';
+import { act, at, dataset } from './helpers';
+
+describe('availableYears', () => {
+  it('lists years newest first', () => {
+    expect(
+      availableYears([
+        act({ at: at(2023, 5, 1) }),
+        act({ at: at(2025, 1, 1) }),
+        act({ at: at(2023, 6, 1) }),
+      ]),
+    ).toEqual([2025, 2023]);
+  });
+});
+
+describe('buildSessions', () => {
+  it('splits on long gaps and caps paused videos', () => {
+    const t0 = at(2025, 1, 1, 20);
+    const times = [
+      t0,
+      t0 + 30_000,
+      t0 + 30_000 + 8 * 60_000,
+      t0 + 30_000 + 8 * 60_000 + SESSION_GAP_MS + 1,
+    ];
+    const sessions = buildSessions(times);
+    expect(sessions).toHaveLength(2);
+    expect(sessions[0]).toMatchObject({
+      videos: 3,
+      start: t0,
+      minutes: (30_000 + MAX_VIDEO_MS + TAIL_MS) / 60_000,
+    });
+    expect(sessions[1]).toMatchObject({ videos: 1, minutes: TAIL_MS / 60_000 });
+    expect(buildSessions([])).toEqual([]);
+  });
+});
+
+describe('longestStreak', () => {
+  it('finds the longest run of consecutive days', () => {
+    const d = (day: number) => startOfDay(at(2025, 3, day));
+    expect(longestStreak([d(1), d(2), d(4), d(5), d(6), d(5), d(10)])).toEqual({
+      days: 3,
+      start: d(4),
+      end: d(6),
+    });
+    expect(longestStreak([])).toEqual({ days: 0, start: 0, end: 0 });
+  });
+});
+
+describe('computeStats', () => {
+  const rows = [
+    act({ at: at(2025, 3, 1, 1, 0), url: 'https://www.tiktokv.com/share/video/1/' }),
+    act({ at: at(2025, 3, 1, 1, 0, 30), url: 'https://www.tiktokv.com/share/video/1/' }),
+    act({ at: at(2025, 3, 1, 1, 1), url: 'https://www.tiktokv.com/share/video/2/' }),
+    act({
+      at: at(2025, 3, 2, 23, 0),
+      platform: 'instagram',
+      author: 'reel.maker',
+      url: 'https://www.instagram.com/reel/Ab1/',
+    }),
+    act({ at: at(2025, 3, 3, 9, 0), platform: 'instagram', author: 'reel.maker' }),
+    act({ at: at(2025, 3, 3, 9, 1), kind: 'like', author: 'reel.maker' }),
+    act({ at: at(2025, 3, 3, 9, 2), kind: 'like', author: 'other' }),
+    act({ at: at(2025, 3, 3, 9, 3), kind: 'search', text: 'Pasta recipes' }),
+    act({ at: at(2025, 3, 3, 9, 4), kind: 'search', text: 'pasta RECIPES' }),
+    act({ at: at(2025, 3, 3, 9, 5), kind: 'comment', text: 'so good 😂😂 pasta' }),
+    act({ at: at(2025, 3, 3, 9, 6), kind: 'follow', author: 'followed.only' }),
+    act({ at: at(2024, 6, 1, 12, 0) }),
+  ];
+  const data = dataset(rows, { instagram: 'insta.me', tiktok: 'tok.me' });
+
+  it('computes a full year', () => {
+    const s = computeStats(data, 2025);
+    expect(s.scope).toBe(2025);
+    expect(s.total).toBe(11);
+    expect(s.counts).toMatchObject({
+      watch: 5,
+      like: 2,
+      search: 2,
+      comment: 1,
+      follow: 1,
+      save: 0,
+    });
+    expect(s.platforms).toEqual(['tiktok', 'instagram']);
+    expect(s.platformSplit).toEqual({ tiktok: 3, instagram: 2 });
+    expect(s.username).toBe('tok.me');
+    expect(s.sessions).toBe(3);
+    expect(s.longestSession).toMatchObject({ videos: 3 });
+    expect(s.watchMinutes).toBeCloseTo((60_000 + 3 * TAIL_MS) / 60_000);
+    expect(s.scrollMeters).toBeCloseTo(0.75);
+    expect(s.activeDays).toBe(3);
+    expect(s.avgPerActiveDay).toBeCloseTo(5 / 3);
+    expect(s.topHour).toBe(1);
+    expect(s.byHour[23]).toBe(1);
+    expect(s.topWeekday).toBe(5); // 1 March 2025 is a Saturday
+    expect(s.topMonth).toBe(2);
+    expect(s.peakDay).toEqual({ date: startOfDay(at(2025, 3, 1)), count: 3 });
+    expect(s.longestStreak.days).toBe(3);
+    expect(s.nightOwlShare).toBeCloseTo(3 / 5);
+    expect(s.topCreators).toEqual([
+      { label: 'reel.maker', count: 3 },
+      { label: 'other', count: 1 },
+    ]);
+    expect(s.topSearches).toEqual([{ label: 'pasta recipes', count: 2 }]);
+    expect(s.topWords[0]).toEqual({ label: 'pasta', count: 3 });
+    expect(s.topEmojis).toEqual([{ label: '😂', count: 2 }]);
+    expect(s.mostRewatched).toEqual({ url: 'https://www.tiktokv.com/share/video/1/', count: 2 });
+    expect(s.persona.id).toBe('nightOwl');
+  });
+
+  it('supports all-time scope', () => {
+    expect(computeStats(data, 'all').total).toBe(12);
+  });
+
+  it('falls back to all activity when there are no watches', () => {
+    const s = computeStats(
+      dataset([act({ at: at(2025, 1, 6, 8), kind: 'like', platform: 'instagram' })]),
+      2025,
+    );
+    expect(s.counts.watch).toBe(0);
+    expect(s.byHour[8]).toBe(1);
+    expect(s.platformSplit.instagram).toBe(1);
+    expect(s.watchMinutes).toBe(0);
+    expect(s.longestSession).toBeNull();
+    expect(s.mostRewatched).toBeNull();
+    expect(s.username).toBeUndefined();
+    expect(s.persona.id).toBe('earlyBird');
+  });
+
+  it('survives an empty scope', () => {
+    const s = computeStats(data, 1999);
+    expect(s).toMatchObject({
+      total: 0,
+      peakDay: null,
+      activeDays: 0,
+      avgPerActiveDay: 0,
+      nightOwlShare: 0,
+      topHour: 0,
+    });
+    expect(s.persona.id).toBe('connoisseur');
+  });
+
+  it('keys Instagram and unknown URLs for rewatches', () => {
+    const s = computeStats(
+      dataset([
+        act({ at: 1, url: 'https://www.instagram.com/reel/Q1/?x=1' }),
+        act({ at: 2, url: 'https://instagram.com/reel/Q1/' }),
+        act({ at: 3, url: 'opaque' }),
+      ]),
+      'all',
+    );
+    expect(s.mostRewatched).toEqual({ url: 'https://www.instagram.com/reel/Q1/?x=1', count: 2 });
+  });
+});
