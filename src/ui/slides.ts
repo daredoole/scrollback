@@ -32,6 +32,7 @@ export const THEMES: readonly Theme[] = [
 
 export type Visual =
   | { type: 'bars'; values: number[]; labels: string[]; highlight: number }
+  | { type: 'clock'; values: number[]; highlight: number; label: string }
   | { type: 'ranked'; items: Ranked[] }
   | { type: 'grid'; items: Array<{ label: string; value: number }> }
   | { type: 'emojis'; items: string[] }
@@ -55,6 +56,10 @@ export interface Slide {
   title?: string;
   body?: string;
   visual?: Visual;
+  /** Special layouts: a holographic card reveal for the big moment. */
+  variant?: 'reveal';
+  /** Confetti! */
+  celebrate?: boolean;
 }
 
 const PLATFORM_LABEL = { tiktok: 'TikTok', instagram: 'Instagram Reels' } as const;
@@ -117,12 +122,7 @@ export function buildSlides(s: WrappedStats): Slide[] {
       s.nightOwlShare >= 0.1
         ? `${percent(s.nightOwlShare)} of your scrolling happened between midnight and 5 AM. We see you.`
         : 'You mostly kept your scrolling to waking hours. Respect.',
-    visual: {
-      type: 'bars',
-      values: s.byHour,
-      labels: s.byHour.map((_, h) => (h % 6 === 0 ? formatHour(h) : '')),
-      highlight: s.topHour,
-    },
+    visual: { type: 'clock', values: s.byHour, highlight: s.topHour, label: formatHour(s.topHour) },
   });
 
   slides.push({
@@ -260,6 +260,8 @@ export function buildSlides(s: WrappedStats): Slide[] {
     bigText: s.persona.title,
     title: s.persona.tagline,
     body: s.persona.description,
+    variant: 'reveal',
+    celebrate: true,
   });
 
   slides.push({ id: 'summary', eyebrow: `Scrollback · ${scopeLabel(s)}` });

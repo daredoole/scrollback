@@ -20,9 +20,10 @@ export type Ctx = Pick<
   | 'beginPath'
   | 'roundRect'
   | 'fill'
+  | 'fontStretch'
 >;
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const FONT = 'Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 export function wrapText(ctx: Ctx, text: string, maxWidth: number): string[] {
   const lines: string[] = [];
@@ -110,11 +111,13 @@ export function drawSummary(ctx: Ctx, s: WrappedStats): void {
   ctx.fillText('MY SCROLL PERSONALITY', pad, 420);
   ctx.fillStyle = '#ffffff';
   ctx.font = `900 96px ${FONT}`;
+  ctx.fontStretch = 'semi-expanded';
   let y = 520;
   for (const line of wrapText(ctx, s.persona.title, W - pad * 2)) {
     ctx.fillText(line, pad, y);
     y += 104;
   }
+  ctx.fontStretch = 'normal';
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.font = `500 40px ${FONT}`;
   ctx.fillText(s.persona.tagline, pad, y + 6);
@@ -166,6 +169,8 @@ export async function renderSummaryPng(s: WrappedStats): Promise<Blob> {
   canvas.height = CARD_HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas is not available in this browser.');
+  // Canvas only uses fonts that are already loaded.
+  await document.fonts?.load(`900 96px Archivo`).catch(() => []);
   drawSummary(ctx, s);
   return new Promise((resolve, reject) =>
     canvas.toBlob(

@@ -75,7 +75,7 @@ export function distanceComparison(meters: number): string {
   if (meters >= 42_195)
     return `That’s ${formatDecimal(meters / 42_195)} marathons. Your thumb deserves a medal.`;
   if (meters >= 828)
-    return `Taller than ${formatDecimal(meters / 828)} of the world’s tallest skyscraper.`;
+    return `That’s ${formatDecimal(meters / 828)}× the height of the world’s tallest skyscraper.`;
   if (meters >= 100) return `That’s ${formatDecimal(meters / 100)} football fields of pure swipe.`;
   return 'A light warm-up for your thumb.';
 }

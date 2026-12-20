@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_DURATION_MS, mountStory, type StoryOptions } from '../src/ui/story';
+import { DEFAULT_DURATION_MS, LEAVE_MS, mountStory, type StoryOptions } from '../src/ui/story';
 import { buildSlides, type Slide } from '../src/ui/slides';
 import { bareStats, demoStats } from './stats-fixture';
 
@@ -177,6 +177,28 @@ describe('story player', () => {
     $('[data-action="done"]').click();
     $('[data-action="close"]').click();
     expect(opts.onExit).toHaveBeenCalledTimes(2);
+    story.destroy();
+  });
+
+  it('cross-fades between slides in the direction of travel', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    const story = mountStory(root, opts);
+    story.next();
+    const slidesNow = [...root.querySelectorAll<HTMLElement>('.slide')];
+    expect(slidesNow.map((s) => s.dataset.slide)).toEqual(['two', 'one']);
+    expect(slidesNow[0]!.className).toContain('is-entering');
+    expect(slidesNow[0]!.dataset.dir).toBe('fwd');
+    expect(slidesNow[1]!.className).toContain('is-leaving');
+    expect(slidesNow[1]!.getAttribute('aria-hidden')).toBe('true');
+    vi.advanceTimersByTime(LEAVE_MS);
+    expect(root.querySelectorAll('.slide')).toHaveLength(1);
+
+    story.prev();
+    expect(root.querySelector<HTMLElement>('.slide')!.dataset.dir).toBe('back');
+    expect(root.querySelector<HTMLElement>('.is-leaving')!.dataset.dir).toBe('back');
+    story.go(2);
+    expect(root.querySelector('.slide-summary .summary-card .sheen')).not.toBeNull();
     story.destroy();
   });
 

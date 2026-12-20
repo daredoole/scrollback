@@ -83,13 +83,14 @@ test('demo: landing → ready → full story → summary', async ({ page }) => {
 
   const dialog = page.getByRole('dialog', { name: 'Your Scrollback story' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('.slide')).toHaveAttribute('data-slide', 'intro');
+  await expect(dialog.locator('.slide:not(.is-leaving)')).toHaveAttribute('data-slide', 'intro');
 
   for (let i = 0; i < 30; i++) {
-    if ((await dialog.locator('.slide').getAttribute('data-slide')) === 'summary') break;
+    if ((await dialog.locator('.slide:not(.is-leaving)').getAttribute('data-slide')) === 'summary')
+      break;
     await page.keyboard.press('ArrowRight');
   }
-  await expect(dialog.locator('.slide')).toHaveAttribute('data-slide', 'summary');
+  await expect(dialog.locator('.slide:not(.is-leaving)')).toHaveAttribute('data-slide', 'summary');
   await expect(dialog.getByRole('button', { name: 'Save image' })).toBeVisible();
   await expect(dialog.getByRole('link', { name: /Sponsor Scrollback/ })).toHaveAttribute(
     'href',
@@ -117,10 +118,10 @@ test('upload: a TikTok zip becomes a story', async ({ page }) => {
   });
   await expect(page.locator('.ready-meta')).toContainText('TikTok · 62 moments');
   await page.getByRole('button', { name: 'Play my Scrollback' }).click();
-  await expect(page.locator('.slide')).toContainText('Hey @e2e.tester');
+  await expect(page.locator('.slide:not(.is-leaving)')).toContainText('Hey @e2e.tester');
   await page.getByRole('button', { name: 'Next slide' }).click();
-  await expect(page.locator('.slide')).toHaveAttribute('data-slide', 'watched');
-  await expect(page.locator('.slide .big')).toHaveText('60');
+  await expect(page.locator('.slide:not(.is-leaving)')).toHaveAttribute('data-slide', 'watched');
+  await expect(page.locator('.slide:not(.is-leaving) .big')).toHaveText('60');
   expect(external).toEqual([]);
 });
 
@@ -143,7 +144,7 @@ test('story can be paused and navigated with taps', async ({ page }) => {
   await page.getByRole('button', { name: 'Next slide' }).click();
   await page.getByRole('button', { name: 'Next slide' }).click();
   await page.getByRole('button', { name: 'Previous slide' }).click();
-  await expect(page.locator('.slide')).toHaveAttribute('data-slide', 'watched');
+  await expect(page.locator('.slide:not(.is-leaving)')).toHaveAttribute('data-slide', 'watched');
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('heading', { name: 'Your scrollback is ready.' })).toBeVisible();
 });

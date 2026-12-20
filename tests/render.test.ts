@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { animateNumber, h, prefersReducedMotion } from '../src/ui/dom';
-import { formatBig, renderSlide, textSizeClass } from '../src/ui/render';
+import {
+  CONFETTI_COUNT,
+  formatBig,
+  ghostText,
+  renderConfetti,
+  renderSlide,
+  revealWords,
+  textSizeClass,
+} from '../src/ui/render';
 import type { Slide } from '../src/ui/slides';
 
 const base: Slide = { id: 'x', theme: 'violet', eyebrow: 'Eyebrow' };
@@ -100,7 +108,86 @@ describe('renderSlide', () => {
 
   it('renders a slide with only an eyebrow', () => {
     const el = renderSlide(base);
-    expect(el.children).toHaveLength(1);
+    expect(el.querySelector('.slide-content')!.children).toHaveLength(1);
+    expect(el.querySelector('.slide-bg')!.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('.ghost')!.textContent).toBe('Eyebrow');
+    expect(el.querySelector('.confetti')).toBeNull();
+  });
+
+  it('reveals text word by word without changing what it says', () => {
+    const p = document.createElement('p');
+    p.append(...revealWords('  Ready to   relive ', 2));
+    expect(p.textContent).toBe('Ready to relive');
+    const inner = [...p.querySelectorAll<HTMLElement>('.w > .wi')];
+    expect(inner.map((w) => w.style.getPropertyValue('--wd'))).toEqual(['2', '3', '4']);
+    expect(revealWords('')).toEqual([]);
+  });
+
+  it('sizes big numbers by their final width', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const el = renderSlide({ ...base, big: { value: 22183 } });
+    expect(el.querySelector<HTMLElement>('.big')!.style.getPropertyValue('--chars')).toBe('6');
+    expect(el.querySelector('.ghost')!.textContent).toBe('22,183');
+  });
+
+  it('builds the persona reveal card with confetti', () => {
+    const el = renderSlide({
+      ...base,
+      id: 'persona',
+      bigText: 'The Curator',
+      title: 'Saved for later.',
+      variant: 'reveal',
+      celebrate: true,
+    });
+    expect(el.classList.contains('slide-reveal')).toBe(true);
+    const card = el.querySelector('.reveal-card')!;
+    expect(card.querySelector('.sheen')).not.toBeNull();
+    expect(card.querySelector('.big')!.textContent).toBe('The Curator');
+    expect(card.querySelector('h2')!.textContent).toBe('Saved for later.');
+    expect(el.querySelectorAll('.confetti i')).toHaveLength(CONFETTI_COUNT);
+  });
+
+  it('throws the same confetti for the same seed', () => {
+    const a = renderConfetti('x').innerHTML;
+    expect(renderConfetti('x').innerHTML).toBe(a);
+    expect(renderConfetti('y').innerHTML).not.toBe(a);
+    const piece = renderConfetti('x').querySelector<HTMLElement>('i')!;
+    for (const v of ['--x', '--d', '--t', '--r', '--drift', '--c'])
+      expect(piece.style.getPropertyValue(v)).not.toBe('');
+  });
+
+  it('picks ghost text from the slide', () => {
+    expect(ghostText({ ...base, big: { value: 3, suffix: '×' } })).toBe('3×');
+    expect(ghostText({ ...base, bigText: 'Mondays' })).toBe('Mondays');
+    expect(ghostText(base)).toBe('Eyebrow');
+  });
+
+  it('draws the hour clock', () => {
+    const values = Array.from({ length: 24 }, (_, h) => (h === 21 ? 50 : h % 3));
+    const el = renderSlide({
+      ...base,
+      visual: { type: 'clock', values, highlight: 21, label: '9 PM' },
+    });
+    const svg = el.querySelector('svg.viz-clock')!;
+    expect(svg.getAttribute('aria-label')).toBe('Activity by hour of day, peaking at 9 PM');
+    const spokes = svg.querySelectorAll('rect.spoke');
+    expect(spokes).toHaveLength(24);
+    expect(svg.querySelectorAll('rect.is-top')).toHaveLength(1);
+    expect(spokes[21]!.getAttribute('height')).toBe('92');
+    expect(spokes[0]!.getAttribute('height')).toBe('4');
+    expect(spokes[21]!.parentElement!.getAttribute('transform')).toBe('rotate(315)');
+    expect([...svg.querySelectorAll('.tick')].map((t) => t.textContent)).toEqual([
+      '12 AM',
+      '6 AM',
+      '12 PM',
+      '6 PM',
+    ]);
+    expect(svg.querySelector('.dial-label')!.textContent).toBe('9 PM');
+    const flat = renderSlide({
+      ...base,
+      visual: { type: 'clock', values: new Array(24).fill(0), highlight: 0, label: '12 AM' },
+    });
+    expect(flat.querySelectorAll('rect[height="4"]')).toHaveLength(24);
   });
 
   it('renders every visual type', () => {
@@ -116,7 +203,17 @@ describe('renderSlide', () => {
       render({ type: 'bars', values: [0, 0], labels: [], highlight: 0 }).querySelectorAll('.bar'),
     ).toHaveLength(2);
 
-    const ranked = render({ type: 'ranked', items: [{ label: '<img src=x>', count: 1200 }] });
+    const ranked = render({
+      type: 'ranked',
+      items: [
+        { label: '<img src=x>', count: 1200 },
+        { label: 'b', count: 600 },
+      ],
+    });
+    expect(ranked.querySelectorAll<HTMLElement>('li')[1]!.style.getPropertyValue('--share')).toBe(
+      '50%',
+    );
+    expect(render({ type: 'ranked', items: [] }).querySelectorAll('li')).toHaveLength(0);
     expect(ranked.querySelector('.label')!.textContent).toBe('<img src=x>');
     expect(ranked.querySelector('img')).toBeNull();
     expect(ranked.querySelector('.count')!.textContent).toBe('1,200');

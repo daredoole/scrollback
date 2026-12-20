@@ -117,6 +117,21 @@ describe('renderSummaryPng', () => {
     expect(blob.type).toBe('image/png');
   });
 
+  it('waits for the display font before drawing, and tolerates font failures', async () => {
+    const { ctx } = mockCtx();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) =>
+      cb(new Blob(['png'])),
+    );
+    const load = vi.fn().mockResolvedValue([]);
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
+    await renderSummaryPng(bareStats());
+    expect(load).toHaveBeenCalledWith('900 96px Archivo');
+    load.mockRejectedValueOnce(new Error('offline'));
+    await expect(renderSummaryPng(bareStats())).resolves.toBeInstanceOf(Blob);
+    delete (document as { fonts?: unknown }).fonts;
+  });
+
   it('fails clearly without canvas support or output', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     await expect(renderSummaryPng(bareStats())).rejects.toThrow(/Canvas is not available/);

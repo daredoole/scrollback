@@ -55,7 +55,7 @@ describe('format', () => {
     expect(distance(1850)).toEqual({ value: 1.85, unit: 'km', decimals: 1 });
     expect(distance(420.4)).toEqual({ value: 420, unit: 'meters', decimals: 0 });
     expect(distanceComparison(84_390)).toMatch(/2 marathons/);
-    expect(distanceComparison(1656)).toMatch(/2 of the world’s tallest/);
+    expect(distanceComparison(1656)).toMatch(/2× the height of the world’s tallest/);
     expect(distanceComparison(250)).toMatch(/2\.5 football fields/);
     expect(distanceComparison(10)).toMatch(/warm-up/);
   });

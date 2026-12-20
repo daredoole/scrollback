@@ -1,6 +1,6 @@
 import type { WrappedStats } from '../stats/compute';
 import { SPONSOR_URL } from '../config';
-import { h } from './dom';
+import { h, prefersReducedMotion } from './dom';
 import { renderSlide } from './render';
 import { summaryItems, summaryTop } from './share';
 import { scopeLabel, type Slide } from './slides';
@@ -27,6 +27,8 @@ export interface StoryHandle {
 
 export const DEFAULT_DURATION_MS = 6500;
 const HOLD_MS = 250;
+/** How long the outgoing slide lingers for its exit animation. */
+export const LEAVE_MS = 520;
 const SWIPE_PX = 50;
 
 function renderSummary(
@@ -66,7 +68,16 @@ function renderSummary(
     { class: `slide slide-summary theme-${slide.theme}`, 'data-slide': 'summary' },
     h(
       'div',
+      { class: 'slide-bg', 'aria-hidden': 'true' },
+      h('i', { class: 'orb orb-a' }),
+      h('i', { class: 'orb orb-b' }),
+      h('i', { class: 'orb orb-c' }),
+      h('span', { class: 'motif' }),
+    ),
+    h(
+      'div',
       { class: 'summary-card' },
+      h('span', { class: 'sheen' }),
       h('p', { class: 'eyebrow' }, `Scrollback · ${scopeLabel(s)}`),
       h('p', { class: 'summary-user' }, s.username ? `@${s.username}` : 'My year in scroll'),
       h('p', { class: 'summary-kicker' }, 'Scroll personality'),
@@ -100,6 +111,7 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
   const duration = opts.durationMs ?? DEFAULT_DURATION_MS;
   const last = opts.slides.length - 1;
   let index = 0;
+  let direction: 'fwd' | 'back' = 'fwd';
   let paused = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let startedAt = 0;
@@ -162,11 +174,23 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
 
   const render = (): void => {
     const slide = opts.slides[index] as Slide;
-    stage.replaceChildren(
+    const next =
       slide.id === 'summary'
         ? renderSummary(slide, opts.stats, opts, () => handle)
-        : renderSlide(slide),
-    );
+        : renderSlide(slide);
+    const current = stage.querySelector<HTMLElement>('.slide:not(.is-leaving)');
+    if (current && !prefersReducedMotion()) {
+      // Cross-fade: the old slide plays its exit on top while the new one enters beneath.
+      current.classList.add('is-leaving');
+      current.setAttribute('aria-hidden', 'true');
+      current.dataset.dir = direction;
+      next.dataset.dir = direction;
+      next.classList.add('is-entering');
+      stage.prepend(next);
+      setTimeout(() => current.remove(), LEAVE_MS);
+    } else {
+      stage.replaceChildren(next);
+    }
     shell.dataset.theme = slide.theme;
     counter.textContent = `Slide ${index + 1} of ${opts.slides.length}`;
     segments.forEach((seg, i) => {
@@ -237,7 +261,9 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
       return paused;
     },
     go(i) {
-      index = Math.min(Math.max(i, 0), last);
+      const target = Math.min(Math.max(i, 0), last);
+      direction = target >= index ? 'fwd' : 'back';
+      index = target;
       render();
     },
     next() {
