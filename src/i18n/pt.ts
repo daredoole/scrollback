@@ -4,8 +4,12 @@ const pt: Catalog = {
   'est.record': 'Mais visualizações em 60 min · início',
   'est.preview': 'Confira nomes e pesquisas antes de salvar esta imagem.',
   'unit.seconds': 'segundos',
-  'est.range': 'Intervalo estimado',
-  'est.basis': 'Com base no seu ritmo. O intervalo mostra o efeito das hipóteses.',
+  'est.batch':
+    'Muitas visualizações compartilham o horário. Estimamos por grupo. As durações individuais são desconhecidas.',
+  'est.batchRule':
+    'Se ao menos metade das visualizações repetem horário e há 20 intervalos curtos, cada grupo divide até 5 min. Sessões se separam após 10 min.',
+  'est.range': 'E se as hipóteses mudarem?',
+  'est.basis': 'Com base no seu ritmo. O tempo real pode ficar fora desses cenários.',
   'est.sparse': 'Histórico limitado. Pelo menos um app usa 20 s para a última visualização.',
   'est.params':
     '{n} intervalos curtos · última visualização {tail} s · limite {cap} s · pausa {gap} min',
@@ -21,7 +25,7 @@ const pt: Catalog = {
   'est.rapid': 'Próxima visualização em 3 s',
   'est.switches': 'Trocas de app em 10 min',
   'est.rangeInfo':
-    'O intervalo varia o limite e a última visualização em ±50%, até 180 s. Não é um intervalo de confiança.',
+    'Variamos o limite e a duração final em ±50%, até 3 min por visualização e 5 min por grupo. Não é um intervalo de confiança.',
   'x.skipped':
     'Importação incompleta. Arquivos ignorados por JSON inválido ou tamanho excessivo: {n}.',
   'lab.report': 'Relatório de importação',

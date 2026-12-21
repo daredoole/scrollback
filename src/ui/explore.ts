@@ -344,19 +344,21 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     for (const grid of plots.querySelectorAll('.matrix')) {
       grid.querySelector<HTMLButtonElement>('button:enabled')!.tabIndex = 0;
     }
+    const grouped = summary.profiles.some((p) => p.batched);
     const model = h(
       'details',
       { class: 'model' },
       h('summary', {}, t('x.method')),
       h('p', {}, t('x.math')),
       h('p', {}, t('est.rangeInfo')),
+      grouped && h('p', {}, t('est.batchRule')),
       ...summary.profiles.map((p) =>
         h(
           'p',
           {},
           appName(p.platform) +
             ' · ' +
-            t(p.adaptive ? 'est.learned' : 'est.default') +
+            t(p.batched ? 'est.batch' : p.adaptive ? 'est.learned' : 'est.default') +
             ' · ' +
             t('est.params', {
               n: formatInt(p.samples),
@@ -424,7 +426,17 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
               { class: 'estimate' },
               h('b', {}, t('est.range')),
               h('span', {}, minutes(summary.low) + ' – ' + minutes(summary.high)),
-              h('p', {}, t(summary.profiles.some((p) => !p.adaptive) ? 'est.sparse' : 'est.basis')),
+              h(
+                'p',
+                {},
+                t(
+                  grouped
+                    ? 'est.batch'
+                    : summary.profiles.some((p) => !p.adaptive)
+                      ? 'est.sparse'
+                      : 'est.basis',
+                ),
+              ),
               calibration,
             )
           : null,

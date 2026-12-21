@@ -4,8 +4,13 @@ const es: Catalog = {
   'est.record': 'Más vistas en 60 min · inicio',
   'est.preview': 'Revisa los nombres y búsquedas antes de guardar esta imagen.',
   'unit.seconds': 'segundos',
-  'est.range': 'Rango estimado',
-  'est.basis': 'Basado en tu ritmo. El rango muestra el efecto de los supuestos.',
+  'est.batch':
+    'Muchas vistas comparten hora. Estimamos el tiempo por grupo. No conocemos las duraciones individuales.',
+  'est.batchRule':
+    'Si al menos la mitad de las vistas repiten hora y hay 20 intervalos cortos, cada grupo comparte hasta 5 min. Las sesiones se separan tras 10 min.',
+  'est.range': '¿Y si cambian los supuestos?',
+  'est.basis':
+    'Según tu ritmo de visualización. El tiempo real puede quedar fuera de estos escenarios.',
   'est.sparse': 'Historial limitado. Al menos una app usa 20 s para la última vista.',
   'est.params': '{n} intervalos cortos · última vista {tail} s · límite {cap} s · pausa {gap} min',
   'est.learned': 'Personalizado',
@@ -20,7 +25,7 @@ const es: Catalog = {
   'est.rapid': 'Siguiente vista en 3 s',
   'est.switches': 'Cambios de app en 10 min',
   'est.rangeInfo':
-    'El rango varía el límite y la última vista un ±50 %, hasta 180 s. No es un intervalo de confianza.',
+    'Variamos el límite y la duración final un ±50 %, hasta 3 min por vista y 5 min por grupo. No es un intervalo de confianza.',
   'x.skipped':
     'Importación incompleta. Archivos omitidos por JSON no válido o tamaño excesivo: {n}.',
   'lab.report': 'Informe de importación',

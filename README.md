@@ -101,15 +101,35 @@ Scrollback counts exactly what your export contains, and tells you what it doesn
 | Times of day      | Exports are in UTC; Scrollback shows them in your browser's time zone.                                                                                 |
 | Personality       | Ordered rules over night/early/lunch/weekend share, longest session, and save/social/search rates. See [`src/stats/persona.ts`](src/stats/persona.ts). |
 
-### Watch time in 1.1
+### Watch time in 1.1.1
 
 [Viewing model](src/stats/viewing.ts) uses each app’s full imported history before applying date filters. At 20 or more positive gaps of up to 180 seconds, the typical final view uses the lower median (2–60 seconds), and the cap uses three times the lower 75th percentile (30–180 seconds). With less data these default to 20 and 180 seconds. A new session starts after a gap exceeding four times the cap, bounded to 3–10 minutes.
 
-Each view contributes the time until the next view up to the cap. Beyond the cap, estimated time decreases linearly toward a typical final view at the session threshold. Identical timestamps add no extra time. Time is split at local date boundaries. Each app has its own sessions, so adding session durations across apps can exceed the combined total.
+Each view contributes the time until the next view up to the cap. Beyond the cap, estimated time decreases linearly toward a typical final view at the session threshold. Each timestamp contributes at most one interval, even when several views share it. Time is split at local date boundaries. Each app has its own sessions, so adding session durations across apps can exceed the combined total.
 
-The range varies the final view and cap together by ±50%, keeping the same session threshold and a maximum of 180 seconds. It shows sensitivity to those assumptions. It cannot bound missing history or measure actual playback. The optional device comparison stays in memory and leaves the estimate unchanged because device time includes other activities.
+If at least half the views for an app repeat a timestamp and there are at least 20 short positive gaps, the history may have been logged in groups. For that app we use a ten-minute session threshold. A group with two or more views shares one interval capped at five minutes. Single views keep their usual cap. This rule never multiplies the duration by the number of rows.
+
+The range varies the final view and cap together by ±50%, keeping the same session threshold and a maximum of 180 seconds for a single view or 300 seconds for a group. It shows sensitivity to those assumptions. It cannot bound missing history or measure actual playback. The optional device comparison stays in memory and leaves the estimate unchanged because device time includes other activities.
 
 Year-over-year changes require matching platforms, at least ten active viewing days per platform each year, first and last viewing dates within seven calendar days of their counterparts, and no skipped files. A partial import also suppresses follow-back claims. These checks cannot detect every gap.
+
+### Measured playback check
+
+The [KuaiRand-1K dataset](https://github.com/chongminggao/KuaiRand) from Gao et al. includes timestamped Kuaishou impressions with recorded play durations. We used the first standard log to investigate errors and reserved the second for a later-date check. The periods can contain the same people. These results apply to this dataset only. They do not establish accuracy for TikTok or Instagram.
+
+| Standard log   | Users | Positive plays | Median absolute percentage error, 1.0.0 |  1.1.0 |  1.1.1 |
+| -------------- | ----: | -------------: | --------------------------------------: | -----: | -----: |
+| April 8–21     |   983 |      4,016,951 |                                  22.50% | 24.09% | 16.81% |
+| April 22–May 8 | 1,000 |      5,357,818 |                                  20.30% | 21.70% | 16.14% |
+
+For each user we retained entries with positive play time, estimated one app from timestamps alone, and compared its total with the sum of recorded milliseconds. We used the median of each person’s absolute error divided by their measured time. This tests the estimator independently of export parsing. The later log had 4,313,563 repeated timestamps. The grouped rule applied to 974 users. The combined estimate was 2.35% below the measured total, but errors in opposite directions can cancel. Only 454 of 1,000 measured totals fell between the two sensitivity scenarios.
+
+To reproduce, download the two standard interaction CSVs from the [KuaiRand-1K mirror](https://huggingface.co/datasets/numberbeat6/kuairand/tree/main) ([original dataset](https://zenodo.org/records/10439422)). Run the following from the repository after installing dependencies. The script reads local numeric CSV files and prints aggregate metrics for the fixed 1.0 model and the checked-out estimator. To reproduce 1.1.0, run the same script in a checkout of that tag.
+
+```sh
+node scripts/benchmark-viewing.mjs /path/to/log_standard_4_08_to_4_21_1k.csv
+node scripts/benchmark-viewing.mjs /path/to/log_standard_4_22_to_5_08_1k.csv
+```
 
 ## Development
 

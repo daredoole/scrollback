@@ -29,6 +29,7 @@ export interface WrappedStats {
   counts: Record<Kind, number>;
   total: number;
   watchMinutes: number;
+  groupedViews: boolean;
   scrollMeters: number;
   sessions: number;
   longestSession: Session | null;
@@ -229,8 +230,11 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
   }
 
   const view = prepareViewing(dataset.activities);
-  const { sessions, minutes: watchMinutes } =
-    scope === 'all' ? view() : view(+new Date(scope, 0, 1), +new Date(scope + 1, 0, 1));
+  const {
+    sessions,
+    minutes: watchMinutes,
+    profiles,
+  } = scope === 'all' ? view() : view(+new Date(scope, 0, 1), +new Date(scope + 1, 0, 1));
   let longestSession: Session | null = null;
   let peakDaySession: Session | null = null;
 
@@ -334,6 +338,7 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     counts,
     total: acts.length,
     watchMinutes,
+    groupedViews: profiles.some((p) => p.batched),
     scrollMeters: counts.watch * SWIPE_METERS,
     sessions: sessions.length,
     longestSession,

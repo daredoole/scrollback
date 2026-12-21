@@ -399,3 +399,25 @@ it('withholds follow-back conclusions on a partial import', () => {
   expect(computeStats(d, 'all').followBack?.notBack).toBe(1);
   expect(computeStats({ ...d, skippedFiles: 1 }, 'all').followBack).toBeNull();
 });
+
+it('allocates one interval to repeated timestamps only with enough evidence in that app', () => {
+  const group = (at: number) => [act({ at }), act({ at })];
+  const rows = Array.from({ length: 21 }, (_, i) => group(i * 10000)).flat();
+  expect(watchSummary(rows.slice(0, 40)).profiles[0]!.batched).toBe(false);
+  expect(watchSummary(rows).profiles[0]!.batched).toBe(true);
+  const start = 200000;
+  const view = prepareViewing([
+    ...rows,
+    ...group(start + 300000),
+    act({ at: 0, platform: 'instagram' }),
+  ]);
+  const full = view();
+  expect(full.profiles.map((p) => p.batched)).toEqual([true, false]);
+  expect(full.minutes * 60).toBeCloseTo(510);
+  expect(full.low).toBeLessThan(full.minutes);
+  expect(full.high).toBeGreaterThan(full.minutes);
+  expect(view(start + 240000, start + 300000).minutes).toBe(1);
+  expect(view(start, start + 300000, 'tiktok').minutes).toBe(5);
+  expect(view(start, start + 300000, 'instagram').minutes).toBe(0);
+  expect(watchSummary(group(0)).minutes * 60).toBeCloseTo(20);
+});

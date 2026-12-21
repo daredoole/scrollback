@@ -4,8 +4,13 @@ const de: Catalog = {
   'est.record': 'Meiste Aufrufe in 60 Min. · Beginn',
   'est.preview': 'Prüfe Namen und Suchanfragen, bevor du dieses Bild speicherst.',
   'unit.seconds': 'Sekunden',
-  'est.range': 'Schätzbereich',
-  'est.basis': 'Aus deinem Tempo geschätzt. Die Spanne zeigt den Einfluss der Annahmen.',
+  'est.batch':
+    'Viele Aufrufe haben denselben Zeitstempel. Die Schätzung gilt pro Gruppe. Einzeldauern sind unbekannt.',
+  'est.batchRule':
+    'Bei mindestens 50 % wiederholten Zeitstempeln und 20 kurzen Abständen erhält jede Gruppe bis zu 5 Min. Sitzungspause nach 10 Min.',
+  'est.range': 'Was ändern andere Annahmen?',
+  'est.basis':
+    'Aus deinem Tempo geschätzt. Die tatsächliche Zeit kann außerhalb dieser Szenarien liegen.',
   'est.sparse': 'Wenig Daten. Mindestens eine App verwendet 20 s für den letzten Aufruf.',
   'est.params': '{n} kurze Abstände · letzter Aufruf {tail} s · Limit {cap} s · Pause {gap} Min.',
   'est.learned': 'Individuell',
@@ -20,7 +25,7 @@ const de: Catalog = {
   'est.rapid': 'Nächster Aufruf in 3 s',
   'est.switches': 'App-Wechsel in 10 Min.',
   'est.rangeInfo':
-    'Die Spanne variiert Limit und letzten Aufruf um ±50 %, bis 180 s. Kein Konfidenzintervall.',
+    'Limit und letzte Dauer variieren um ±50 %, bis 3 Min. je Aufruf und 5 Min. je Gruppe. Kein Konfidenzintervall.',
   'x.skipped':
     'Import unvollständig. Übersprungene Dateien wegen ungültigem JSON oder Größenlimit: {n}.',
   'lab.report': 'Importbericht',

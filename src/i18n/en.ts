@@ -8,8 +8,12 @@ export const en = {
   'est.record': 'Most views in 60 min · start',
   'est.preview': 'Check for names or searches before saving. This is the image you’ll download.',
   'unit.seconds': 'seconds',
-  'est.range': 'Estimate range',
-  'est.basis': 'Based on your viewing pace. The range shows how assumptions affect the result.',
+  'est.batch':
+    'Many views share timestamps. We estimate time per group. Individual durations are unknown.',
+  'est.batchRule':
+    'When at least half the views repeat a timestamp and 20 short gaps are available, each group shares one interval capped at 5 min. Sessions split after 10 min.',
+  'est.range': 'What if the assumptions change?',
+  'est.basis': 'Based on your viewing pace. Actual time can fall outside these scenarios.',
   'est.sparse': 'Limited history. At least one app uses a 20-second fallback for the last view.',
   'est.params': '{n} short gaps · last view {tail} s · cap {cap} s · session break {gap} min',
   'est.learned': 'Personalized',
@@ -24,7 +28,7 @@ export const en = {
   'est.rapid': 'Next view within 3 s',
   'est.switches': 'App changes within 10 min',
   'est.rangeInfo':
-    'We vary the cap and last-view time by ±50%, up to 180 s. This shows sensitivity to assumptions. It is not a confidence interval.',
+    'We vary the cap and last-view time by ±50%, within limits of 3 min per single view and 5 min per group. These scenarios have no statistical confidence level.',
   'x.skipped': 'Incomplete import. Files skipped because of invalid JSON or size limits: {n}.',
   'lab.report': 'Import report',
   'lab.duplicates': 'Duplicate records removed',

@@ -200,7 +200,9 @@ export function buildSlides(s: WrappedStats): Slide[] {
               : 'unit.minutes',
         ),
       }),
-      body: t('time.body', { comparison: watchComparison(s.watchMinutes) }),
+      body: s.groupedViews
+        ? t('est.batch')
+        : t('time.body', { comparison: watchComparison(s.watchMinutes) }),
     };
     slides.push(timeSlide);
     if (s.watchCoverage) {

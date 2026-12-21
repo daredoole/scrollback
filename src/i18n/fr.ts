@@ -4,8 +4,12 @@ const fr: Catalog = {
   'est.record': 'Record de vues en 60 min · début',
   'est.preview': 'Vérifie les noms et recherches avant d’enregistrer cette image.',
   'unit.seconds': 'secondes',
-  'est.range': 'Fourchette estimée',
-  'est.basis': 'Selon ton rythme. La fourchette montre l’effet des hypothèses.',
+  'est.batch':
+    'Des vues partagent le même horaire. La durée est estimée par groupe. Les durées individuelles sont inconnues.',
+  'est.batchRule':
+    'Si au moins la moitié des vues répètent un horaire avec 20 intervalles courts, chaque groupe partage au plus 5 min. Pause de session après 10 min.',
+  'est.range': 'Et si les hypothèses changent ?',
+  'est.basis': 'Selon ton rythme. Le temps réel peut sortir de ces scénarios.',
   'est.sparse': 'Historique limité. Au moins une appli utilise 20 s pour la dernière vue.',
   'est.params':
     '{n} intervalles courts · dernière vue {tail} s · plafond {cap} s · pause {gap} min',
@@ -21,7 +25,7 @@ const fr: Catalog = {
   'est.rapid': 'Vue suivante sous 3 s',
   'est.switches': 'Changements d’appli en 10 min',
   'est.rangeInfo':
-    'La fourchette fait varier le plafond et la dernière vue de ±50 %, jusqu’à 180 s. Ce n’est pas un intervalle de confiance.',
+    'Variation du plafond et de la durée finale de ±50 %, jusqu’à 3 min par vue et 5 min par groupe. Ce n’est pas un intervalle de confiance.',
   'x.skipped':
     'Importation incomplète. Fichiers ignorés pour JSON invalide ou taille excessive : {n}.',
   'lab.report': 'Rapport d’importation',

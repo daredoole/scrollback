@@ -179,3 +179,15 @@ it('uses rolling hours and reports switches only in the combined view', () => {
   app.dispatchEvent(new Event('change'));
   expect(facts().join(' ')).not.toContain('App changes');
 });
+
+it('explains grouped measurements in the story and dashboard', () => {
+  const data = dataset(
+    Array.from({ length: 42 }, (_, i) => act({ at: at(2025, 1, 1) + Math.floor(i / 2) * 10000 })),
+  );
+  const panel = explore(data, 2025, vi.fn());
+  expect(panel.querySelector('.model')!.textContent).toContain('5 min');
+  expect(panel.querySelector('.estimate')!.textContent).toContain('share timestamps');
+  expect(buildSlides(computeStats(data, 2025)).find((s) => s.id === 'time')!.body).toContain(
+    'share timestamps',
+  );
+});
