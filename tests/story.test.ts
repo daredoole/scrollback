@@ -159,6 +159,19 @@ describe('story player', () => {
     story.destroy();
   });
 
+  it('keeps a manual pause and measures tap length at release', () => {
+    const story = mountStory(root, opts);
+    story.pause();
+    const next = $('.tap-next');
+    pointer('pointerdown', next);
+    pointer('pointerup', next);
+    vi.advanceTimersByTime(600);
+    next.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(story.index).toBe(1);
+    expect(story.paused).toBe(true);
+    story.destroy();
+  });
+
   it('clears pending exit animations on destroy', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     vi.stubGlobal('requestAnimationFrame', () => 0);

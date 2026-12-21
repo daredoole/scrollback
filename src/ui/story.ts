@@ -295,6 +295,12 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
   let startedAt = 0;
   let remaining = duration;
   let downAt = 0;
+  let resumeOnRelease = false;
+  let wasTap = false;
+  const release = () => {
+    if (resumeOnRelease) setPaused(false);
+    resumeOnRelease = false;
+  };
   let downX = 0;
 
   const segments = opts.slides.map(() => h('span', { class: 'segment' }, h('i', {})));
@@ -417,8 +423,10 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
 
   const onDown = (e: PointerEvent): void => {
     downAt = Date.now();
+    wasTap = false;
     downX = e.clientX;
     if (e.target === prevBtn || e.target === nextBtn) {
+      resumeOnRelease = !paused;
       setPaused(true);
       // Keep receiving the release even if the finger slides off the button.
       try {
@@ -429,28 +437,29 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
     }
   };
   const onUp = (e: PointerEvent): void => {
-    if (e.target === prevBtn || e.target === nextBtn) setPaused(false);
+    release();
+    // Click delivery can lag behind release on a busy device.
+    wasTap = Date.now() - downAt < HOLD_MS;
     const dx = e.clientX - downX;
     if (Math.abs(dx) > SWIPE_PX && !(e.target as Element).closest?.('.studio')) {
-      downAt = 0; // swallow the click that follows
+      wasTap = false; // swallow the click that follows
       if (dx < 0) handle.next();
       else handle.prev();
     }
   };
-  const wasTap = (): boolean => (downAt === 0 ? false : Date.now() - downAt < HOLD_MS);
 
   prevBtn.addEventListener('click', (e) => {
-    if (e.detail === 0 || wasTap()) handle.prev();
+    if (e.detail === 0 || wasTap) handle.prev();
   });
   nextBtn.addEventListener('click', (e) => {
-    if (e.detail === 0 || wasTap()) handle.next();
+    if (e.detail === 0 || wasTap) handle.next();
   });
   pauseBtn.addEventListener('click', () => setPaused(!paused));
   closeBtn.addEventListener('click', () => opts.onExit());
   frame.addEventListener('pointerdown', onDown);
   frame.addEventListener('pointerup', onUp);
   // A system gesture or scroll cancels the press: never leave the story stuck on pause.
-  frame.addEventListener('pointercancel', () => setPaused(false));
+  frame.addEventListener('pointercancel', release);
   document.addEventListener('keydown', onKey);
 
   const handle: StoryHandle = {

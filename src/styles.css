@@ -189,6 +189,7 @@ code {
    ========================================================================== */
 .site-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -1211,9 +1212,22 @@ code {
 
 @media (max-width: 460px) {
   .site-header {
-    padding: 18px 16px;
+    padding: 16px 12px;
+    gap: 8px;
   }
-
+  .brand {
+    font-size: 1rem;
+    gap: 6px;
+  }
+  .site-header nav a.nav-sponsor {
+    padding: 8px 10px;
+    font-size: 0.84rem;
+  }
+  .site-header nav {
+    margin-left: auto;
+    align-items: center;
+    flex-wrap: wrap;
+  }
   /* Room for the brand and the sponsor pill; the guide is one scroll away. */
   .site-header nav a:not(.nav-sponsor) {
     display: none;
