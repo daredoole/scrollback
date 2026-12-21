@@ -1,3 +1,4 @@
+import { music } from './music';
 import { t } from '../i18n';
 import type { WrappedStats } from '../stats/compute';
 import { formatBig } from './render';
@@ -26,13 +27,19 @@ const THEME_ORDER: CardTheme[] = ['aurora', 'sunset', 'ocean', 'mono'];
 type VideoCtx = Ctx & Pick<CanvasRenderingContext2D, 'scale'>;
 
 /** The best recording format this browser offers, preferring MP4 for posting. */
-export function videoMimeType(): string | null {
+export function videoMimeType(audio = false): string | null {
   if (typeof MediaRecorder === 'undefined') return null;
   if (typeof HTMLCanvasElement.prototype.captureStream !== 'function') return null;
   return (
-    ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) =>
-      MediaRecorder.isTypeSupported(t),
-    ) ?? null
+    (audio
+      ? [
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/webm;codecs=vp8,opus',
+          'video/webm',
+          'video/mp4',
+        ]
+      : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+    ).find((t) => MediaRecorder.isTypeSupported(t)) ?? null
   );
 }
 
@@ -202,7 +209,7 @@ export async function recordVideo(
   o: ShareOptions,
   onProgress: (fraction: number) => void = () => {},
 ): Promise<Blob> {
-  const mime = videoMimeType();
+  const mime = videoMimeType(o.music);
   if (!mime) throw new Error(t('error.video'));
   const scale = 2 / 3; // 720×1280: sharp on phones, light enough to encode live.
   const canvas = document.createElement('canvas');
@@ -216,31 +223,36 @@ export async function recordVideo(
   const scenes = videoScenes(slides).filter((s) => !o.omit?.includes(s.id));
   const total = videoLength(scenes.length);
   const stream = canvas.captureStream(FPS);
-  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5_000_000 });
-  const chunks: Blob[] = [];
-  recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data);
-  };
-  const stopped = new Promise<Blob>((resolve) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(';')[0] }));
-  });
-
-  drawVideoFrame(ctx, scenes, s, o, 0);
-  recorder.start(500);
-  const started = performance.now();
-  await new Promise<void>((resolve) => {
-    const tick = (): void => {
-      const ms = performance.now() - started;
-      drawVideoFrame(ctx, scenes, s, o, Math.min(ms, total));
-      onProgress(Math.min(1, ms / total));
-      if (ms >= total) resolve();
-      else setTimeout(tick, 1000 / FPS);
+  const stopMusic = o.music ? music(stream) : undefined;
+  try {
+    const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5_000_000 });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data.size > 0) chunks.push(e.data);
     };
-    tick();
-  });
-  recorder.stop();
-  for (const track of stream.getTracks()) track.stop();
-  return stopped;
+    const stopped = new Promise<Blob>((resolve) => {
+      recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(';')[0] }));
+    });
+
+    drawVideoFrame(ctx, scenes, s, o, 0);
+    recorder.start(500);
+    const started = performance.now();
+    await new Promise<void>((resolve) => {
+      const tick = (): void => {
+        const ms = performance.now() - started;
+        drawVideoFrame(ctx, scenes, s, o, Math.min(ms, total));
+        onProgress(Math.min(1, ms / total));
+        if (ms >= total) resolve();
+        else setTimeout(tick, 1000 / FPS);
+      };
+      tick();
+    });
+    recorder.stop();
+    return await stopped;
+  } finally {
+    stopMusic?.();
+    for (const track of stream.getTracks()) track.stop();
+  }
 }
 
 export function videoExtension(blob: Blob): string {

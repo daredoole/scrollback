@@ -807,3 +807,17 @@
     grid-template-columns: 1fr 1fr 57px;
   }
 }
+.friend-card:not([hidden]) {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: end;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.friend-card label {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}

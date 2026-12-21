@@ -65,6 +65,10 @@ export interface ShareOptions {
   list: TopList;
   omit?: string[];
   mask?: boolean;
+  shape?: '9:16' | '1:1' | '16:9';
+  serif?: boolean;
+  solid?: boolean;
+  music?: boolean;
 }
 
 interface ThemeSpec {
@@ -246,17 +250,21 @@ export function drawSummary(
   const W = CARD_WIDTH;
   const H = CARD_HEIGHT;
   const th = CARD_THEMES[o.theme];
-  drawBackdrop(ctx, o.theme);
+  const font = o.serif ? 'Georgia, serif' : FONT;
+  if (o.solid) {
+    ctx.fillStyle = th.stops[2];
+    ctx.fillRect(0, 0, W, H);
+  } else drawBackdrop(ctx, o.theme);
 
   const pad = 96;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = th.muted;
-  ctx.font = `700 36px ${FONT}`;
+  ctx.font = `700 36px ${font}`;
   ctx.fillText(t('card.header', { scope: scopeLabel(s).toUpperCase() }), pad, 170);
 
   ctx.fillStyle = th.ink;
-  ctx.font = `800 64px ${FONT}`;
+  ctx.font = `800 64px ${font}`;
   ctx.fillText(
     fitText(ctx, o.showUsername && s.username ? `@${s.username}` : t('summary.anon'), W - pad * 2),
     pad,
@@ -264,10 +272,10 @@ export function drawSummary(
   );
 
   ctx.fillStyle = th.muted;
-  ctx.font = `600 34px ${FONT}`;
+  ctx.font = `600 34px ${font}`;
   ctx.fillText(t('card.persona'), pad, 420);
   ctx.fillStyle = th.ink;
-  ctx.font = `900 96px ${FONT}`;
+  ctx.font = `900 96px ${font}`;
   ctx.fontStretch = 'semi-expanded';
   let y = 520;
   for (const line of wrapText(ctx, s.persona.title, W - pad * 2)) {
@@ -276,7 +284,7 @@ export function drawSummary(
   }
   ctx.fontStretch = 'normal';
   ctx.fillStyle = th.muted;
-  ctx.font = `500 40px ${FONT}`;
+  ctx.font = `500 40px ${font}`;
   ctx.fillText(fitText(ctx, s.persona.tagline, W - pad * 2), pad, y + 6);
 
   const items = summaryItems(s, o.stats);
@@ -291,10 +299,10 @@ export function drawSummary(
     ctx.roundRect(cx, cy, cellW, cellH, 36);
     ctx.fill();
     ctx.fillStyle = th.ink;
-    ctx.font = `900 84px ${FONT}`;
+    ctx.font = `900 84px ${font}`;
     ctx.fillText(fitText(ctx, item.value, cellW - 80), cx + 40, cy + 120);
     ctx.fillStyle = th.muted;
-    ctx.font = `600 32px ${FONT}`;
+    ctx.font = `600 32px ${font}`;
     ctx.fillText(fitText(ctx, item.label, cellW - 80), cx + 40, cy + 180);
   });
 
@@ -302,9 +310,9 @@ export function drawSummary(
   if (top) {
     let ty = gridTop + Math.ceil(items.length / 2) * (cellH + 32) + 70;
     ctx.fillStyle = th.muted;
-    ctx.font = `600 34px ${FONT}`;
+    ctx.font = `600 34px ${font}`;
     ctx.fillText(top.heading.toLocaleUpperCase(), pad, ty);
-    ctx.font = `800 52px ${FONT}`;
+    ctx.font = `800 52px ${font}`;
     ctx.fillStyle = th.ink;
     top.items.forEach((item, i) => {
       ty += 76;
@@ -314,24 +322,83 @@ export function drawSummary(
 
   ctx.globalAlpha = 0.65;
   ctx.fillStyle = th.ink;
-  ctx.font = `600 32px ${FONT}`;
+  ctx.font = `600 32px ${font}`;
   ctx.textAlign = 'center';
   ctx.fillText(t('card.footer'), W / 2, H - 90);
   ctx.globalAlpha = 1;
 }
 
+function compact(ctx: CanvasRenderingContext2D, s: WrappedStats, o: ShareOptions, w: number) {
+  const th = CARD_THEMES[o.theme];
+  const font = o.serif ? 'Georgia, serif' : FONT;
+  ctx.fillStyle = th.stops[2];
+  ctx.fillRect(0, 0, w, 1080);
+  if (!o.solid) {
+    ctx.save();
+    ctx.scale(w / 1080, 1080 / 1920);
+    drawBackdrop(ctx, o.theme);
+    ctx.restore();
+  }
+  const line = (
+    value: string,
+    x: number,
+    y: number,
+    width: number,
+    size: number,
+    color = th.ink,
+  ) => {
+    ctx.fillStyle = color;
+    ctx.font = '800 ' + size + 'px ' + font;
+    ctx.fillText(fitText(ctx, value, width), x, y);
+  };
+  const top = summaryTop(s, o.list, o.mask);
+  const wide = w > 1080;
+  const large = wide && !top;
+  line(
+    t('card.header', { scope: scopeLabel(s).toUpperCase() }),
+    72,
+    100,
+    w - 144,
+    wide ? 46 : 36,
+    th.muted,
+  );
+  line(
+    o.showUsername && s.username ? '@' + s.username : t('summary.anon'),
+    72,
+    184,
+    w - 144,
+    wide ? 54 : 42,
+  );
+  line(s.persona.title, 72, top ? 310 : 352, w - 144, large ? 126 : 76);
+  const col = (w - 144) / 2;
+  summaryItems(s, o.stats).forEach((item, i) => {
+    const x = 72 + (i % 2) * col,
+      y = top ? 456 + Math.floor(i / 2) * 178 : 584 + Math.floor(i / 2) * 278;
+    ctx.fillStyle = th.panel;
+    ctx.beginPath();
+    ctx.roundRect(x, y - (top ? 100 : 150), col - 24, top ? 168 : 246, 28);
+    ctx.fill();
+    line(item.value, x + 28, y - 12, col - 80, large ? 108 : 70);
+    line(item.label, x + 28, y + (large ? 56 : 40), col - 80, wide ? 42 : 32, th.muted);
+  });
+  if (top) {
+    line(top.heading, 72, 795, w - 144, 32, th.muted);
+    top.items.forEach((item, i) => line(i + 1 + '  ' + item, 72, 858 + i * 62, w - 144, 42));
+  }
+}
 export async function renderSummaryPng(
   s: WrappedStats,
   o: ShareOptions = defaultShareOptions(s),
 ): Promise<Blob> {
   const canvas = document.createElement('canvas');
-  canvas.width = CARD_WIDTH;
-  canvas.height = CARD_HEIGHT;
+  canvas.width = o.shape === '16:9' ? 1920 : CARD_WIDTH;
+  canvas.height = o.shape && o.shape !== '9:16' ? 1080 : CARD_HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error(t('error.canvas'));
   // Canvas only uses fonts that are already loaded.
   await document.fonts?.load(`900 96px Archivo`).catch(() => []);
-  drawSummary(ctx, s, o);
+  if (canvas.height === 1080) compact(ctx, s, o, canvas.width);
+  else drawSummary(ctx, s, o);
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error(t('error.image')))),

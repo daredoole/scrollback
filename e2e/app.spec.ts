@@ -48,6 +48,7 @@ test('ships a strict privacy CSP', async ({ page }) => {
     .locator('meta[http-equiv="Content-Security-Policy"]')
     .getAttribute('content');
   expect(csp).toContain("connect-src 'none'");
+  expect(csp).toContain('media-src blob:');
   expect(csp).toContain("require-trusted-types-for 'script'");
   const sinkBlocked = await page.evaluate(() => {
     try {
@@ -99,6 +100,7 @@ test('demo: landing → ready → full story → summary', async ({ page }) => {
 
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Save image' }).click();
+  await page.locator('.slide-preview .btn-primary').click();
   expect((await download).suggestedFilename()).toMatch(/^scrollback-\d{4}\.png$/);
 
   await page.keyboard.press('Escape');
@@ -261,6 +263,7 @@ test('dashboard tabs, calendar, CSV and private summaries work together', async 
   await expect(page.locator('.explore pre')).toContainText('Both apps');
   const pending = page.waitForEvent('download');
   await page.getByText('↓ CSV').click();
+  await page.locator('.slide-preview .btn-primary').click();
   expect((await pending).suggestedFilename()).toBe('scrollback.csv');
   await page.getByText('Clear my data').click();
   await expect(page.locator('#landing')).toBeVisible();
@@ -307,7 +310,7 @@ test('rhythm, cross-year comparisons and replay work on the demo', async ({ page
   await page.locator('.lab-nav button').last().click();
   await expect(page.locator('.period-result article')).toHaveCount(2);
   await page.locator('.periods summary').click();
-  await page.locator('.periods input[type=number]').fill('42');
+  await page.locator('.periods details input[type=number]').fill('42');
   await expect(page.locator('.periods output')).toContainText('Adjusted');
   await page.locator('.lab-nav button').nth(2).click();
   await page.locator('.scrub button').click();
@@ -315,4 +318,32 @@ test('rhythm, cross-year comparisons and replay work on the demo', async ({ page
   await page.locator('.lab-nav button').nth(4).click();
   await page.locator('.mix-chart summary').first().click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test.describe('Accessible charts', () => {
+  test.use({ timezoneId: 'UTC' });
+  test('hourly graph keeps its layout and announces keyboard selection', async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.setFixedTime(new Date('2026-08-01T12:00:00Z'));
+    await page.goto('./');
+    await page.locator('[data-action=demo]').first().click();
+    await page.locator('[data-action=explore]').click();
+    const pulse = page.locator('.pulse');
+    await pulse.getByRole('button').first().focus();
+    await page.keyboard.press('ArrowRight');
+    const hour = pulse.getByRole('button', { pressed: true });
+    await expect(hour).toBeFocused();
+    await expect(hour).toHaveAccessibleName(/TikTok.*Instagram/);
+    await expect(page.locator('.rhythm output')).toHaveText(
+      (await hour.getAttribute('aria-label'))!,
+    );
+    if (info.project.name === 'desktop' && process.platform === 'linux')
+      await expect(pulse).toHaveScreenshot('hours.png', { maxDiffPixelRatio: 0.015 });
+    await page.locator('.lab-nav button').last().click();
+    await page.locator('.friend-card input').fill('142');
+    await page.locator('.friend-card button').click();
+    await expect(page.getByRole('dialog', { name: /personal details/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.friend-card button')).toBeFocused();
+  });
 });

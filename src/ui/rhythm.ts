@@ -1,3 +1,4 @@
+import { chartImage } from './chart-image';
 import { t, formatDecimal, formatInt, intlLocale } from '../i18n';
 import { startOfDay } from '../stats/compute';
 import type { Activity, Platform } from '../types';
@@ -334,7 +335,16 @@ export function comparison(
     h('label', {}, t('est.device'), device),
     scenario,
   );
+  const friend = h('input', { type: 'number', min: '0', max: '999999999', required: '' });
+  const pair = h(
+    'form',
+    { class: 'friend-card' },
+    h('label', {}, t('out.friend'), friend),
+    h('button', { type: 'submit' }, t('out.pair')),
+  );
   const draw = () => {
+    friend.value = '';
+    pair.hidden = true;
     result.replaceChildren();
     scenario.textContent = '';
     device.value = '';
@@ -374,9 +384,17 @@ export function comparison(
           ),
         ),
       );
-      return { minutes, limit: (+end - start) / 60000 };
+      return { count: rows.length, minutes, limit: (+end - start) / 60000 };
     });
     const [a, b] = totals as [(typeof totals)[number], (typeof totals)[number]];
+    pair.hidden = false;
+    pair.onsubmit = (e) => {
+      e.preventDefault();
+      chartImage(t('stat.watched') + ' · ' + t('out.pair'), [
+        ['A', b.count],
+        ['B', friend.valueAsNumber],
+      ]);
+    };
     calibration.hidden = !a.minutes || !b.minutes;
     device.max = String(a.limit);
     device.oninput = () => {
@@ -392,7 +410,7 @@ export function comparison(
     e.preventDefault();
     draw();
   };
-  panel.append(form, result, calibration);
+  panel.append(form, result, calibration, pair);
   draw();
   return panel;
 }

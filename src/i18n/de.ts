@@ -23,6 +23,13 @@ const de: Catalog = {
   'flow.loading': 'Daten abgleichen und Duplikate entfernen',
   'flow.night': 'Aufrufe zwischen 0 und 5 Uhr',
   'flow.mix': 'Anteil erfasster Aufrufe',
+  'out.review': 'Prüfe den Inhalt vor dem Fortfahren auf persönliche Daten.',
+  'out.next': 'Weiter',
+  'out.format': 'Bildformat',
+  'out.solid': 'Einfarbig',
+  'out.serif': 'Serifenschrift',
+  'out.friend': 'Aufrufe eines Freundes im Zeitraum 2 (gleiche Apps)',
+  'out.pair': 'Anonymer Vergleich',
   'est.record': 'Meiste Aufrufe in 60 Min. · Beginn',
   'est.preview': 'Prüfe Namen und Suchanfragen, bevor du dieses Bild speicherst.',
   'unit.seconds': 'Sekunden',
@@ -48,8 +55,7 @@ const de: Catalog = {
   'est.switches': 'App-Wechsel in 10 Min.',
   'est.rangeInfo':
     'Limit und letzte Dauer variieren um ±50 %, bis 3 Min. je Aufruf und 5 Min. je Gruppe. Kein Konfidenzintervall.',
-  'x.skipped':
-    'Import unvollständig. Übersprungene Dateien wegen ungültigem JSON oder Größenlimit: {n}.',
+  'x.skipped': 'Import unvollständig. Unlesbare, zu große oder unbekannte Dateien · {n}.',
   'lab.report': 'Importbericht',
   'lab.duplicates': 'Entfernte Duplikate',
   'lab.overview': 'Übersicht',

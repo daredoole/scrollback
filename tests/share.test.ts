@@ -293,3 +293,28 @@ describe('copyBlob', () => {
     expect((write.mock.calls[0]![0] as Item[])[0]!.data).toEqual({ 'image/png': blob });
   });
 });
+it('lays out portrait, square and landscape cards with identity controls', async () => {
+  const s = demoStats();
+  const { ctx, texts } = mockCtx();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    ...ctx,
+    save: vi.fn(),
+    restore: vi.fn(),
+    scale: vi.fn(),
+  } as never);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => cb(new Blob()));
+  await renderSummaryPng(s, { ...defaultShareOptions(s), shape: '16:9' });
+  for (const shape of ['1:1', '16:9', '9:16'] as const) {
+    const solid = shape !== '16:9';
+    await renderSummaryPng(s, {
+      ...defaultShareOptions(s),
+      shape,
+      solid,
+      serif: solid,
+      list: solid ? 'none' : 'creators',
+      showUsername: !solid,
+    });
+    expect(texts.join(' ').includes('@demo.scroller')).toBe(!solid);
+    texts.length = 0;
+  }
+});

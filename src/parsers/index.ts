@@ -102,14 +102,17 @@ function absorb(path: string, text: string, sink: Sink): void {
   }
   const igKind = instagramKind(path);
   if (igKind) {
-    for (const row of parseInstagramFile(igKind, json)) sink.activities.push(row);
+    const rows = parseInstagramFile(igKind, json);
+    if (!rows.length && /\[\s*\{/.test(text)) sink.skippedFiles++;
+    for (const row of rows) sink.activities.push(row);
     return;
   }
   if (looksLikeTikTok(json)) {
-    const { activities, username } = parseTikTokJson(json, sink.options);
+    const { activities, username, incomplete } = parseTikTokJson(json, sink.options);
     for (const row of activities) sink.activities.push(row);
     if (username) sink.usernames.tiktok = username;
-  }
+    if (incomplete) sink.skippedFiles++;
+  } else if (/\[\s*\{/.test(text)) sink.skippedFiles++;
 }
 
 async function blobText(blob: SliceableBlob): Promise<string> {
@@ -131,7 +134,14 @@ async function ingestOne(file: InputFile, sink: Sink): Promise<void> {
         continue;
       }
       sink.bytesRead += entry.uncompressedSize;
-      absorb(entry.name, decoder.decode(await readEntry(file, entry)), sink);
+      let bytes;
+      try {
+        bytes = await readEntry(file, entry);
+      } catch {
+        sink.skippedFiles++;
+        continue;
+      }
+      absorb(entry.name, decoder.decode(bytes), sink);
     }
   } else if (lower.endsWith('.json') || lower.endsWith('.txt')) {
     if (
@@ -147,16 +157,22 @@ async function ingestOne(file: InputFile, sink: Sink): Promise<void> {
 }
 
 export function dedupe(activities: Activity[]): Activity[] {
+  // Stable sort keeps input order for ties. Only collisions need identity keys.
+  const out = activities.slice().sort((x, y) => x.at - y.at);
   const seen = new Set<string>();
-  const out: Activity[] = [];
-  for (const a of activities) {
-    const key = `${a.platform}|${a.kind}|${a.at}|${a.url ?? ''}|${a.text ?? ''}|${a.author ?? ''}`;
-    if (!seen.has(key)) {
+  let count = 0;
+  for (let i = 0; i < out.length; i++) {
+    const a = out[i]!;
+    if (a.at !== out[i - 1]?.at) seen.clear();
+    if (a.at === out[i - 1]?.at || a.at === out[i + 1]?.at) {
+      const key = JSON.stringify([a.platform, a.kind, a.url, a.text, a.author]);
+      if (seen.has(key)) continue;
       seen.add(key);
-      out.push(a);
     }
+    out[count++] = a;
   }
-  return out.sort((x, y) => x.at - y.at);
+  out.length = count;
+  return out;
 }
 
 export async function ingestFiles(
@@ -177,12 +193,14 @@ export async function ingestFiles(
     limits,
     options,
   };
+  let failure: IngestError | undefined;
   for (const [i, file] of files.entries()) {
     onProgress?.({ file: file.name, done: i, total: files.length });
     try {
       await ingestOne(file, sink);
     } catch (err) {
-      throw new IngestError(
+      sink.skippedFiles++;
+      failure = new IngestError(
         t('error.unreadable', { file: file.name, reason: (err as Error).message }),
       );
     }
@@ -192,6 +210,7 @@ export async function ingestFiles(
   for (const row of threadsToActivities(sink.threads)) sink.activities.push(row);
   const activities = dedupe(sink.activities);
   if (activities.length === 0) {
+    if (failure) throw failure;
     throw new IngestError(sink.sawHtml ? t('error.html') : t('error.nothing'));
   }
   const data: Dataset = {

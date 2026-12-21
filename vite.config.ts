@@ -20,7 +20,7 @@ export const CSP = [
   "form-action 'none'",
   "frame-src 'none'",
   "worker-src 'self'",
-  "media-src 'none'",
+  'media-src blob:',
   "manifest-src 'self'",
   // No code path builds HTML from strings, so the DOM XSS sinks can be locked off entirely.
   "require-trusted-types-for 'script'",

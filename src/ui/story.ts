@@ -26,9 +26,9 @@ export interface StoryOptions {
   onSave: (o: ShareOptions) => void | Promise<void>;
   onShare: (o: ShareOptions) => void | Promise<void>;
   /** Copies the card; resolves false when it had to save instead. Omit where unsupported. */
-  onCopy?: (o: ShareOptions) => Promise<boolean>;
+  onCopy?: (o: ShareOptions) => Promise<boolean | null>;
   /** Records and saves the video. Omit where unsupported. */
-  onVideo?: (o: ShareOptions, progress: (fraction: number) => void) => Promise<void>;
+  onVideo?: (o: ShareOptions, progress: (fraction: number) => void) => Promise<void | false>;
   /** Card options to start from; the story keeps them up to date so they survive a replay. */
   shareOptions?: ShareOptions;
   durationMs?: number;
@@ -55,7 +55,7 @@ function summaryCard(s: WrappedStats, o: ShareOptions): HTMLElement {
   const top = summaryTop(s, o.list, o.mask);
   return h(
     'div',
-    { class: `summary-card card-${o.theme}` },
+    { class: `summary-card card-${o.theme}${o.serif ? ' serif' : ''}${o.solid ? ' solid' : ''}` },
     h('span', { class: 'sheen' }),
     h('p', { class: 'eyebrow' }, t('intro.eyebrow', { scope: scopeLabel(s) })),
     h(
@@ -143,6 +143,17 @@ function renderStudio(
     );
   }
 
+  const formats = (['9:16', '1:1', '16:9'] as const).map((shape) => {
+    const choice = radio('format', shape, (o.shape ?? '9:16') === shape, h('span', {}, shape));
+    choice.input.onchange = () => update({ ...options(), shape });
+    return choice.label;
+  });
+  const styles = (['solid', 'serif'] as const).map((key) => {
+    const input = h('input', { type: 'checkbox' });
+    input.checked = !!o[key];
+    input.onchange = () => update({ ...options(), [key]: input.checked });
+    return h('label', {}, input, h('span', {}, t(`out.${key}`)));
+  });
   const mask = h('input', { type: 'checkbox' });
   mask.checked = !!o.mask;
   mask.onchange = () => update({ ...options(), mask: mask.checked });
@@ -181,6 +192,7 @@ function renderStudio(
         h('legend', {}, t('lab.creators')),
         h('label', {}, mask, h('span', {}, t('lab.hide'))),
       ),
+    h('fieldset', {}, h('legend', {}, t('out.format')), ...formats, ...styles),
   );
 }
 
@@ -228,9 +240,21 @@ function renderSummary(
     };
     return { input, label: h('label', {}, input, h('span', {}, scene.eyebrow)) };
   });
+  const music = h('input', { type: 'checkbox' });
+  music.checked = !!options.music;
+  music.onchange = () => {
+    options = { ...options, music: music.checked };
+    opts.shareOptions = options;
+  };
   if (opts.onVideo)
     studio.append(
-      h('fieldset', {}, h('legend', {}, t('lab.scenes')), ...choices.map((c) => c.label)),
+      h(
+        'fieldset',
+        {},
+        h('legend', {}, t('lab.scenes')),
+        ...choices.map((c) => c.label),
+        h('label', {}, music, h('span', {}, t('lab.sound'))),
+      ),
     );
   const button = (action: string, label: string, primary = false): HTMLButtonElement =>
     h(
@@ -263,7 +287,7 @@ function renderSummary(
   customize.addEventListener('click', () => toggleStudio());
   copy?.addEventListener('click', () => {
     void (opts.onCopy as NonNullable<StoryOptions['onCopy']>)(options).then((ok) =>
-      say(t(ok ? 'summary.copied' : 'summary.copyFallback')),
+      say(ok === null ? '' : t(ok ? 'summary.copied' : 'summary.copyFallback')),
     );
   });
   video?.addEventListener('click', () => {
@@ -273,7 +297,7 @@ function renderSummary(
       video.textContent = percent(Math.round(f * 100) / 100);
     })
       .then(
-        () => say(t('summary.videoSaved')),
+        (ok) => say(ok === false ? '' : t('summary.videoSaved')),
         (err: unknown) => say((err as Error).message),
       )
       .finally(() => {

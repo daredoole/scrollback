@@ -1,4 +1,5 @@
 import { mockCtx } from './canvas';
+HTMLDialogElement.prototype.showModal = vi.fn();
 import { vi, it, expect, afterEach } from 'vitest';
 import { explore } from '../src/ui/explore';
 import { act, at, dataset } from './helpers';
@@ -190,4 +191,38 @@ it('explains grouped measurements in the story and dashboard', () => {
   expect(buildSlides(computeStats(data, 2025)).find((s) => s.id === 'time')!.body).toContain(
     'share timestamps',
   );
+});
+it('reviews chart exports and dismisses local previews before saving', async () => {
+  const { confirmExport } = await import('../src/ui/preview');
+  HTMLDialogElement.prototype.close = function () {
+    this.dispatchEvent(new Event('close'));
+  };
+  vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:test'), revokeObjectURL: vi.fn() });
+  const { ctx, texts } = mockCtx();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => {
+    cb(new Blob());
+    cb(null);
+  });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  const panel = explore(dataset([act({ at: at(2024, 1, 1) })]), 2024, vi.fn());
+  const last = () => Array.from(document.querySelectorAll('dialog')).at(-1)!;
+  for (const sel of ['.hours', '.bars']) {
+    panel
+      .querySelector(sel)!
+      .parentElement!.querySelector<HTMLButtonElement>('button:last-of-type:not(.matrix button)')!
+      .click();
+    last().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    last().querySelector<HTMLButtonElement>('.btn-ghost')!.click();
+  }
+  expect(click).not.toHaveBeenCalled();
+  panel.querySelector<HTMLButtonElement>('.lab-nav button:last-child')!.click();
+  panel.querySelector('.friend-card')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  last().querySelector<HTMLButtonElement>('.btn-primary')!.click();
+  await vi.waitFor(() => expect(click).toHaveBeenCalledOnce());
+  expect(texts).toContain('A');
+  const movie = confirmExport(new Blob([], { type: 'video/webm' }));
+  expect(last().querySelector('video')).toBeTruthy();
+  last().close();
+  expect(await movie).toBe(false);
 });

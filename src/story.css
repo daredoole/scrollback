@@ -2242,7 +2242,7 @@ a.viz-link::after {
 .slide-preview::backdrop {
   background: #070510e8;
 }
-.slide-preview canvas {
+.slide-preview :is(canvas, img, video) {
   display: block;
   max-width: 100%;
   height: auto;
@@ -2323,4 +2323,32 @@ a.viz-link::after {
       scale: 0.5;
     }
   }
+}
+.slide-preview pre {
+  overflow: auto;
+  max-height: 55dvh;
+  text-align: left;
+  font-size: 13px;
+}
+.summary-card.serif :is(h2, p, strong, b) {
+  font-family: Georgia, serif;
+}
+.summary-card.solid {
+  background-image: none;
+  background-color: #171325;
+}
+.summary-card.solid .sheen {
+  display: none;
+}
+.summary-card.solid.card-mono {
+  background-color: #e4dccd;
+}
+.summary-card.solid.card-aurora {
+  background-color: #07060b;
+}
+.summary-card.solid.card-sunset {
+  background-color: #4a0a3a;
+}
+.summary-card.solid.card-ocean {
+  background-color: #03101f;
 }

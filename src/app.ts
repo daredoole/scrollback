@@ -1,3 +1,4 @@
+import { confirmExport } from './ui/preview';
 import { explore } from './ui/explore';
 import { generateDemo } from './demo';
 import { loadFiles } from './background';
@@ -151,7 +152,8 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
 
   const exportImage = async (o: ShareOptions): Promise<Blob | null> => {
     try {
-      return await renderSummaryPng(stats as WrappedStats, o);
+      const blob = await renderSummaryPng(stats as WrappedStats, o);
+      return (await confirmExport(blob)) ? blob : null;
     } catch (err) {
       window.alert((err as Error).message);
       return null;
@@ -373,7 +375,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         ...(canCopy && {
           onCopy: async (o: ShareOptions) => {
             const blob = await exportImage(o);
-            if (!blob) return false;
+            if (!blob) return null;
             const copied = await copyBlob(blob).catch(() => false);
             if (!copied) downloadBlob(blob, filename());
             return copied;
@@ -382,6 +384,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         ...(videoMimeType() && {
           onVideo: async (o: ShareOptions, progress: (f: number) => void) => {
             const blob = await recordVideo(slides, stats as WrappedStats, o, progress);
+            if (!(await confirmExport(blob))) return false;
             const name = filename(videoExtension(blob));
             const shared = await shareBlob(blob, name).catch(() => false);
             if (!shared) downloadBlob(blob, name);

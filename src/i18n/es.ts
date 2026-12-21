@@ -23,6 +23,13 @@ const es: Catalog = {
   'flow.loading': 'Revisando fechas y eliminando duplicados',
   'flow.night': 'Vistas de medianoche a las 5',
   'flow.mix': 'Porcentaje de vistas registradas',
+  'out.review': 'Revisa si hay datos personales antes de continuar.',
+  'out.next': 'Continuar',
+  'out.format': 'Formato de imagen',
+  'out.solid': 'Fondo liso',
+  'out.serif': 'Con serifas',
+  'out.friend': 'Vistas de tu amigo en el período 2 (mismas apps)',
+  'out.pair': 'Comparación anónima',
   'est.record': 'Más vistas en 60 min · inicio',
   'est.preview': 'Revisa los nombres y búsquedas antes de guardar esta imagen.',
   'unit.seconds': 'segundos',
@@ -48,8 +55,7 @@ const es: Catalog = {
   'est.switches': 'Cambios de app en 10 min',
   'est.rangeInfo':
     'Variamos el límite y la duración final un ±50 %, hasta 3 min por vista y 5 min por grupo. No es un intervalo de confianza.',
-  'x.skipped':
-    'Importación incompleta. Archivos omitidos por JSON no válido o tamaño excesivo: {n}.',
+  'x.skipped': 'Importación parcial. Archivos ilegibles, demasiado grandes o desconocidos · {n}.',
   'lab.report': 'Informe de importación',
   'lab.duplicates': 'Duplicados eliminados',
   'lab.overview': 'Resumen',

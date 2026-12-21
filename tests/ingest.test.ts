@@ -90,7 +90,7 @@ describe('ingestFiles', () => {
     ).rejects.toThrow(/too large/);
     await expect(
       ingestFiles([big, big], undefined, { maxEntryBytes: 1e9, maxTotalBytes: big.size + 1 }),
-    ).rejects.toThrow(/too large/);
+    ).resolves.toMatchObject({ skippedFiles: 1, activities: expect.any(Array) });
   });
 
   it('dedupes the same export uploaded twice', async () => {
@@ -188,4 +188,30 @@ describe('dedupe', () => {
       act({ at: 2, url: 'u', author: 'x' }),
     ]);
   });
+});
+it('keeps usable files alongside corrupted archives, entries and changed schemas', async () => {
+  const zip = makeZip({ 'videos_watched.json': '[]', 'user_data.json': json(tiktokNew) });
+  zip[0] = 0;
+  const data = await ingestFiles([
+    file('broken.zip', 'bad'),
+    file('partial.zip', zip),
+    file('videos_watched.json', '[{"unexpected":1}]'),
+    file('unknown.json', '[{"other":1}]'),
+    file('user_data.json', '{"Activity":{"Watch History":[{"future":1}]}}'),
+  ]);
+  expect(data.activities).toHaveLength(10);
+  expect(data.skippedFiles).toBe(5);
+});
+
+it('flags unreadable watch history even when likes still parse and ignores empty sections', async () => {
+  const mixed = {
+    Activity: {
+      Likes: [{ Date: '2025-01-01 00:00:00' }],
+      'Watch History': { VideoList: [{ new_timestamp: 5 }] },
+      'Share History': { list: [], total: 0 },
+    },
+  };
+  const data = await ingestFiles([file('user_data.json', json(mixed))]);
+  expect(data.activities.map((a) => a.kind)).toEqual(['like']);
+  expect(data.skippedFiles).toBe(1);
 });

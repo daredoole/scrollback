@@ -341,7 +341,7 @@ describe('story player', () => {
     story.go(99);
     expect(root.querySelector('[data-action="copy"]')).toBeNull();
     expect(root.querySelector('[data-action="video"]')).toBeNull();
-    expect(root.querySelectorAll('.studio fieldset')).toHaveLength(3);
+    expect(root.querySelectorAll('.studio fieldset')).toHaveLength(4);
     story.destroy();
   });
 
@@ -436,6 +436,12 @@ it('edits video scenes and masks names', () => {
   $('.studio fieldset:nth-of-type(5) input').click();
   expect($('.summary-top').textContent).not.toContain('@');
   $('.studio fieldset:last-child input').click();
+  $('.studio fieldset:last-child label:last-child input').click();
+  $('.studio input[value="1:1"]').click();
+  $('.studio fieldset:nth-last-child(2) input[type=checkbox]').click();
+  $('.studio fieldset:nth-last-child(2) label:last-child input').click();
+  expect($('.summary-card').classList.contains('serif')).toBe(true);
+  expect($('.summary-card').classList.contains('solid')).toBe(true);
   story.destroy();
 });
 

@@ -107,6 +107,11 @@ export function parseTikTokChats(node: Json): Activity[] {
   return out;
 }
 
+function hasRecords(node: Json): boolean {
+  if (Array.isArray(node)) return node.some(isObj);
+  return isObj(node) && Object.values(node).some(hasRecords);
+}
+
 function collectItems(node: Json, out: Obj[]): void {
   if (Array.isArray(node)) {
     for (const v of node) {
@@ -172,7 +177,8 @@ export function profileUsername(root: Json): string | undefined {
 export function parseTikTokJson(
   root: Json,
   opts: { includeDms?: boolean } = {},
-): { activities: Activity[]; username?: string } {
+): { activities: Activity[]; username?: string; incomplete?: boolean } {
+  let incomplete = false;
   const activities: Activity[] = [];
   const walk = (node: Json): void => {
     if (!isObj(node)) return;
@@ -184,12 +190,15 @@ export function parseTikTokJson(
       }
       const kind = sectionKind(key);
       if (kind) {
+        const before = activities.length;
         const items: Obj[] = [];
         collectItems(value, items);
         for (const item of items) {
           const a = toActivity(kind, item);
           if (a) activities.push(a);
         }
+        // A populated section with no usable dates can indicate a schema change.
+        if (activities.length === before && hasRecords(value)) incomplete = true;
       } else {
         walk(value);
       }
@@ -197,7 +206,7 @@ export function parseTikTokJson(
   };
   walk(root);
   const username = profileUsername(root);
-  return username ? { activities, username } : { activities };
+  return { activities, ...(username && { username }), ...(incomplete ? { incomplete } : {}) };
 }
 
 const TXT_FILES: Array<[RegExp, Kind]> = [

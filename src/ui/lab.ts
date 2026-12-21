@@ -1,10 +1,11 @@
+import { chartImage } from './chart-image';
 import { formatDecimal, formatInt, intlLocale, t } from '../i18n';
 import { creatorRanks, startOfDay, watchSummary } from '../stats/compute';
 import { emojis, topCounts } from '../lib/text';
 import type { Dataset, Activity } from '../types';
 import { formatDate, formatHour, months, percent, weekdays } from './format';
 import { h } from './dom';
-import { downloadBlob } from './share';
+import { reviewDownload } from './preview';
 
 export const iso = (date: Date) =>
   [
@@ -177,6 +178,17 @@ export function patterns(
   );
   annual.append(h('p', {}, t('x.legend')));
 
+  bars.append(
+    action(t('summary.save'), () =>
+      chartImage(
+        t('lab.monthly') + ' · ' + y,
+        monthNames.map((name, i) => [name, totals[i]!]),
+      ),
+    ),
+  );
+  hours.append(
+    action(t('summary.save'), () => chartImage(t('lab.hour') + ' · ' + y, cells, labels)),
+  );
   return h('section', { class: 'plots' }, annual, hours, bars);
 }
 
@@ -385,7 +397,8 @@ export function csv(daily: Map<number, Activity[]>) {
     const tt = events.filter((a) => a.platform === 'tiktok').length;
     rows.push([iso(new Date(day)), tt, events.length - tt].join(','));
   }
-  downloadBlob(new Blob([rows.join('\r\n')], { type: 'text/csv' }), 'scrollback.csv');
+  const csv = rows.join('\r\n');
+  void reviewDownload(new Blob([csv], { type: 'text/csv' }), 'scrollback.csv', csv);
 }
 
 export function timeline(ranked: Sessions) {
@@ -465,6 +478,6 @@ export function fingerprint(y: number, description: string, daily: Map<number, A
   ctx.fillStyle = '#ddd5ff';
   months().forEach((name, i) => ctx.fillText(name.slice(0, 3), 64 + i * 89, 552));
   canvas.toBlob((blob) => {
-    if (blob) downloadBlob(blob, 'scrollback-' + y + '.png');
+    if (blob) void reviewDownload(blob, 'scrollback-' + y + '.png');
   });
 }

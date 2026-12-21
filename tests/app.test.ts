@@ -1,3 +1,5 @@
+import { confirmExport } from '../src/ui/preview';
+vi.mock('../src/ui/preview', () => ({ confirmExport: vi.fn(async () => true) }));
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { filesFromDrop, findElements, LANG_KEY, mountApp, withPath, type App } from '../src/app';
 import { loadIndexHtml } from './dom-fixture';
@@ -315,6 +317,10 @@ describe('app', () => {
     app.loadDemo();
     app.play(2026);
     app.story!.go(99);
+    vi.mocked(confirmExport).mockClear().mockResolvedValueOnce(false);
+    document.querySelector<HTMLElement>('[data-action="save"]')!.click();
+    await vi.waitFor(() => expect(confirmExport).toHaveBeenCalledOnce());
+    expect(click).not.toHaveBeenCalled();
     document.querySelector<HTMLElement>('[data-action="save"]')!.click();
     await vi.waitFor(() => expect(click).toHaveBeenCalledTimes(1));
 
@@ -366,9 +372,7 @@ describe('app', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     vi.stubGlobal('alert', vi.fn());
     copy.click();
-    await vi.waitFor(() =>
-      expect(document.querySelector('.summary-note')!.textContent).toMatch(/saved instead/),
-    );
+    await vi.waitFor(() => expect(document.querySelector('.summary-note')!.textContent).toBe(''));
     expect(click).toHaveBeenCalledOnce();
   });
 
@@ -389,6 +393,14 @@ describe('app', () => {
     app.play(2026);
     app.story!.go(99);
     vi.stubGlobal('navigator', {});
+    vi.mocked(confirmExport).mockResolvedValueOnce(false);
+    document.querySelector<HTMLElement>('[data-action=video]')!.click();
+    await vi.waitFor(() =>
+      expect(document.querySelector<HTMLButtonElement>('[data-action=video]')!.disabled).toBe(
+        false,
+      ),
+    );
+    expect(click).not.toHaveBeenCalled();
     document.querySelector<HTMLElement>('[data-action="video"]')!.click();
     await vi.waitFor(() => expect(click).toHaveBeenCalledOnce());
     expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('scrollback-2026.mp4');

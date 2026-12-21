@@ -39,11 +39,14 @@ your top creators, your rewatched videos, your scroll personality, and a share c
 - **Story player:** full-screen slides with progress bars, tap or swipe to navigate, hold to pause, and full keyboard support (`←` `→` `Space` `Esc`).
 - **Up to 21 slides:** videos watched, estimated watch time, distance scrolled, golden hour, favorite weekday, peak month, biggest day and longest session, streaks, likes/saves/shares/comments, top creators, your video bestie (opt-in), the video you rewatched most, top searches, hashtags, comment emoji vibe, platform split, the topics the algorithm thinks you like, a follow-back report, and your **scroll personality** (16 archetypes, each with the exact number that decided it).
 - **Roasts:** a cheeky one-liner on most slides, chosen only from that slide's own number.
-- **Share studio:** pick colors, choose up to four of ten stats and which top list to show, opt in to showing your username (names and lists start hidden), then save, share or copy a 1080×1920 PNG.
-- **Video export:** a customizable highlight video (MP4 where the browser supports it, else WebM) recorded on your device with canvas and MediaRecorder.
+- **Share studio** lets you choose a palette, background, typeface, up to four stats and an optional top list. Names and lists start hidden. Preview the finished image before copying, sharing or saving it in portrait (1080×1920), square (1080×1080) or landscape (1920×1080).
+- **Video export** records a vertical highlight reel locally in MP4 or WebM. Choose the scenes and optionally add synthesized music. Review the finished video before sharing.
 - **Five languages:** English, Español, Português, Français and Deutsch, with numbers, dates and hours in local formats. Everything is translated except the step-by-step export guides, which quote the apps' English menu names; a translated note says so.
 - **Folders too:** drop or pick an already-unzipped export folder.
-- **Explore** provides local date filters, daily and hourly heatmaps, monthly estimates, creator rankings, session history, year comparisons and aggregate CSV downloads. The demo includes two years.
+- **Explore** provides local date filters, daily and hourly heatmaps, monthly estimates, creator rankings, session history, year comparisons and aggregate CSV downloads. The demo includes two years. Save individual calendar, weekday-by-hour and monthly charts as PNGs. Check the preview before saving an image or CSV.
+- **Compare** shows two date ranges using the same app filter. Enter measured minutes for the first period to model the second using the same ratio. This scenario leaves the original estimates intact. Device time may include messaging, posting and other activity. To compare with a friend, enter their view count for the second period. The image labels your total A and theirs B.
+- **Daily rhythm** shows counts by local hour and the median times of the first and last views on active days. These times describe viewing activity, not sleep. Explore also highlights the busiest seven consecutive calendar days and lets you replay the longest session.
+- **Partial imports** keep readable records when another file or archive entry fails. A warning also appears when a recognized activity section contains records but none can be parsed. A missing section or a partially changed format can still go undetected.
 - **Story controls** let you jump between slides, change speed, enable a locally synthesized soundtrack or save a highlight as a PNG. Individual highlights can show identifying text from the current slide. Summary cards start anonymous.
 - **Offline access** caches the application files after a production visit. Import parsing runs in a cancellable worker on supported browsers.
 - **Year picker:** relive any year in your export, or all time.
@@ -141,6 +144,7 @@ npm run dev            # http://localhost:5173 (no CSP in dev, for hot reload)
 npm run check          # lint + typecheck + unit tests with 100% coverage + build
 npm run test:e2e       # Playwright against the production build (Chrome, Firefox, WebKit; desktop + mobile)
 npm run build          # static site in dist/
+npm run preview        # in another terminal, run node scripts/stress-import.mjs for a million synthetic views
 ```
 
 The first time you run e2e tests locally: `npx playwright install --with-deps chromium firefox webkit`.

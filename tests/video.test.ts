@@ -167,9 +167,32 @@ describe('recordVideo', () => {
   it('records every frame in real time and returns the file', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
     const stop = vi.fn();
+    const addTrack = vi.fn();
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        createMediaStreamDestination() {
+          return { stream: { getAudioTracks: () => ['song'] } };
+        }
+        createOscillator() {
+          return { frequency: {}, connect: (g: object) => g, start: vi.fn(), stop: vi.fn() };
+        }
+        createGain() {
+          return {
+            gain: {
+              setValueAtTime: vi.fn(),
+              linearRampToValueAtTime: vi.fn(),
+              exponentialRampToValueAtTime: vi.fn(),
+            },
+            connect: vi.fn(),
+          };
+        }
+        close = vi.fn();
+      },
+    );
     Object.defineProperty(HTMLCanvasElement.prototype, 'captureStream', {
       configurable: true,
-      value: () => ({ getTracks: () => [{ stop }] }),
+      value: () => ({ addTrack, getTracks: () => [{ stop }] }),
     });
     const recorders: Recorder[] = [];
     class Recorder {
@@ -214,6 +237,11 @@ describe('recordVideo', () => {
     // The default progress callback is optional, and a font that won't load doesn't stop it.
     const load = vi.fn().mockRejectedValue(new Error('offline'));
     Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
+    expect(addTrack).not.toHaveBeenCalled();
+    const song = recordVideo([], s, { ...defaultShareOptions(s), music: true });
+    await vi.advanceTimersByTimeAsync(SUMMARY_MS + 100);
+    await song;
+    expect(addTrack).toHaveBeenCalledWith('song');
     const quiet = recordVideo([], s, defaultShareOptions(s));
     await vi.advanceTimersByTimeAsync(SUMMARY_MS + 100);
     await expect(quiet).resolves.toBeInstanceOf(Blob);
