@@ -52,10 +52,61 @@ describe('app', () => {
     expect(app.story!.index).toBe(0);
     expect(document.querySelector('.slide')!.textContent).toMatch(/Scrollback · 2026/);
 
+    // Behind the open dialog, the page can't be reached by Tab.
+    expect(document.querySelector<HTMLElement>('.site-header')!.inert).toBe(true);
+    expect(document.querySelector<HTMLElement>('.site-footer')!.inert).toBe(true);
+
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(app.story).toBeNull();
     expect(els().ready.hidden).toBe(false);
     expect(document.body.classList.contains('is-locked')).toBe(false);
+    expect(document.querySelector<HTMLElement>('.site-header')!.inert).toBe(false);
+    expect(document.activeElement?.getAttribute('data-action')).toBe('play');
+  });
+
+  it('ignores a slow upload that finished after a newer one', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const slow = tiktokFile();
+    const original = slow.slice.bind(slow);
+    slow.slice = ((start?: number, end?: number) => {
+      const part = original(start, end);
+      const read = part.arrayBuffer.bind(part);
+      part.arrayBuffer = async () => {
+        await gate;
+        return read();
+      };
+      return part;
+    }) as typeof slow.slice;
+    const pending = app.handleFiles([slow]);
+    expect(els().input.disabled).toBe(true);
+    app.loadDemo();
+    expect(els().input.disabled).toBe(false);
+    const demo = app.dataset;
+    release();
+    await pending;
+    expect(app.dataset).toBe(demo);
+    expect(els().ready.hidden).toBe(false);
+
+    // A stale failure is ignored too.
+    let fail!: () => void;
+    const gate2 = new Promise<void>((r) => (fail = r));
+    const bad = file('x.zip', 'not a zip');
+    const orig2 = bad.slice.bind(bad);
+    bad.slice = ((start?: number, end?: number) => {
+      const part = orig2(start, end);
+      const read = part.arrayBuffer.bind(part);
+      part.arrayBuffer = async () => {
+        await gate2;
+        return read();
+      };
+      return part;
+    }) as typeof bad.slice;
+    const pending2 = app.handleFiles([bad]);
+    app.loadDemo();
+    fail();
+    await pending2;
+    expect(status().textContent).toBe('');
   });
 
   it('plays the all-time scope and replaces a running story', () => {
@@ -200,6 +251,14 @@ describe('app', () => {
     document.querySelector<HTMLElement>('[data-action="share"]')!.click();
     await vi.waitFor(() => expect(share).toHaveBeenCalledOnce());
     expect(click).toHaveBeenCalledTimes(2);
+
+    // iOS can refuse the share once the tap is "used up": fall back to saving the file.
+    const refused = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
+    vi.stubGlobal('navigator', { canShare: () => true, share: refused });
+    document.querySelector<HTMLElement>('[data-action="share"]')!.click();
+    await vi.waitFor(() => expect(click).toHaveBeenCalledTimes(3));
   });
 
   it('alerts when the image cannot be created', async () => {

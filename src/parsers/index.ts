@@ -99,6 +99,12 @@ async function ingestOne(file: InputFile, sink: Sink): Promise<void> {
       absorb(entry.name, decoder.decode(await readEntry(file, entry)), sink);
     }
   } else if (lower.endsWith('.json') || lower.endsWith('.txt')) {
+    if (
+      file.size > sink.limits.maxEntryBytes ||
+      sink.bytesRead + file.size > sink.limits.maxTotalBytes
+    )
+      throw new Error('this file is too large to read in a browser tab.');
+    sink.bytesRead += file.size;
     absorb(file.name, await blobText(file), sink);
   } else if (/\.html?$/.test(lower)) {
     sink.sawHtml = true;

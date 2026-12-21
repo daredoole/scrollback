@@ -39,6 +39,14 @@ export function wrapText(ctx: Ctx, text: string, maxWidth: number): string[] {
   return lines;
 }
 
+/** Shortens text with an ellipsis until it fits in maxWidth. */
+export function fitText(ctx: Ctx, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  const chars = [...text];
+  while (chars.length > 1 && ctx.measureText(`${chars.join('')}…`).width > maxWidth) chars.pop();
+  return `${chars.join('')}…`;
+}
+
 export interface SummaryItem {
   label: string;
   value: string;
@@ -104,7 +112,11 @@ export function drawSummary(ctx: Ctx, s: WrappedStats): void {
 
   ctx.fillStyle = '#ffffff';
   ctx.font = `800 64px ${FONT}`;
-  ctx.fillText(s.username ? `@${s.username}` : 'My year in scroll', pad, 260);
+  ctx.fillText(
+    fitText(ctx, s.username ? `@${s.username}` : 'My year in scroll', W - pad * 2),
+    pad,
+    260,
+  );
 
   ctx.fillStyle = 'rgba(255,255,255,0.7)';
   ctx.font = `600 34px ${FONT}`;
@@ -120,7 +132,7 @@ export function drawSummary(ctx: Ctx, s: WrappedStats): void {
   ctx.fontStretch = 'normal';
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.font = `500 40px ${FONT}`;
-  ctx.fillText(s.persona.tagline, pad, y + 6);
+  ctx.fillText(fitText(ctx, s.persona.tagline, W - pad * 2), pad, y + 6);
 
   const items = summaryItems(s);
   const gridTop = y + 110;
@@ -135,7 +147,7 @@ export function drawSummary(ctx: Ctx, s: WrappedStats): void {
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.font = `900 84px ${FONT}`;
-    ctx.fillText(item.value, cx + 40, cy + 120);
+    ctx.fillText(fitText(ctx, item.value, cellW - 80), cx + 40, cy + 120);
     ctx.fillStyle = 'rgba(255,255,255,0.72)';
     ctx.font = `600 32px ${FONT}`;
     ctx.fillText(item.label, cx + 40, cy + 180);
@@ -151,7 +163,7 @@ export function drawSummary(ctx: Ctx, s: WrappedStats): void {
     ctx.fillStyle = '#ffffff';
     top.items.forEach((item, i) => {
       ty += 76;
-      ctx.fillText(`${i + 1}  ${item}`, pad, ty);
+      ctx.fillText(fitText(ctx, `${i + 1}  ${item}`, W - pad * 2), pad, ty);
     });
   }
 

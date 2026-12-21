@@ -18,6 +18,8 @@ export function bareStats(overrides: Partial<WrappedStats> = {}): WrappedStats {
     scrollMeters: 0,
     sessions: 0,
     longestSession: null,
+    peakDaySession: null,
+    likeRatio: null,
     activeDays: 1,
     avgPerActiveDay: 1,
     byHour: new Array(24).fill(0),

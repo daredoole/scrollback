@@ -56,6 +56,8 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
   let dataset: Dataset | null = null;
   let story: StoryHandle | null = null;
   let stats: WrappedStats | null = null;
+  /** Bumped on every new load so a slow, older parse can't overwrite a newer one. */
+  let generation = 0;
 
   const setStatus = (message: string, tone: 'info' | 'error' | '' = ''): void => {
     els.status.textContent = message;
@@ -68,6 +70,9 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
     els.ready.hidden = view !== 'ready';
     els.story.hidden = view !== 'story';
     document.body.classList.toggle('is-locked', view === 'story');
+    // While the story dialog is open, nothing behind it can take focus.
+    for (const el of document.querySelectorAll<HTMLElement>('.site-header, .site-footer'))
+      el.inert = view === 'story';
     window.scrollTo?.({ top: 0 });
   };
 
@@ -182,27 +187,38 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
       return story;
     },
     async handleFiles(files) {
+      const mine = ++generation;
       els.dropzone.classList.add('is-busy');
+      els.input.disabled = true;
       setStatus('Reading your export…', 'info');
       try {
-        dataset = await ingestFiles(files, (p) => {
-          if (p.done < p.total)
+        const result = await ingestFiles(files, (p) => {
+          if (p.done < p.total && mine === generation)
             setStatus(`Reading ${p.file} (${p.done + 1} of ${p.total})…`, 'info');
         });
+        if (mine !== generation) return;
+        dataset = result;
         setStatus('');
         renderReady(dataset);
       } catch (err) {
+        if (mine !== generation) return;
         const message =
           err instanceof IngestError
             ? err.message
             : 'Something went wrong while reading your files.';
         setStatus(message, 'error');
       } finally {
-        els.dropzone.classList.remove('is-busy');
-        els.input.value = '';
+        if (mine === generation) {
+          els.dropzone.classList.remove('is-busy');
+          els.input.disabled = false;
+          els.input.value = '';
+        }
       }
     },
     loadDemo() {
+      generation++;
+      els.dropzone.classList.remove('is-busy');
+      els.input.disabled = false;
       dataset = generateDemo(now().getFullYear() - (now().getMonth() < 11 ? 1 : 0));
       setStatus('');
       renderReady(dataset);
@@ -218,6 +234,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
           story?.destroy();
           story = null;
           show('ready');
+          els.ready.querySelector<HTMLElement>('[data-action="play"]')?.focus();
         },
         onSave: async () => {
           const blob = await exportImage();
@@ -225,7 +242,10 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         },
         onShare: async () => {
           const blob = await exportImage();
-          if (blob && !(await shareBlob(blob, filename()))) downloadBlob(blob, filename());
+          if (!blob) return;
+          // Some browsers refuse to share once the click is "used up" by async work: save instead.
+          const shared = await shareBlob(blob, filename()).catch(() => false);
+          if (!shared) downloadBlob(blob, filename());
         },
       });
     },

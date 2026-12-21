@@ -14,7 +14,7 @@ const FILES: Array<[RegExp, Kind]> = [
   [/(saved_posts|saved_reels)\.json$/, 'save'],
   [/(post_comments(_\d+)?|reels_comments)\.json$/, 'comment'],
   [/(word_or_phrase_searches|account_searches|profile_searches|tag_searches)\.json$/, 'search'],
-  [/content\/reels\.json$/, 'post'],
+  [/(content|media)\/(reels|posts_\d+)\.json$/, 'post'],
   [/followers_and_following\/following\.json$/, 'follow'],
 ];
 

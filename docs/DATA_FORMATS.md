@@ -19,7 +19,7 @@ so both the `Activity` and `Your Activity` layouts work.
 | Following List                        | follow   | `Date`, `UserName`   |
 | Profile → `userName`                  | username |                      |
 
-Dates are `YYYY-MM-DD HH:MM:SS` in UTC. The legacy **TXT** export (`Watch History.txt`, `Likes.txt`, …) is parsed from its
+Dates are `YYYY-MM-DD HH:MM:SS` with no offset. TikTok doesn't document the time zone; Scrollback assumes UTC (the community consensus, and consistent with real exports we've seen) and converts to the viewer's local time for hours, weekdays and streaks. The legacy **TXT** export (`Watch History.txt`, `Likes.txt`, …) is parsed from its
 `Key: value` blocks.
 
 ## Instagram (JSON)

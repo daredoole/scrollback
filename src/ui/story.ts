@@ -141,8 +141,10 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
     type: 'button',
     'aria-label': 'Next slide',
   });
-  const stage = h('div', { class: 'stage', 'aria-live': 'polite' });
-  const counter = h('p', { class: 'sr-only' });
+  const stage = h('div', { class: 'stage' });
+  // Announce a short line per slide, not the whole slide and its counting numbers.
+  const counter = h('p', { class: 'sr-only', 'aria-live': 'polite' });
+  const leaving = new Set<ReturnType<typeof setTimeout>>();
   const frame = h(
     'div',
     { class: 'story-frame' },
@@ -187,12 +189,16 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
       next.dataset.dir = direction;
       next.classList.add('is-entering');
       stage.prepend(next);
-      setTimeout(() => current.remove(), LEAVE_MS);
+      const t = setTimeout(() => {
+        current.remove();
+        leaving.delete(t);
+      }, LEAVE_MS);
+      leaving.add(t);
     } else {
       stage.replaceChildren(next);
     }
     shell.dataset.theme = slide.theme;
-    counter.textContent = `Slide ${index + 1} of ${opts.slides.length}`;
+    counter.textContent = `Slide ${index + 1} of ${opts.slides.length}: ${slide.eyebrow}`;
     segments.forEach((seg, i) => {
       seg.className = i < index ? 'segment is-done' : i === index ? 'segment is-active' : 'segment';
       seg.style.setProperty('--dur', `${duration}ms`);
@@ -228,7 +234,15 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
   const onDown = (e: PointerEvent): void => {
     downAt = Date.now();
     downX = e.clientX;
-    if (e.target === prevBtn || e.target === nextBtn) setPaused(true);
+    if (e.target === prevBtn || e.target === nextBtn) {
+      setPaused(true);
+      // Keep receiving the release even if the finger slides off the button.
+      try {
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      } catch {
+        // The pointer is already gone (or synthetic): nothing to capture.
+      }
+    }
   };
   const onUp = (e: PointerEvent): void => {
     if (e.target === prevBtn || e.target === nextBtn) setPaused(false);
@@ -251,6 +265,8 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
   closeBtn.addEventListener('click', () => opts.onExit());
   frame.addEventListener('pointerdown', onDown);
   frame.addEventListener('pointerup', onUp);
+  // A system gesture or scroll cancels the press: never leave the story stuck on pause.
+  frame.addEventListener('pointercancel', () => setPaused(false));
   document.addEventListener('keydown', onKey);
 
   const handle: StoryHandle = {
@@ -276,6 +292,8 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
     resume: () => setPaused(false),
     destroy() {
       clear();
+      for (const t of leaving) clearTimeout(t);
+      leaving.clear();
       document.removeEventListener('keydown', onKey);
       root.replaceChildren();
     },

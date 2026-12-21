@@ -213,6 +213,7 @@ code {
 }
 
 .site-header nav a {
+  white-space: nowrap;
   color: var(--muted);
   text-decoration: none;
   font-weight: 600;
@@ -922,7 +923,7 @@ code {
 }
 
 .timing dt {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1204,4 +1205,27 @@ code {
     margin: 0;
     text-align: right;
   }
+}
+
+@media (max-width: 460px) {
+  .site-header {
+    padding: 18px 16px;
+  }
+
+  /* Room for the brand and the sponsor pill; the guide is one scroll away. */
+  .site-header nav a:not(.nav-sponsor) {
+    display: none;
+  }
+}
+
+.faq-list {
+  margin: 0 0 18px;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.faq-list strong {
+  color: var(--fg);
 }

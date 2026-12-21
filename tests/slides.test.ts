@@ -92,7 +92,9 @@ describe('buildSlides', () => {
       /only covers June 3 to December 18/,
     );
     expect(coverageNote(bareStats({ watchCoverage: { ...partial, days: 340 } }))).toBe('');
-    expect(coverageNote(bareStats({ watchCoverage: partial, scope: 'all' }))).toBe('');
+    expect(coverageNote(bareStats({ watchCoverage: partial, scope: 'all' }))).toBe(
+      ' Counted from the watch history in your export: June 3, 2025 to December 18, 2025.',
+    );
     expect(coverageNote(bareStats())).toBe('');
     const slides = buildSlides(
       bareStats({ watchCoverage: partial, counts: { ...bareStats().counts, watch: 5 } }),
@@ -211,6 +213,56 @@ describe('buildSlides', () => {
     expect(distanceVisual(42_195 * 12)!).toMatchObject({
       caption: '1 medal = 1 marathon, 42.2 km',
     });
+  });
+
+  it('keeps the copy honest about scope, apps and sessions', () => {
+    const counts = { ...bareStats().counts, watch: 10, like: 2 };
+    const session = { start: 0, end: 0, videos: 12, minutes: 25 };
+    const two = buildSlides(
+      bareStats({
+        counts,
+        platforms: ['tiktok', 'instagram'],
+        platformSplit: { tiktok: 9, instagram: 3 },
+        likeRatio: { platform: 'instagram', watches: 10, likes: 2 },
+        peakDay: { date: 0, count: 12 },
+        peakDaySession: session,
+        longestSession: { ...session, minutes: 300 },
+        topCreators: [{ label: 'a', count: 1 }],
+        scope: 'all',
+      }),
+    );
+    const byId = Object.fromEntries(two.map((s) => [s.id, s]));
+    expect(byId.intro!.title).toBe('Ready to relive it all?');
+    expect(byId.engagement!.body).toBe(
+      'On Instagram Reels, you liked 1 in every 5 videos you watched.',
+    );
+    expect(byId['peak-day']!.body).toBe(
+      'Your longest run that day lasted 25 minutes: 12 videos with no break longer than 10 minutes.',
+    );
+    expect(byId.creators!.title).toBe('had your heart, all time');
+    expect(byId.creators!.body).toMatch(/Ranked by/);
+
+    const one = buildSlides(
+      bareStats({
+        counts,
+        likeRatio: { platform: 'tiktok', watches: 10, likes: 2 },
+        topCreators: [{ label: 'a', count: 1 }],
+      }),
+    );
+    const oneById = Object.fromEntries(one.map((s) => [s.id, s]));
+    expect(oneById.intro!.title).toBe('Ready to relive your 2025 in scroll?');
+    expect(oneById.engagement!.body).toBe('You liked 1 in every 5 videos you watched.');
+    expect(oneById.creators!.title).toBe('had your heart in 2025');
+    expect(oneById.hour!.title).toBe('is when you scrolled the most');
+  });
+
+  it('talks about activity, not scrolling, when there is no watch history', () => {
+    const hour = buildSlides(bareStats({ nightOwlShare: 0.4 })).find((s) => s.id === 'hour')!;
+    expect(hour.title).toBe('is when you were most active');
+    expect(hour.body).toMatch(/40% of your activity/);
+    expect(buildSlides(bareStats()).find((s) => s.id === 'hour')!.body).toMatch(
+      /your activity to waking/,
+    );
   });
 
   it('labels scopes', () => {

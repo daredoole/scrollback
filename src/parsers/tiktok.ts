@@ -96,8 +96,37 @@ export function findUsername(root: Json): string | undefined {
   return undefined;
 }
 
+const PROFILE_KEY = /^profile( and settings)?$/i;
+const ROOT_KEYS =
+  /^(activity|your activity|video|profile( and settings)?|likes and favou?rites|comments?)$/i;
+
 export function looksLikeTikTok(root: Json): boolean {
-  return isObj(root) && ['Activity', 'Your Activity', 'Video', 'Profile'].some((k) => k in root);
+  return isObj(root) && Object.keys(root).some((k) => ROOT_KEYS.test(k.trim()));
+}
+
+/** Your own handle: inside the profile map, never from follower or block lists beside it. */
+export function profileUsername(root: Json): string | undefined {
+  if (!isObj(root)) return undefined;
+  const key = Object.keys(root).find((k) => PROFILE_KEY.test(k.trim()));
+  if (!key) return undefined;
+  const findMap = (node: Json): Json => {
+    if (!isObj(node)) return undefined;
+    for (const [k, v] of Object.entries(node)) {
+      if (/^profile ?map$/i.test(k)) return v;
+      if (/follow|block|friend/i.test(k)) continue;
+      const found = findMap(v);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  const profile = root[key];
+  const map = findMap(profile);
+  if (map) return findUsername(map);
+  if (!isObj(profile)) return undefined;
+  const own = Object.fromEntries(
+    Object.entries(profile).filter(([k]) => !/follow|block|friend/i.test(k)),
+  );
+  return findUsername(own);
 }
 
 export function parseTikTokJson(root: Json): { activities: Activity[]; username?: string } {
@@ -119,8 +148,7 @@ export function parseTikTokJson(root: Json): { activities: Activity[]; username?
     }
   };
   walk(root);
-  const profile = isObj(root) ? root.Profile : undefined;
-  const username = findUsername(profile);
+  const username = profileUsername(root);
   return username ? { activities, username } : { activities };
 }
 

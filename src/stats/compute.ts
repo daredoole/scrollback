@@ -30,6 +30,10 @@ export interface WrappedStats {
   scrollMeters: number;
   sessions: number;
   longestSession: Session | null;
+  /** The longest session that started on the peak day, if any. */
+  peakDaySession: Session | null;
+  /** Like-to-watch ratio on one app, counted only inside its watch-history window. */
+  likeRatio: { platform: Platform; watches: number; likes: number } | null;
   activeDays: number;
   avgPerActiveDay: number;
   byHour: number[];
@@ -58,6 +62,10 @@ export const SESSION_GAP_MS = 10 * 60_000;
 export const MAX_VIDEO_MS = 3 * 60_000;
 /** Assumed time spent on the last video of a session. */
 export const TAIL_MS = 20_000;
+/** Revisits of the same video closer together than this count as one watch. */
+export const REWATCH_GAP_MS = 30 * 60_000;
+/** Kinds that reflect time in the feed (follows and your own posts don't). */
+const ENGAGED: ReadonlySet<Kind> = new Set(['watch', 'like', 'save', 'share', 'comment', 'search']);
 /** One swipe ≈ one phone screen height. */
 export const SWIPE_METERS = 0.15;
 
@@ -149,10 +157,10 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
   for (const a of acts) counts[a.kind]++;
 
   const watches = acts.filter((a) => a.kind === 'watch');
-  const timeline = watches.length > 0 ? watches : acts;
+  const timeline = watches.length > 0 ? watches : acts.filter((a) => ENGAGED.has(a.kind));
 
   const platformSplit: Record<Platform, number> = { tiktok: 0, instagram: 0 };
-  for (const a of acts) platformSplit[a.platform]++;
+  for (const a of acts) if (ENGAGED.has(a.kind)) platformSplit[a.platform]++;
   const platforms = (['tiktok', 'instagram'] as const).filter((p) =>
     acts.some((a) => a.platform === p),
   );
@@ -175,19 +183,49 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     if (!peakDay || count > peakDay.count) peakDay = { date, count };
   }
 
-  const sessions = buildSessions(watches.map((w) => w.at).sort((a, b) => a - b));
+  // Sessions per app: an Instagram view between two TikToks must not stretch a TikTok session.
+  const sessions = (['tiktok', 'instagram'] as const).flatMap((p) =>
+    buildSessions(
+      watches
+        .filter((w) => w.platform === p)
+        .map((w) => w.at)
+        .sort((a, b) => a - b),
+    ),
+  );
   let longestSession: Session | null = null;
+  let peakDaySession: Session | null = null;
   let watchMinutes = 0;
   for (const s of sessions) {
     watchMinutes += s.minutes;
     if (!longestSession || s.minutes > longestSession.minutes) longestSession = s;
+    if (
+      peakDay &&
+      startOfDay(s.start) === peakDay.date &&
+      (!peakDaySession || s.minutes > peakDaySession.minutes)
+    )
+      peakDaySession = s;
+  }
+
+  let likeRatio: WrappedStats['likeRatio'] = null;
+  for (const p of ['tiktok', 'instagram'] as const) {
+    const mine = watches.filter((w) => w.platform === p);
+    const window = span(mine);
+    if (!window || (likeRatio && likeRatio.watches >= mine.length)) continue;
+    const likes = acts.filter(
+      (a) => a.platform === p && a.kind === 'like' && a.at >= window.first && a.at <= window.last,
+    ).length;
+    likeRatio = { platform: p, watches: mine.length, likes };
   }
 
   const n = timeline.length;
   const nightOwlShare = share(byHour, 0, 5, n);
   const weekendShare = n === 0 ? 0 : ((byWeekday[5] as number) + (byWeekday[6] as number)) / n;
 
-  const creatorSource = acts.filter((a) => a.author && a.kind !== 'follow');
+  // Your own handle shows up as the "owner" of posts you commented on: that's not a favorite creator.
+  const self = new Set(Object.values(dataset.usernames).map((u) => (u as string).toLowerCase()));
+  const creatorSource = acts.filter(
+    (a) => a.author && a.kind !== 'follow' && !self.has((a.author as string).toLowerCase()),
+  );
   const topCreators = topCounts(
     creatorSource.map((a) => a.author as string),
     5,
@@ -211,17 +249,20 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     5,
   ).map(({ value, count }) => ({ label: value, count }));
 
+  // Apps log a new entry when you scroll back to a video; only count visits 30+ minutes apart.
   const urls = new Map<string, string>();
-  const rewatch = topCounts(
-    watches
-      .filter((w) => w.url)
-      .map((w) => {
-        const key = videoKey(w.url as string);
-        if (!urls.has(key)) urls.set(key, w.url as string);
-        return key;
-      }),
-    1,
-  )[0];
+  const lastSeen = new Map<string, number>();
+  const visits: string[] = [];
+  for (const w of [...watches].filter((x) => x.url).sort((a, b) => a.at - b.at)) {
+    const key = videoKey(w.url as string);
+    if (!urls.has(key)) urls.set(key, w.url as string);
+    const prev = lastSeen.get(key);
+    if (prev === undefined || w.at - prev >= REWATCH_GAP_MS) {
+      visits.push(key);
+      lastSeen.set(key, w.at);
+    }
+  }
+  const rewatch = topCounts(visits, 1)[0];
   const mostRewatched =
     rewatch && rewatch.count > 1
       ? { url: urls.get(rewatch.value) as string, count: rewatch.count }
@@ -259,6 +300,8 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     scrollMeters: counts.watch * SWIPE_METERS,
     sessions: sessions.length,
     longestSession,
+    peakDaySession,
+    likeRatio,
     activeDays: perDay.size,
     avgPerActiveDay: perDay.size === 0 ? 0 : n / perDay.size,
     byHour,

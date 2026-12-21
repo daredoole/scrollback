@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   findUsername,
+  profileUsername,
   looksLikeTikTok,
   parseTikTokDate,
   parseTikTokJson,
@@ -72,6 +73,34 @@ describe('helpers', () => {
     expect(findUsername([{ a: 1 }, { nested: { user_name: ' me ' } }])).toBe('me');
     expect(findUsername([{ username: '' }])).toBeUndefined();
     expect(findUsername('str')).toBeUndefined();
+  });
+
+  it('reads your handle from the 2024+ "Profile and Settings" layout, never a follower’s', () => {
+    const root = {
+      'Profile and Settings': {
+        Follower: { FansList: [{ UserName: 'a.follower', Date: '2025-01-01 00:00:00' }] },
+        'Profile Information': { ProfileMap: { userName: 'real.me' } },
+      },
+      'Your Activity': {},
+    };
+    expect(looksLikeTikTok(root)).toBe(true);
+    expect(profileUsername(root)).toBe('real.me');
+    expect(parseTikTokJson(root).username).toBe('real.me');
+    // No profile map: fall back to the profile section minus follower and block lists.
+    expect(
+      profileUsername({
+        Profile: { Following: { List: [{ UserName: 'x' }] }, Info: { username: 'me2' } },
+      }),
+    ).toBe('me2');
+    expect(
+      profileUsername({ Profile: { 'Block List': [{ UserName: 'blocked' }] } }),
+    ).toBeUndefined();
+    expect(profileUsername({ Profile: 'nope' })).toBeUndefined();
+    expect(profileUsername({ Other: {} })).toBeUndefined();
+    expect(profileUsername(null)).toBeUndefined();
+    expect(profileUsername({ Profile: { Deep: { ProfileMap: { user_name: 'deep.me' } } } })).toBe(
+      'deep.me',
+    );
   });
 
   it('maps legacy TXT file names to kinds', () => {

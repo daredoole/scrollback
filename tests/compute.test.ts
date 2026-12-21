@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  REWATCH_GAP_MS,
   availableYears,
   buildSessions,
   computeStats,
@@ -93,7 +94,8 @@ describe('computeStats', () => {
       save: 0,
     });
     expect(s.platforms).toEqual(['tiktok', 'instagram']);
-    expect(s.platformSplit).toEqual({ tiktok: 9, instagram: 2 });
+    // The follow is not time in the feed, so it stays out of the split.
+    expect(s.platformSplit).toEqual({ tiktok: 8, instagram: 2 });
     expect(s.watchCoverage).toEqual({ first: at(2025, 3, 1, 1), last: at(2025, 3, 3, 9), days: 3 });
     expect(s.username).toBe('tok.me');
     expect(s.sessions).toBe(3);
@@ -118,7 +120,10 @@ describe('computeStats', () => {
     expect(s.topSearches).toEqual([{ label: 'pasta recipes', count: 2 }]);
     expect(s.topWords[0]).toEqual({ label: 'pasta', count: 3 });
     expect(s.topEmojis).toEqual([{ label: '😂', count: 2 }]);
-    expect(s.mostRewatched).toEqual({ url: 'https://www.tiktokv.com/share/video/1/', count: 2 });
+    // Scrolling back to a video 30 seconds later is the same watch, not a rewatch.
+    expect(s.mostRewatched).toBeNull();
+    expect(s.peakDaySession).toMatchObject({ videos: 3 });
+    expect(s.likeRatio).toEqual({ platform: 'tiktok', watches: 3, likes: 0 });
     expect(s.persona.id).toBe('nightOwl');
   });
 
@@ -160,11 +165,81 @@ describe('computeStats', () => {
       dataset([
         act({ at: 1, url: 'https://www.instagram.com/reel/Q1/?x=1' }),
         act({ at: 2, url: 'https://instagram.com/reel/Q1/' }),
+        act({ at: REWATCH_GAP_MS + 1, url: 'https://instagram.com/reel/Q1/' }),
         act({ at: 3, url: 'opaque' }),
       ]),
       'all',
     );
     expect(s.mostRewatched).toEqual({ url: 'https://www.instagram.com/reel/Q1/?x=1', count: 2 });
+  });
+});
+
+describe('accuracy guards', () => {
+  it('keeps sessions per app and finds the longest run on the peak day', () => {
+    const t = at(2025, 5, 10, 20, 0);
+    const s = computeStats(
+      dataset([
+        act({ at: t }),
+        act({ at: t + 9 * 60_000, platform: 'instagram' }),
+        act({ at: t + 18 * 60_000 }),
+        act({ at: t + 19 * 60_000 }),
+        act({ at: at(2025, 5, 11, 20, 0) }),
+      ]),
+      2025,
+    );
+    // Without per-app sessions the Instagram view would bridge the 18-minute TikTok gap.
+    expect(s.sessions).toBe(4);
+    expect(s.peakDay!.count).toBe(4);
+    expect(s.peakDaySession).toMatchObject({ start: t + 18 * 60_000, videos: 2 });
+  });
+
+  it('has no peak-day session when nothing was watched', () => {
+    const s = computeStats(dataset([act({ at: at(2025, 1, 2, 3), kind: 'like' })]), 2025);
+    expect(s.peakDaySession).toBeNull();
+    expect(s.likeRatio).toBeNull();
+  });
+
+  it('counts likes only inside the busiest app’s watch window', () => {
+    const s = computeStats(
+      dataset([
+        act({ at: at(2025, 2, 1) }),
+        act({ at: at(2025, 2, 2) }),
+        act({ at: at(2025, 2, 3) }),
+        act({ at: at(2025, 2, 2), kind: 'like' }),
+        act({ at: at(2025, 1, 1), kind: 'like' }),
+        act({ at: at(2025, 2, 1), platform: 'instagram' }),
+        act({ at: at(2025, 2, 1), platform: 'instagram', kind: 'like' }),
+      ]),
+      2025,
+    );
+    expect(s.likeRatio).toEqual({ platform: 'tiktok', watches: 3, likes: 1 });
+  });
+
+  it('never ranks you as your own top creator', () => {
+    const s = computeStats(
+      {
+        activities: [
+          act({ at: 1, kind: 'comment', platform: 'instagram', author: 'Me.Myself' }),
+          act({ at: 2, kind: 'like', platform: 'instagram', author: 'friend' }),
+        ],
+        usernames: { instagram: 'me.myself' },
+      },
+      'all',
+    );
+    expect(s.topCreators).toEqual([{ label: 'friend', count: 1 }]);
+  });
+
+  it('leaves follows and your own posts out of the activity timeline', () => {
+    const s = computeStats(
+      dataset([
+        act({ at: at(2025, 1, 6, 8), kind: 'like' }),
+        act({ at: at(2025, 1, 6, 3), kind: 'follow' }),
+        act({ at: at(2025, 1, 6, 4), kind: 'post' }),
+      ]),
+      2025,
+    );
+    expect(s.byHour.reduce((a, b) => a + b, 0)).toBe(1);
+    expect(s.topHour).toBe(8);
   });
 });
 

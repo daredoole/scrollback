@@ -83,6 +83,16 @@ describe('ingestFiles', () => {
     ).rejects.toThrow(/couldn’t find any/);
   });
 
+  it('refuses loose files too big for a browser tab', async () => {
+    const big = file('user_data_tiktok.json', json(tiktokNew));
+    await expect(
+      ingestFiles([big], undefined, { maxEntryBytes: 10, maxTotalBytes: 1e9 }),
+    ).rejects.toThrow(/too large/);
+    await expect(
+      ingestFiles([big, big], undefined, { maxEntryBytes: 1e9, maxTotalBytes: big.size + 1 }),
+    ).rejects.toThrow(/too large/);
+  });
+
   it('dedupes the same export uploaded twice', async () => {
     const zip = makeZip({ 'user_data_tiktok.json': json(tiktokNew) });
     const data = await ingestFiles([file('a.zip', zip), file('b.zip', zip)]);

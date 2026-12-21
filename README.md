@@ -109,7 +109,7 @@ The first time you run e2e tests locally: `npx playwright install --with-deps ch
 
 ### Testing
 
-- **Unit and integration** (Vitest + jsdom): 145 tests with a **100% statements / branches / functions / lines** threshold enforced in CI. Covers the ZIP reader (including hand-built ZIP64 archives), both parsers with realistic fixtures, stats, slides, rendering, the story player (timers, keyboard, tap, hold, swipe), the share card (mock canvas), and the whole app flow against the real `index.html`.
+- **Unit and integration** (Vitest + jsdom): 180+ tests with a **100% statements / branches / functions / lines** threshold enforced in CI. Covers the ZIP reader (including hand-built ZIP64 archives), both parsers with realistic fixtures, stats, slides, rendering, the story player (timers, keyboard, tap, hold, swipe), the share card (mock canvas), and the whole app flow against the real `index.html`.
 - **End-to-end** (Playwright, desktop and mobile Chrome): the CSP is present, blocks `fetch` and HTML injection, no CSP violation occurs, the demo plays through to a downloadable PNG, a real ZIP upload works, the HTML-export error appears, controls work, and no request ever leaves the origin.
 
 ### Project structure
@@ -135,7 +135,7 @@ src/
 
 1. Fork this repo (any name works because the build uses relative paths).
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
-3. Push to `main`. The [deploy workflow](.github/workflows/deploy.yml) tests, builds and publishes, and it sets the absolute social-preview URL automatically.
+3. Push to `main`. The [deploy workflow](.github/workflows/deploy.yml) runs the full check (lint, types, 100% coverage) and the Playwright e2e suite before it builds and publishes, and it sets the absolute social-preview URL automatically.
 
 Any static host works too: upload `dist/`. For an even stronger guarantee, also send the CSP from [`vite.config.ts`](vite.config.ts) as an HTTP header.
 

@@ -72,7 +72,10 @@ const PLATFORM_LABEL = { tiktok: 'TikTok', instagram: 'Instagram Reels' } as con
 /** Apps often export only part of your watch history; say so instead of under-counting silently. */
 export function coverageNote(s: WrappedStats): string {
   const c = s.watchCoverage;
-  if (!c || s.scope === 'all' || c.days >= 300) return '';
+  if (!c) return '';
+  if (s.scope === 'all')
+    return ` Counted from the watch history in your export: ${formatDate(c.first, true)} to ${formatDate(c.last, true)}.`;
+  if (c.days >= 300) return '';
   return ` Your export’s watch history only covers ${formatDate(c.first)} to ${formatDate(c.last)}, so the real number is likely higher.`;
 }
 
@@ -152,7 +155,8 @@ export function buildSlides(s: WrappedStats): Slide[] {
     id: 'intro',
     eyebrow: `Scrollback · ${scopeLabel(s)}`,
     bigText: s.username ? `Hey @${s.username}` : 'Hey you.',
-    title: 'Ready to relive your year in scroll?',
+    title:
+      s.scope === 'all' ? 'Ready to relive it all?' : `Ready to relive your ${s.scope} in scroll?`,
     body: `${s.platforms.map((p) => PLATFORM_LABEL[p]).join(' + ')} · ${plural(s.total, 'moment')} analyzed`,
   });
 
@@ -198,11 +202,11 @@ export function buildSlides(s: WrappedStats): Slide[] {
     id: 'hour',
     eyebrow: 'Your golden hour',
     bigText: formatHour(s.topHour),
-    title: 'is when you scrolled the most',
+    title: hasWatches ? 'is when you scrolled the most' : 'is when you were most active',
     body:
       s.nightOwlShare >= 0.1
-        ? `${percent(s.nightOwlShare)} of your scrolling happened between midnight and 5 AM. We see you.`
-        : 'You mostly kept your scrolling to waking hours. Respect.',
+        ? `${percent(s.nightOwlShare)} of your ${hasWatches ? 'scrolling' : 'activity'} happened between midnight and 5 AM. We see you.`
+        : `You mostly kept your ${hasWatches ? 'scrolling' : 'activity'} to waking hours. Respect.`,
     visual: {
       type: 'clock',
       values: s.byHour,
@@ -242,7 +246,7 @@ export function buildSlides(s: WrappedStats): Slide[] {
   }
 
   if (s.peakDay) {
-    const session = s.longestSession;
+    const session = s.peakDaySession;
     slides.push({
       id: 'peak-day',
       eyebrow: 'Your biggest day',
@@ -250,7 +254,7 @@ export function buildSlides(s: WrappedStats): Slide[] {
       title: `${plural(s.peakDay.count, noun)} in a single day`,
       body:
         session && session.videos > 1
-          ? `Your longest session lasted ${formatDuration(session.minutes)}: ${plural(session.videos, 'video')} without looking up.`
+          ? `Your longest run that day lasted ${formatDuration(session.minutes)}: ${plural(session.videos, 'video')} with no break longer than 10 minutes.`
           : 'What happened that day? Only you know.',
       visual: monthCalendar(s.peakDay.date, perDay),
     });
@@ -279,8 +283,8 @@ export function buildSlides(s: WrappedStats): Slide[] {
       eyebrow: 'Beyond the scroll',
       bigText: 'You didn’t just watch.',
       body:
-        hasWatches && s.counts.like > 0
-          ? `You liked 1 in every ${formatInt(Math.max(1, s.counts.watch / s.counts.like))} videos you saw.`
+        s.likeRatio && s.likeRatio.likes > 0
+          ? `${s.platforms.length > 1 ? `On ${PLATFORM_LABEL[s.likeRatio.platform]}, you` : 'You'} liked 1 in every ${formatInt(Math.max(1, s.likeRatio.watches / s.likeRatio.likes))} videos you watched.`
           : 'You made your mark.',
       visual: { type: 'grid', items: engagement },
     });
@@ -291,7 +295,8 @@ export function buildSlides(s: WrappedStats): Slide[] {
       id: 'creators',
       eyebrow: 'Your top creators',
       bigText: `@${(s.topCreators[0] as Ranked).label}`,
-      title: 'had your heart this year',
+      title: s.scope === 'all' ? 'had your heart, all time' : `had your heart in ${s.scope}`,
+      body: 'Ranked by how often you liked, saved, commented on or watched their posts.',
       visual: { type: 'ranked', items: s.topCreators },
     });
   }

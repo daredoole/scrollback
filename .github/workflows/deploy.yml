@@ -28,7 +28,10 @@ jobs:
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - run: npm ci
-      - run: npm run test:coverage
+      # Ship only what passes everything CI checks: lint, types, 100% coverage, build, e2e.
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
       - run: npm run build
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}/

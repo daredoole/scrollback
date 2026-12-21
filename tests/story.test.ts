@@ -45,7 +45,9 @@ describe('story player', () => {
     expect(slideId()).toBe('one');
     expect($('.story').getAttribute('role')).toBe('dialog');
     expect($('.story').dataset.theme).toBe('violet');
-    expect($('.sr-only').textContent).toBe('Slide 1 of 3');
+    expect($('.sr-only').textContent).toBe('Slide 1 of 3: One');
+    expect($('.sr-only').getAttribute('aria-live')).toBe('polite');
+    expect($('.stage').hasAttribute('aria-live')).toBe(false);
     expect([...root.querySelectorAll('.segment')].map((s) => s.className)).toEqual([
       'segment is-active',
       'segment',
@@ -142,6 +144,31 @@ describe('story player', () => {
     next.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
     expect(story.index).toBe(1);
     story.destroy();
+  });
+
+  it('never stays paused after a cancelled press, and captures the pointer', () => {
+    const story = mountStory(root, opts);
+    const next = $('.tap-next');
+    const capture = vi.fn();
+    (next as unknown as { setPointerCapture: typeof capture }).setPointerCapture = capture;
+    pointer('pointerdown', next);
+    expect(story.paused).toBe(true);
+    expect(capture).toHaveBeenCalled();
+    pointer('pointercancel', next);
+    expect(story.paused).toBe(false);
+    story.destroy();
+  });
+
+  it('clears pending exit animations on destroy', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    const story = mountStory(root, opts);
+    story.next();
+    const leavingSlide = root.querySelector('.is-leaving')!;
+    story.destroy();
+    root.append(leavingSlide);
+    vi.advanceTimersByTime(LEAVE_MS * 2);
+    expect(leavingSlide.isConnected).toBe(true);
   });
 
   it('swipes and swallows the follow-up click', () => {

@@ -36,8 +36,15 @@ function productionHtml(): Plugin {
         '<meta charset="UTF-8" />',
         `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
       );
-      if (siteUrl)
-        out = out.replace('content="og.jpg"', `content="${new URL('og.jpg', siteUrl).href}"`);
+      if (siteUrl) {
+        const site = new URL(siteUrl).href;
+        out = out
+          .replaceAll('content="og.jpg"', `content="${new URL('og.jpg', site).href}"`)
+          .replace(
+            '<meta property="og:type" content="website" />',
+            `<meta property="og:type" content="website" />\n    <meta property="og:url" content="${site}" />\n    <link rel="canonical" href="${site}" />`,
+          );
+      }
       return out;
     },
   };

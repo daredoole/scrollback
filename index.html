@@ -19,8 +19,17 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Scrollback: your TikTok and Instagram Reels year, as a story"
+    />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="og.jpg" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
   </head>
   <body>
     <a class="skip-link" href="#upload">Skip to upload</a>
@@ -303,6 +312,36 @@
           </p>
         </details>
         <details>
+          <summary>How exactly is everything counted?</summary>
+          <ul class="faq-list">
+            <li>
+              <strong>Videos watched</strong> come from each app’s watch history. Scrolling back to
+              the same video within 30 minutes counts once.
+            </li>
+            <li>
+              <strong>Time scrolled</strong> is estimated per app: a session ends after a 10-minute
+              break, and no single video counts for more than 3 minutes.
+            </li>
+            <li><strong>Thumb distance</strong> assumes one 15 cm swipe per video.</li>
+            <li>
+              <strong>Hours and days</strong> use your device’s time zone. TikTok exports times in
+              UTC, which Scrollback converts.
+            </li>
+            <li>
+              <strong>Like rate</strong> only compares likes and watches from the same app, over the
+              same dates.
+            </li>
+            <li>
+              <strong>Top creators</strong> are ranked by your likes, saves, comments and views of
+              their posts, never including your own account.
+            </li>
+            <li>
+              <strong>Platform split</strong> counts watches, likes, saves, shares, comments and
+              searches, but not follows or your own posts.
+            </li>
+          </ul>
+        </details>
+        <details>
           <summary>My export is HTML or TXT. Does that work?</summary>
           <p>
             TikTok’s legacy TXT export works. HTML exports don’t contain the data in a readable
@@ -327,7 +366,7 @@
       </section>
     </main>
 
-    <section id="ready" class="ready" hidden aria-live="polite"></section>
+    <main id="ready" class="ready" hidden></main>
     <div id="story" hidden></div>
 
     <footer class="site-footer">

@@ -29,6 +29,8 @@ describe('instagramKind', () => {
     ['your_instagram_activity/comments/reels_comments.json', 'comment'],
     ['logged_information/recent_searches/word_or_phrase_searches.json', 'search'],
     ['your_instagram_activity/content/reels.json', 'post'],
+    ['your_instagram_activity/media/reels.json', 'post'],
+    ['your_instagram_activity/media/posts_1.json', 'post'],
     ['connections/followers_and_following/following.json', 'follow'],
     ['connections/followers_and_following/followers_1.json', undefined],
   ])('%s → %s', (path, kind) => {

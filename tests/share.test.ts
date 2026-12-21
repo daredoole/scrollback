@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  fitText,
   CARD_HEIGHT,
   CARD_WIDTH,
   downloadBlob,
@@ -130,6 +131,13 @@ describe('renderSummaryPng', () => {
     load.mockRejectedValueOnce(new Error('offline'));
     await expect(renderSummaryPng(bareStats())).resolves.toBeInstanceOf(Blob);
     delete (document as { fonts?: unknown }).fonts;
+  });
+
+  it('shortens text that would run off the card', () => {
+    const ctx = { measureText: (t: string) => ({ width: [...t].length * 10 }) } as never;
+    expect(fitText(ctx, 'short', 100)).toBe('short');
+    expect(fitText(ctx, 'a-very-long-handle', 60)).toBe('a-ver…');
+    expect(fitText(ctx, 'xyz', 5)).toBe('x…');
   });
 
   it('fails clearly without canvas support or output', async () => {
