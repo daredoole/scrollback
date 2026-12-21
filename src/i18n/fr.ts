@@ -59,7 +59,7 @@ const fr: Catalog = {
   'privacy.open': 'Open source.',
   'privacy.openBody': 'Lis chaque ligne, ou lance-le toi-même hors ligne.',
   'faq.title': 'Questions',
-  'faq.note': 'Pour l’instant, les réponses sont en anglais.',
+  'faq.note': '',
   'footer.source': 'Code sur GitHub',
   'footer.sponsor': '♥ Soutenir ce projet',
   'footer.security': 'Sécurité',
@@ -378,6 +378,53 @@ const fr: Catalog = {
   'error.canvas': 'Canvas n’est pas disponible dans ce navigateur.',
   'error.image': 'Impossible de créer l’image.',
   'error.video': 'Ce navigateur ne peut pas enregistrer de vidéo. Essaie Chrome, Edge ou Safari.',
+  'faq.reels.q': 'Ça marche avec Instagram Reels ?',
+  'faq.reels.a':
+    'Oui. Scrollback lit les Reels et vidéos regardés, les j’aime (y compris sur les stories), les enregistrements, commentaires, recherches, abonnés, abonnements, centres d’intérêt et tes propres Reels publiés depuis un export JSON Instagram. Dépose TikTok et Instagram ensemble pour une story combinée.',
+  'faq.time.q': 'Comment le temps de visionnage est-il calculé ?',
+  'faq.time.a':
+    'Aucune des deux applis n’exporte la durée de visionnage : Scrollback l’estime à partir des écarts entre les vidéos de chaque session, avec un plafond de trois minutes par vidéo. C’est une estimation, mais une bonne.',
+  'faq.count.q': 'Comment tout est-il compté exactement ?',
+  'faq.count.watched': 'Les vidéos regardées',
+  'faq.count.watchedBody':
+    'viennent de l’historique de chaque appli. Revenir sur la même vidéo en moins de 30 minutes compte une fois.',
+  'faq.count.time': 'Le temps de scroll',
+  'faq.count.timeBody':
+    'est estimé par appli : une session se termine après une pause de 10 minutes, et aucune vidéo ne compte plus de 3 minutes.',
+  'faq.count.thumb': 'La distance du pouce',
+  'faq.count.thumbBody': 'suppose un swipe de 15 cm par vidéo.',
+  'faq.count.hours': 'Les heures et les jours',
+  'faq.count.hoursBody':
+    'utilisent le fuseau horaire de ton appareil. TikTok exporte les heures en UTC, que Scrollback convertit.',
+  'faq.count.like': 'Le taux de j’aime',
+  'faq.count.likeBody':
+    'ne compare que les j’aime et les vidéos regardées d’une même appli, sur les mêmes dates.',
+  'faq.count.creators': 'Les créateurs préférés',
+  'faq.count.creatorsBody':
+    'sont classés selon tes j’aime, enregistrements, commentaires et vues de leurs posts, sans jamais inclure ton propre compte.',
+  'faq.count.split': 'La répartition',
+  'faq.count.splitBody':
+    'compte les vidéos regardées, j’aime, enregistrements, partages, commentaires et recherches, mais pas les abonnements ni tes propres posts.',
+  'faq.html.q': 'Mon export est en HTML ou TXT. Ça marche ?',
+  'faq.html.a':
+    'L’ancien export TXT de TikTok fonctionne. Les exports HTML ne contiennent pas les données sous une forme lisible : redemande tes données en JSON.',
+  'faq.dm.q': 'Le binôme vidéo lit-il mes messages ?',
+  'faq.dm.a':
+    'Seulement si tu coches la case, et même alors uniquement les conversations en tête-à-tête, et seulement qui a envoyé un lien de vidéo et quand. Le texte des messages n’est jamais conservé, affiché ni envoyé nulle part.',
+  'faq.missing.q': 'Pourquoi certaines diapositives n’apparaissent-elles pas ?',
+  'faq.missing.a':
+    'Une diapositive n’apparaît que si ton export contient les données nécessaires. Par exemple, l’historique TikTok n’inclut pas le nom des créateurs : les créateurs préférés viennent donc de tes j’aime, enregistrements et de ton activité Instagram.',
+  'faq.affiliated.q': 'Est-ce lié à TikTok ou Instagram ?',
+  'faq.affiliated.a':
+    'Non. Scrollback est un projet open source indépendant, sans lien avec TikTok, ByteDance, Instagram ou Meta, ni approuvé par eux.',
+  'zip.small': 'Le fichier est trop petit pour être une archive ZIP.',
+  'zip.notZip': 'Ce n’est pas une archive ZIP (pas d’enregistrement de fin de répertoire).',
+  'zip.locator': 'Archive ZIP64 corrompue (localisateur manquant).',
+  'zip.eocd': 'Archive ZIP64 corrompue (enregistrement de fin de répertoire invalide).',
+  'zip.central': 'Répertoire central ZIP corrompu.',
+  'zip.encrypted': '« {name} » est chiffré.',
+  'zip.header': 'En-tête local corrompu pour « {name} ».',
+  'zip.method': '« {name} » utilise une méthode de compression non prise en charge ({method}).',
 };
 
 export default fr;

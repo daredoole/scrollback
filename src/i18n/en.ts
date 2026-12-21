@@ -374,6 +374,52 @@ export const en = {
   'error.canvas': 'Canvas is not available in this browser.',
   'error.image': 'Could not create image.',
   'error.video': 'This browser can’t record video. Try Chrome, Edge or Safari.',
+  'faq.reels.q': 'Does it work with Instagram Reels?',
+  'faq.reels.a':
+    'Yes. Scrollback reads Reels and videos watched, likes (including story likes), saves, comments, searches, followers, following, interest topics and your own posted Reels from an Instagram JSON export. Drop TikTok and Instagram together for a combined story.',
+  'faq.time.q': 'How is watch time calculated?',
+  'faq.time.a':
+    'Neither app exports watch duration, so Scrollback estimates it from the gaps between videos in each viewing session, capped at three minutes per video. It’s an estimate, but a good one.',
+  'faq.count.q': 'How exactly is everything counted?',
+  'faq.count.watched': 'Videos watched',
+  'faq.count.watchedBody':
+    'come from each app’s watch history. Scrolling back to the same video within 30 minutes counts once.',
+  'faq.count.time': 'Time scrolled',
+  'faq.count.timeBody':
+    'is estimated per app: a session ends after a 10-minute break, and no single video counts for more than 3 minutes.',
+  'faq.count.thumb': 'Thumb distance',
+  'faq.count.thumbBody': 'assumes one 15 cm swipe per video.',
+  'faq.count.hours': 'Hours and days',
+  'faq.count.hoursBody':
+    'use your device’s time zone. TikTok exports times in UTC, which Scrollback converts.',
+  'faq.count.like': 'Like rate',
+  'faq.count.likeBody': 'only compares likes and watches from the same app, over the same dates.',
+  'faq.count.creators': 'Top creators',
+  'faq.count.creatorsBody':
+    'are ranked by your likes, saves, comments and views of their posts, never including your own account.',
+  'faq.count.split': 'Platform split',
+  'faq.count.splitBody':
+    'counts watches, likes, saves, shares, comments and searches, but not follows or your own posts.',
+  'faq.html.q': 'My export is HTML or TXT. Does that work?',
+  'faq.html.a':
+    'TikTok’s legacy TXT export works. HTML exports don’t contain the data in a readable form, so request your data again and choose JSON.',
+  'faq.dm.q': 'Does the video bestie read my messages?',
+  'faq.dm.a':
+    'Only if you tick the box, and even then only one-to-one chats, and only who sent a video link and when. Message text is never stored, shown or sent anywhere.',
+  'faq.missing.q': 'Why do some slides not appear?',
+  'faq.missing.a':
+    'Slides only show when your export has the data behind them. For example, TikTok watch history doesn’t include creator names, so top creators come from your likes, saves and Instagram activity.',
+  'faq.affiliated.q': 'Is this affiliated with TikTok or Instagram?',
+  'faq.affiliated.a':
+    'No. Scrollback is an independent open-source project, not affiliated with or endorsed by TikTok, ByteDance, Instagram, or Meta.',
+  'zip.small': 'File is too small to be a ZIP archive.',
+  'zip.notZip': 'Not a ZIP archive (no end-of-directory record).',
+  'zip.locator': 'Corrupt ZIP64 archive (missing locator).',
+  'zip.eocd': 'Corrupt ZIP64 archive (bad end-of-directory record).',
+  'zip.central': 'Corrupt ZIP central directory.',
+  'zip.encrypted': '"{name}" is encrypted.',
+  'zip.header': 'Corrupt local header for "{name}".',
+  'zip.method': '"{name}" uses unsupported compression method {method}.',
 } as const;
 
 export type Key = keyof typeof en;

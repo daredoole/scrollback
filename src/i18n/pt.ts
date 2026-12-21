@@ -59,7 +59,7 @@ const pt: Catalog = {
   'privacy.open': 'Código aberto.',
   'privacy.openBody': 'Leia cada linha ou rode offline você mesmo.',
   'faq.title': 'Dúvidas',
-  'faq.note': 'Por enquanto, as respostas estão em inglês.',
+  'faq.note': '',
   'footer.source': 'Código no GitHub',
   'footer.sponsor': '♥ Apoie este projeto',
   'footer.security': 'Segurança',
@@ -366,6 +366,52 @@ const pt: Catalog = {
   'error.canvas': 'O canvas não está disponível neste navegador.',
   'error.image': 'Não foi possível criar a imagem.',
   'error.video': 'Este navegador não grava vídeo. Tente Chrome, Edge ou Safari.',
+  'faq.reels.q': 'Funciona com Instagram Reels?',
+  'faq.reels.a':
+    'Sim. O Scrollback lê Reels e vídeos assistidos, curtidas (inclusive de stories), salvos, comentários, pesquisas, seguidores, quem você segue, temas de interesse e seus próprios Reels de uma exportação JSON do Instagram. Solte TikTok e Instagram juntos para uma história combinada.',
+  'faq.time.q': 'Como o tempo assistido é calculado?',
+  'faq.time.a':
+    'Nenhum app exporta a duração assistida, então o Scrollback estima pelos intervalos entre vídeos em cada sessão, com no máximo três minutos por vídeo. É uma estimativa, mas boa.',
+  'faq.count.q': 'Como exatamente tudo é contado?',
+  'faq.count.watched': 'Vídeos assistidos',
+  'faq.count.watchedBody':
+    'vêm do histórico de cada app. Voltar ao mesmo vídeo em menos de 30 minutos conta uma vez.',
+  'faq.count.time': 'Tempo de scroll',
+  'faq.count.timeBody':
+    'é estimado por app: uma sessão termina depois de uma pausa de 10 minutos, e nenhum vídeo conta mais de 3 minutos.',
+  'faq.count.thumb': 'Distância do dedão',
+  'faq.count.thumbBody': 'considera um swipe de 15 cm por vídeo.',
+  'faq.count.hours': 'Horas e dias',
+  'faq.count.hoursBody':
+    'usam o fuso horário do seu aparelho. O TikTok exporta horários em UTC, e o Scrollback converte.',
+  'faq.count.like': 'A taxa de curtidas',
+  'faq.count.likeBody': 'só compara curtidas e vídeos assistidos do mesmo app, nas mesmas datas.',
+  'faq.count.creators': 'Os criadores top',
+  'faq.count.creatorsBody':
+    'são ordenados pelas suas curtidas, salvos, comentários e visualizações dos posts deles, nunca incluindo sua própria conta.',
+  'faq.count.split': 'A divisão de plataformas',
+  'faq.count.splitBody':
+    'conta vídeos assistidos, curtidas, salvos, compartilhamentos, comentários e pesquisas, mas não quem você segue nem seus posts.',
+  'faq.html.q': 'Minha exportação é HTML ou TXT. Funciona?',
+  'faq.html.a':
+    'A antiga exportação TXT do TikTok funciona. Exportações HTML não trazem os dados de forma legível, então peça seus dados de novo em JSON.',
+  'faq.dm.q': 'O parça de vídeos lê minhas mensagens?',
+  'faq.dm.a':
+    'Só se você marcar a opção, e mesmo assim só conversas individuais, e só quem mandou um link de vídeo e quando. O texto das mensagens nunca é guardado, mostrado nem enviado a lugar nenhum.',
+  'faq.missing.q': 'Por que alguns slides não aparecem?',
+  'faq.missing.a':
+    'Os slides só aparecem quando sua exportação tem os dados por trás deles. Por exemplo, o histórico do TikTok não inclui nomes de criadores, então os criadores top vêm das suas curtidas, salvos e atividade no Instagram.',
+  'faq.affiliated.q': 'Tem ligação com o TikTok ou o Instagram?',
+  'faq.affiliated.a':
+    'Não. O Scrollback é um projeto independente de código aberto, sem vínculo nem aval do TikTok, ByteDance, Instagram ou Meta.',
+  'zip.small': 'O arquivo é pequeno demais para ser um ZIP.',
+  'zip.notZip': 'Não é um arquivo ZIP (sem registro de fim de diretório).',
+  'zip.locator': 'Arquivo ZIP64 corrompido (localizador ausente).',
+  'zip.eocd': 'Arquivo ZIP64 corrompido (registro de fim de diretório inválido).',
+  'zip.central': 'Diretório central do ZIP corrompido.',
+  'zip.encrypted': '“{name}” está criptografado.',
+  'zip.header': 'Cabeçalho local corrompido em “{name}”.',
+  'zip.method': '“{name}” usa um método de compressão sem suporte ({method}).',
 };
 
 export default pt;

@@ -59,7 +59,7 @@ const de: Catalog = {
   'privacy.open': 'Open Source.',
   'privacy.openBody': 'Lies jede Zeile oder führ es selbst offline aus.',
   'faq.title': 'Fragen',
-  'faq.note': 'Die Antworten gibt es vorerst auf Englisch.',
+  'faq.note': '',
   'footer.source': 'Quellcode auf GitHub',
   'footer.sponsor': '♥ Dieses Projekt unterstützen',
   'footer.security': 'Sicherheit',
@@ -381,6 +381,52 @@ const de: Catalog = {
   'error.image': 'Das Bild konnte nicht erstellt werden.',
   'error.video':
     'Dieser Browser kann kein Video aufnehmen. Versuch es mit Chrome, Edge oder Safari.',
+  'faq.reels.q': 'Funktioniert es mit Instagram Reels?',
+  'faq.reels.a':
+    'Ja. Scrollback liest angesehene Reels und Videos, Likes (auch auf Storys), Gespeichertes, Kommentare, Suchen, Follower, gefolgte Accounts, Interessen und deine eigenen Reels aus einem Instagram-JSON-Export. Lade TikTok und Instagram zusammen für eine gemeinsame Story.',
+  'faq.time.q': 'Wie wird die Wiedergabezeit berechnet?',
+  'faq.time.a':
+    'Keine der beiden Apps exportiert die Wiedergabedauer, deshalb schätzt Scrollback sie aus den Abständen zwischen Videos in jeder Session, höchstens drei Minuten pro Video. Eine Schätzung, aber eine gute.',
+  'faq.count.q': 'Wie genau wird alles gezählt?',
+  'faq.count.watched': 'Geschaute Videos',
+  'faq.count.watchedBody':
+    'stammen aus dem Wiedergabeverlauf jeder App. Kehrst du innerhalb von 30 Minuten zum selben Video zurück, zählt es einmal.',
+  'faq.count.time': 'Die Scrollzeit',
+  'faq.count.timeBody':
+    'wird pro App geschätzt: Eine Session endet nach 10 Minuten Pause, und kein Video zählt mehr als 3 Minuten.',
+  'faq.count.thumb': 'Die Daumenstrecke',
+  'faq.count.thumbBody': 'nimmt einen 15-cm-Wisch pro Video an.',
+  'faq.count.hours': 'Uhrzeiten und Tage',
+  'faq.count.hoursBody':
+    'nutzen die Zeitzone deines Geräts. TikTok exportiert Zeiten in UTC, die Scrollback umrechnet.',
+  'faq.count.like': 'Die Like-Quote',
+  'faq.count.likeBody': 'vergleicht nur Likes und Wiedergaben derselben App im selben Zeitraum.',
+  'faq.count.creators': 'Top-Creator',
+  'faq.count.creatorsBody':
+    'werden nach deinen Likes, Speicherungen, Kommentaren und Aufrufen ihrer Posts sortiert, dein eigener Account zählt nie.',
+  'faq.count.split': 'Die Plattform-Verteilung',
+  'faq.count.splitBody':
+    'zählt Wiedergaben, Likes, Gespeichertes, Shares, Kommentare und Suchen, aber keine Follows und keine eigenen Posts.',
+  'faq.html.q': 'Mein Export ist HTML oder TXT. Geht das?',
+  'faq.html.a':
+    'TikToks alter TXT-Export funktioniert. HTML-Exporte enthalten die Daten nicht in lesbarer Form, fordere deine Daten deshalb erneut als JSON an.',
+  'faq.dm.q': 'Liest der Video-Bestie meine Nachrichten?',
+  'faq.dm.a':
+    'Nur wenn du das Häkchen setzt, und selbst dann nur Einzelchats und nur, wer wann einen Videolink geschickt hat. Nachrichtentext wird nie gespeichert, angezeigt oder irgendwohin gesendet.',
+  'faq.missing.q': 'Warum erscheinen manche Folien nicht?',
+  'faq.missing.a':
+    'Folien erscheinen nur, wenn dein Export die nötigen Daten enthält. Der TikTok-Wiedergabeverlauf enthält zum Beispiel keine Creator-Namen, daher stammen die Top-Creator aus deinen Likes, Gespeichertem und deiner Instagram-Aktivität.',
+  'faq.affiliated.q': 'Gehört das zu TikTok oder Instagram?',
+  'faq.affiliated.a':
+    'Nein. Scrollback ist ein unabhängiges Open-Source-Projekt, weder verbunden mit noch unterstützt von TikTok, ByteDance, Instagram oder Meta.',
+  'zip.small': 'Die Datei ist zu klein für ein ZIP-Archiv.',
+  'zip.notZip': 'Kein ZIP-Archiv (kein Verzeichnisende-Eintrag).',
+  'zip.locator': 'Beschädigtes ZIP64-Archiv (Locator fehlt).',
+  'zip.eocd': 'Beschädigtes ZIP64-Archiv (fehlerhafter Verzeichnisende-Eintrag).',
+  'zip.central': 'Beschädigtes ZIP-Zentralverzeichnis.',
+  'zip.encrypted': '„{name}“ ist verschlüsselt.',
+  'zip.header': 'Beschädigter lokaler Header für „{name}“.',
+  'zip.method': '„{name}“ nutzt eine nicht unterstützte Kompressionsmethode ({method}).',
 };
 
 export default de;

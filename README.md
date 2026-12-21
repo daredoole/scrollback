@@ -25,7 +25,7 @@ your top creators, your rewatched videos, your scroll personality, and a share c
   <tr>
     <td><img src="docs/screenshots/slide-watched.jpg" alt="Videos watched slide" width="180" /></td>
     <td><img src="docs/screenshots/slide-hour.jpg" alt="Golden hour slide" width="180" /></td>
-    <td><img src="docs/screenshots/slide-creators.jpg" alt="Top creators slide" width="180" /></td>
+    <td><img src="docs/screenshots/slide-follow-back.jpg" alt="Follow-back report slide" width="180" /></td>
     <td><img src="docs/screenshots/slide-persona.jpg" alt="Scroll personality slide" width="180" /></td>
     <td><img src="docs/screenshots/slide-summary.jpg" alt="Summary card" width="180" /></td>
   </tr>
@@ -41,7 +41,7 @@ your top creators, your rewatched videos, your scroll personality, and a share c
 - **Roasts:** a cheeky one-liner on most slides, chosen only from that slide's own number.
 - **Share studio:** pick colors, choose up to four of ten stats and which top list to show, hide your username, then save, share or copy a 1080×1920 PNG.
 - **Video export:** a 25-second story video (MP4 where the browser supports it, else WebM) recorded on your device with canvas and MediaRecorder.
-- **Five languages:** English, Español, Português, Français and Deutsch, with numbers, dates and hours in local formats. The step-by-step export guides and FAQ stay in English for now, because the menu names they quote are English.
+- **Five languages:** English, Español, Português, Français and Deutsch, with numbers, dates and hours in local formats. Everything is translated except the step-by-step export guides, which quote the apps' English menu names; a translated note says so.
 - **Folders too:** drop or pick an already-unzipped export folder.
 - **Year picker:** relive any year in your export, or all time.
 - **Handles huge exports:** a custom lazy ZIP reader (with ZIP64) reads only the JSON it needs, so multi-gigabyte Instagram exports full of media are fine.

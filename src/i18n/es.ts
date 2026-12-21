@@ -59,7 +59,7 @@ const es: Catalog = {
   'privacy.open': 'Código abierto.',
   'privacy.openBody': 'Lee cada línea o ejecútalo tú mismo sin conexión.',
   'faq.title': 'Preguntas',
-  'faq.note': 'Por ahora, las respuestas están en inglés.',
+  'faq.note': '',
   'footer.source': 'Código en GitHub',
   'footer.sponsor': '♥ Patrocina este proyecto',
   'footer.security': 'Seguridad',
@@ -377,6 +377,53 @@ const es: Catalog = {
   'error.canvas': 'Canvas no está disponible en este navegador.',
   'error.image': 'No se pudo crear la imagen.',
   'error.video': 'Este navegador no puede grabar video. Prueba Chrome, Edge o Safari.',
+  'faq.reels.q': '¿Funciona con Instagram Reels?',
+  'faq.reels.a':
+    'Sí. Scrollback lee los Reels y videos vistos, me gusta (también de historias), guardados, comentarios, búsquedas, seguidores, seguidos, temas de interés y tus propios Reels de una exportación JSON de Instagram. Suelta TikTok e Instagram juntos para una historia combinada.',
+  'faq.time.q': '¿Cómo se calcula el tiempo de visualización?',
+  'faq.time.a':
+    'Ninguna app exporta cuánto tiempo viste cada video, así que Scrollback lo estima con las pausas entre videos de cada sesión, con un máximo de tres minutos por video. Es una estimación, pero buena.',
+  'faq.count.q': '¿Cómo se cuenta exactamente todo?',
+  'faq.count.watched': 'Videos vistos',
+  'faq.count.watchedBody':
+    'salen del historial de cada app. Volver al mismo video en menos de 30 minutos cuenta una vez.',
+  'faq.count.time': 'Tiempo de scroll',
+  'faq.count.timeBody':
+    'se estima por app: una sesión termina tras una pausa de 10 minutos y ningún video cuenta más de 3 minutos.',
+  'faq.count.thumb': 'Distancia del pulgar',
+  'faq.count.thumbBody': 'supone un deslizamiento de 15 cm por video.',
+  'faq.count.hours': 'Horas y días',
+  'faq.count.hoursBody':
+    'usan la zona horaria de tu dispositivo. TikTok exporta las horas en UTC y Scrollback las convierte.',
+  'faq.count.like': 'La tasa de me gusta',
+  'faq.count.likeBody':
+    'solo compara me gusta y reproducciones de la misma app, en las mismas fechas.',
+  'faq.count.creators': 'Los creadores top',
+  'faq.count.creatorsBody':
+    'se ordenan por tus me gusta, guardados, comentarios y reproducciones de sus publicaciones, nunca incluyen tu propia cuenta.',
+  'faq.count.split': 'El reparto de plataformas',
+  'faq.count.splitBody':
+    'cuenta reproducciones, me gusta, guardados, compartidos, comentarios y búsquedas, pero no seguidos ni tus publicaciones.',
+  'faq.html.q': 'Mi exportación es HTML o TXT. ¿Funciona?',
+  'faq.html.a':
+    'La antigua exportación TXT de TikTok funciona. Las exportaciones HTML no traen los datos en un formato legible, así que vuelve a pedir tus datos en JSON.',
+  'faq.dm.q': '¿El bestie de videos lee mis mensajes?',
+  'faq.dm.a':
+    'Solo si marcas la casilla, y aun así solo los chats uno a uno, y solo quién envió un enlace de video y cuándo. El texto de los mensajes nunca se guarda, se muestra ni se envía a ningún sitio.',
+  'faq.missing.q': '¿Por qué no aparecen algunas diapositivas?',
+  'faq.missing.a':
+    'Las diapositivas solo aparecen cuando tu exportación tiene los datos. Por ejemplo, el historial de TikTok no incluye los nombres de los creadores, así que los creadores top salen de tus me gusta, guardados y actividad en Instagram.',
+  'faq.affiliated.q': '¿Tiene relación con TikTok o Instagram?',
+  'faq.affiliated.a':
+    'No. Scrollback es un proyecto independiente de código abierto, sin relación ni respaldo de TikTok, ByteDance, Instagram ni Meta.',
+  'zip.small': 'El archivo es demasiado pequeño para ser un ZIP.',
+  'zip.notZip': 'No es un archivo ZIP (falta el registro de fin de directorio).',
+  'zip.locator': 'Archivo ZIP64 dañado (falta el localizador).',
+  'zip.eocd': 'Archivo ZIP64 dañado (registro de fin de directorio incorrecto).',
+  'zip.central': 'Directorio central del ZIP dañado.',
+  'zip.encrypted': '«{name}» está cifrado.',
+  'zip.header': 'Cabecera local dañada en «{name}».',
+  'zip.method': '«{name}» usa un método de compresión no compatible ({method}).',
 };
 
 export default es;

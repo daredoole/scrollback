@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { inflateSync } from 'fflate';
 
 /**
@@ -46,7 +47,7 @@ function u64(view: DataView, offset: number): number {
 const utf8 = new TextDecoder('utf-8');
 
 export async function listEntries(blob: SliceableBlob): Promise<ZipEntry[]> {
-  if (blob.size < EOCD_SIZE) throw new ZipError('File is too small to be a ZIP archive.');
+  if (blob.size < EOCD_SIZE) throw new ZipError(t('zip.small'));
   const tailStart = Math.max(0, blob.size - EOCD_SIZE - MAX_COMMENT - 20);
   const tail = await read(blob, tailStart, blob.size);
 
@@ -57,7 +58,7 @@ export async function listEntries(blob: SliceableBlob): Promise<ZipEntry[]> {
       break;
     }
   }
-  if (eocd < 0) throw new ZipError('Not a ZIP archive (no end-of-directory record).');
+  if (eocd < 0) throw new ZipError(t('zip.notZip'));
 
   let count = tail.getUint16(eocd + 10, true);
   let cdSize = tail.getUint32(eocd + 12, true);
@@ -66,12 +67,12 @@ export async function listEntries(blob: SliceableBlob): Promise<ZipEntry[]> {
   if (count === U16_MAX || cdSize === U32_MAX || cdOffset === U32_MAX) {
     const loc = eocd - 20;
     if (loc < 0 || tail.getUint32(loc, true) !== SIG_ZIP64_LOCATOR) {
-      throw new ZipError('Corrupt ZIP64 archive (missing locator).');
+      throw new ZipError(t('zip.locator'));
     }
     const z64Offset = u64(tail, loc + 8);
     const z64 = await read(blob, z64Offset, z64Offset + 56);
     if (z64.getUint32(0, true) !== SIG_ZIP64_EOCD) {
-      throw new ZipError('Corrupt ZIP64 archive (bad end-of-directory record).');
+      throw new ZipError(t('zip.eocd'));
     }
     count = u64(z64, 32);
     cdSize = u64(z64, 40);
@@ -83,7 +84,7 @@ export async function listEntries(blob: SliceableBlob): Promise<ZipEntry[]> {
   let p = 0;
   for (let n = 0; n < count; n++) {
     if (p + 46 > cd.byteLength || cd.getUint32(p, true) !== SIG_CENTRAL) {
-      throw new ZipError('Corrupt ZIP central directory.');
+      throw new ZipError(t('zip.central'));
     }
     const flags = cd.getUint16(p + 8, true);
     const method = cd.getUint16(p + 10, true);
@@ -124,15 +125,15 @@ export async function listEntries(blob: SliceableBlob): Promise<ZipEntry[]> {
 }
 
 export async function readEntry(blob: SliceableBlob, entry: ZipEntry): Promise<Uint8Array> {
-  if (entry.flags & 0x1) throw new ZipError(`"${entry.name}" is encrypted.`);
+  if (entry.flags & 0x1) throw new ZipError(t('zip.encrypted', { name: entry.name }));
   const header = await read(blob, entry.localHeaderOffset, entry.localHeaderOffset + 30);
   if (header.getUint32(0, true) !== SIG_LOCAL) {
-    throw new ZipError(`Corrupt local header for "${entry.name}".`);
+    throw new ZipError(t('zip.header', { name: entry.name }));
   }
   const start =
     entry.localHeaderOffset + 30 + header.getUint16(26, true) + header.getUint16(28, true);
   const raw = new Uint8Array(await blob.slice(start, start + entry.compressedSize).arrayBuffer());
   if (entry.method === 0) return raw;
   if (entry.method === 8) return inflateSync(raw, { out: new Uint8Array(entry.uncompressedSize) });
-  throw new ZipError(`"${entry.name}" uses unsupported compression method ${entry.method}.`);
+  throw new ZipError(t('zip.method', { name: entry.name, method: String(entry.method) }));
 }

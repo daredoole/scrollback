@@ -370,70 +370,99 @@
       <section id="faq" class="faq" aria-labelledby="faq-title">
         <h2 id="faq-title" class="section-title" data-i18n="faq.title">Questions</h2>
         <p class="i18n-note" data-i18n="faq.note" data-i18n-hide-empty hidden></p>
-        <details lang="en">
-          <summary>Does it work with Instagram Reels?</summary>
-          <p>
-            Yes. Scrollback reads Reels and videos watched, likes, saves, comments, searches,
-            follows and your own posted Reels from an Instagram JSON export. Drop TikTok and
-            Instagram together for a combined story.
+        <details>
+          <summary data-i18n="faq.reels.q">Does it work with Instagram Reels?</summary>
+          <p data-i18n="faq.reels.a">
+            Yes. Scrollback reads Reels and videos watched, likes (including story likes), saves,
+            comments, searches, followers, following, interest topics and your own posted Reels from
+            an Instagram JSON export. Drop TikTok and Instagram together for a combined story.
           </p>
         </details>
-        <details lang="en">
-          <summary>How is watch time calculated?</summary>
-          <p>
+        <details>
+          <summary data-i18n="faq.time.q">How is watch time calculated?</summary>
+          <p data-i18n="faq.time.a">
             Neither app exports watch duration, so Scrollback estimates it from the gaps between
             videos in each viewing session, capped at three minutes per video. It’s an estimate, but
             a good one.
           </p>
         </details>
-        <details lang="en">
-          <summary>How exactly is everything counted?</summary>
+        <details>
+          <summary data-i18n="faq.count.q">How exactly is everything counted?</summary>
           <ul class="faq-list">
             <li>
-              <strong>Videos watched</strong> come from each app’s watch history. Scrolling back to
-              the same video within 30 minutes counts once.
+              <strong data-i18n="faq.count.watched">Videos watched</strong>
+              <span data-i18n="faq.count.watchedBody"
+                >come from each app’s watch history. Scrolling back to the same video within 30
+                minutes counts once.</span
+              >
             </li>
             <li>
-              <strong>Time scrolled</strong> is estimated per app: a session ends after a 10-minute
-              break, and no single video counts for more than 3 minutes.
-            </li>
-            <li><strong>Thumb distance</strong> assumes one 15 cm swipe per video.</li>
-            <li>
-              <strong>Hours and days</strong> use your device’s time zone. TikTok exports times in
-              UTC, which Scrollback converts.
+              <strong data-i18n="faq.count.time">Time scrolled</strong>
+              <span data-i18n="faq.count.timeBody"
+                >is estimated per app: a session ends after a 10-minute break, and no single video
+                counts for more than 3 minutes.</span
+              >
             </li>
             <li>
-              <strong>Like rate</strong> only compares likes and watches from the same app, over the
-              same dates.
+              <strong data-i18n="faq.count.thumb">Thumb distance</strong>
+              <span data-i18n="faq.count.thumbBody">assumes one 15 cm swipe per video.</span>
             </li>
             <li>
-              <strong>Top creators</strong> are ranked by your likes, saves, comments and views of
-              their posts, never including your own account.
+              <strong data-i18n="faq.count.hours">Hours and days</strong>
+              <span data-i18n="faq.count.hoursBody"
+                >use your device’s time zone. TikTok exports times in UTC, which Scrollback
+                converts.</span
+              >
             </li>
             <li>
-              <strong>Platform split</strong> counts watches, likes, saves, shares, comments and
-              searches, but not follows or your own posts.
+              <strong data-i18n="faq.count.like">Like rate</strong>
+              <span data-i18n="faq.count.likeBody"
+                >only compares likes and watches from the same app, over the same dates.</span
+              >
+            </li>
+            <li>
+              <strong data-i18n="faq.count.creators">Top creators</strong>
+              <span data-i18n="faq.count.creatorsBody"
+                >are ranked by your likes, saves, comments and views of their posts, never including
+                your own account.</span
+              >
+            </li>
+            <li>
+              <strong data-i18n="faq.count.split">Platform split</strong>
+              <span data-i18n="faq.count.splitBody"
+                >counts watches, likes, saves, shares, comments and searches, but not follows or
+                your own posts.</span
+              >
             </li>
           </ul>
         </details>
-        <details lang="en">
-          <summary>My export is HTML or TXT. Does that work?</summary>
-          <p>
+        <details>
+          <summary data-i18n="faq.html.q">My export is HTML or TXT. Does that work?</summary>
+          <p data-i18n="faq.html.a">
             TikTok’s legacy TXT export works. HTML exports don’t contain the data in a readable
             form, so request your data again and choose JSON.
           </p>
         </details>
-        <details lang="en">
-          <summary>Why do some slides not appear?</summary>
-          <p>
+        <details>
+          <summary data-i18n="faq.dm.q">Does the video bestie read my messages?</summary>
+          <p data-i18n="faq.dm.a">
+            Only if you tick the box, and even then only one-to-one chats, and only who sent a video
+            link and when. Message text is never stored, shown or sent anywhere.
+          </p>
+        </details>
+        <details>
+          <summary data-i18n="faq.missing.q">Why do some slides not appear?</summary>
+          <p data-i18n="faq.missing.a">
             Slides only show when your export has the data behind them. For example, TikTok watch
             history doesn’t include creator names, so top creators come from your likes, saves and
             Instagram activity.
           </p>
         </details>
-        <details lang="en">
-          <summary>Is this affiliated with TikTok or Instagram?</summary>
-          <p>
+        <details>
+          <summary data-i18n="faq.affiliated.q">
+            Is this affiliated with TikTok or Instagram?
+          </summary>
+          <p data-i18n="faq.affiliated.a">
             No. Scrollback is an independent open-source project, not affiliated with or endorsed by
             TikTok, ByteDance, Instagram, or Meta.
           </p>
