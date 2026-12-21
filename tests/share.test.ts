@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  availableLists,
+  copyBlob,
+  defaultShareOptions,
+  statCatalog,
   fitText,
   CARD_HEIGHT,
   CARD_WIDTH,
@@ -64,15 +68,16 @@ describe('summary content', () => {
     expect(
       summaryItems(bareStats({ counts: { ...bareStats().counts, watch: 2 }, watchMinutes: 30 }))[1],
     ).toEqual({
+      id: 'time',
       label: 'Minutes scrolled',
       value: '30',
     });
     const items = summaryItems(bareStats({ total: 9, counts: { ...bareStats().counts, like: 4 } }));
     expect(items).toEqual([
-      { label: 'Interactions', value: '9' },
-      { label: 'Golden hour', value: '12 AM' },
-      { label: 'Longest streak', value: '1d' },
-      { label: 'Likes given', value: '4' },
+      { id: 'interactions', label: 'Interactions', value: '9' },
+      { id: 'hour', label: 'Golden hour', value: '12 AM' },
+      { id: 'streak', label: 'Longest streak', value: '1d' },
+      { id: 'likes', label: 'Likes given', value: '4' },
     ]);
   });
 
@@ -186,5 +191,121 @@ describe('shareBlob', () => {
 
     share.mockRejectedValueOnce(new Error('boom'));
     await expect(shareBlob(blob, 'a.png')).rejects.toThrow('boom');
+  });
+});
+
+describe('share studio options', () => {
+  const rich = () =>
+    bareStats({
+      counts: { ...bareStats().counts, watch: 10, like: 2, search: 3, comment: 1 },
+      watchMinutes: 600,
+      scrollMeters: 2500,
+      mostRewatched: { url: 'x', count: 7 },
+      followBack: {
+        platform: 'instagram',
+        following: 5,
+        followers: 2,
+        mutual: 2,
+        notBack: 3,
+        examples: [],
+      },
+      topHashtags: [{ label: 'booktok', count: 2 }],
+      topSearches: [{ label: 'cats', count: 1 }],
+      username: 'me',
+    });
+
+  it('offers every stat the data supports', () => {
+    expect(statCatalog(rich()).map((i) => [i.id, i.value])).toEqual([
+      ['watched', '10'],
+      ['time', '10'],
+      ['hour', '12 AM'],
+      ['streak', '1d'],
+      ['likes', '2'],
+      ['distance', '2.5 km'],
+      ['searches', '3'],
+      ['comments', '1'],
+      ['rewatch', '7×'],
+      ['notback', '3'],
+    ]);
+    const lean = statCatalog(
+      bareStats({
+        scrollMeters: 900,
+        followBack: {
+          platform: 'tiktok',
+          following: 1,
+          followers: 1,
+          mutual: 1,
+          notBack: 0,
+          examples: [],
+        },
+      }),
+    );
+    expect(lean.map((i) => i.id)).toEqual(['interactions', 'hour', 'streak']);
+  });
+
+  it('keeps chosen stats in catalog order, at most four', () => {
+    const s = rich();
+    expect(summaryItems(s, ['notback', 'hour']).map((i) => i.id)).toEqual(['hour', 'notback']);
+    expect(
+      summaryItems(
+        s,
+        statCatalog(s).map((i) => i.id),
+      ),
+    ).toHaveLength(4);
+  });
+
+  it('defaults to the first four stats and best list', () => {
+    expect(defaultShareOptions(demoStats())).toEqual({
+      theme: 'aurora',
+      stats: ['watched', 'time', 'hour', 'streak'],
+      showUsername: true,
+      list: 'creators',
+    });
+    expect(defaultShareOptions(bareStats()).list).toBe('none');
+    expect(availableLists(rich())).toEqual(['searches', 'hashtags']);
+  });
+
+  it('draws the chosen list, theme and privacy', () => {
+    const s = rich();
+    expect(summaryTop(s, 'hashtags')).toEqual({ heading: 'Top hashtags', items: ['#booktok'] });
+    expect(summaryTop(s, 'creators')).toBeNull();
+    expect(summaryTop(s, 'none')).toBeNull();
+    const { ctx, texts } = mockCtx();
+    drawSummary(ctx, s, {
+      theme: 'mono',
+      stats: ['distance'],
+      showUsername: false,
+      list: 'hashtags',
+    });
+    expect(texts).toContain('My year in scroll');
+    expect(texts).not.toContain('@me');
+    expect(texts).toContain('TOP HASHTAGS');
+    expect(texts).toContain('2.5 km');
+    const stops = (
+      ctx.createLinearGradient.mock.results[0]!.value as { addColorStop: ReturnType<typeof vi.fn> }
+    ).addColorStop;
+    expect(stops).toHaveBeenCalledWith(0, '#f6f2ea');
+  });
+});
+
+describe('copyBlob', () => {
+  it('returns false where images can’t go on the clipboard', async () => {
+    vi.stubGlobal('ClipboardItem', undefined);
+    expect(await copyBlob(new Blob())).toBe(false);
+    vi.stubGlobal('ClipboardItem', class {});
+    vi.stubGlobal('navigator', {});
+    expect(await copyBlob(new Blob())).toBe(false);
+  });
+
+  it('writes the PNG to the clipboard', async () => {
+    class Item {
+      constructor(public data: Record<string, Blob>) {}
+    }
+    const write = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('ClipboardItem', Item);
+    vi.stubGlobal('navigator', { clipboard: { write } });
+    const blob = new Blob(['p'], { type: 'image/png' });
+    expect(await copyBlob(blob)).toBe(true);
+    expect((write.mock.calls[0]![0] as Item[])[0]!.data).toEqual({ 'image/png': blob });
   });
 });

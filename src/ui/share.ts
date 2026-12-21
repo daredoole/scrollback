@@ -48,80 +48,210 @@ export function fitText(ctx: Ctx, text: string, maxWidth: number): string {
 }
 
 export interface SummaryItem {
+  id: string;
   label: string;
   value: string;
 }
 
-export function summaryItems(s: WrappedStats): SummaryItem[] {
+export type CardTheme = 'aurora' | 'sunset' | 'ocean' | 'mono';
+export type TopList = 'creators' | 'searches' | 'hashtags' | 'none';
+
+export interface ShareOptions {
+  theme: CardTheme;
+  /** Up to four stat ids from statCatalog, shown in catalog order. */
+  stats: string[];
+  showUsername: boolean;
+  list: TopList;
+}
+
+interface ThemeSpec {
+  label: string;
+  stops: [string, string, string];
+  glows: [string, string, string];
+  ink: string;
+  muted: string;
+  panel: string;
+}
+
+export const CARD_THEMES: Record<CardTheme, ThemeSpec> = {
+  aurora: {
+    label: 'Aurora',
+    stops: ['#1b0a3a', '#3a0b4f', '#07060b'],
+    glows: ['rgba(255, 61, 139, 0.55)', 'rgba(123, 92, 255, 0.5)', 'rgba(33, 212, 253, 0.35)'],
+    ink: '#ffffff',
+    muted: 'rgba(255,255,255,0.72)',
+    panel: 'rgba(255,255,255,0.1)',
+  },
+  sunset: {
+    label: 'Sunset',
+    stops: ['#ff8a3d', '#e6246e', '#4a0a3a'],
+    glows: ['rgba(255, 214, 102, 0.6)', 'rgba(255, 61, 139, 0.45)', 'rgba(123, 30, 160, 0.5)'],
+    ink: '#ffffff',
+    muted: 'rgba(255,255,255,0.8)',
+    panel: 'rgba(255,255,255,0.16)',
+  },
+  ocean: {
+    label: 'Ocean',
+    stops: ['#04163d', '#0a4b8f', '#03101f'],
+    glows: ['rgba(33, 212, 253, 0.55)', 'rgba(64, 255, 196, 0.35)', 'rgba(123, 92, 255, 0.4)'],
+    ink: '#ffffff',
+    muted: 'rgba(255,255,255,0.74)',
+    panel: 'rgba(255,255,255,0.11)',
+  },
+  mono: {
+    label: 'Paper',
+    stops: ['#f6f2ea', '#efe8dc', '#e4dccd'],
+    glows: ['rgba(255, 61, 139, 0.18)', 'rgba(123, 92, 255, 0.16)', 'rgba(255, 178, 61, 0.2)'],
+    ink: '#14101c',
+    muted: 'rgba(20,16,28,0.66)',
+    panel: 'rgba(20,16,28,0.06)',
+  },
+};
+
+/** Every stat the card can show, for this person's data. */
+export function statCatalog(s: WrappedStats): SummaryItem[] {
   const items: SummaryItem[] = [];
   if (s.counts.watch > 0) {
     const t = watchTime(s.watchMinutes);
-    items.push({ label: 'Videos watched', value: formatInt(s.counts.watch) });
+    items.push({ id: 'watched', label: 'Videos watched', value: formatInt(s.counts.watch) });
     items.push({
+      id: 'time',
       label: `${t.unit === 'hours' ? 'Hours' : 'Minutes'} scrolled`,
       value: formatInt(t.value),
     });
   } else {
-    items.push({ label: 'Interactions', value: formatInt(s.total) });
+    items.push({ id: 'interactions', label: 'Interactions', value: formatInt(s.total) });
   }
-  items.push({ label: 'Golden hour', value: formatHour(s.topHour) });
-  items.push({ label: 'Longest streak', value: `${s.longestStreak.days}d` });
-  if (s.counts.like > 0) items.push({ label: 'Likes given', value: formatInt(s.counts.like) });
-  return items.slice(0, 4);
+  items.push({ id: 'hour', label: 'Golden hour', value: formatHour(s.topHour) });
+  items.push({ id: 'streak', label: 'Longest streak', value: `${s.longestStreak.days}d` });
+  if (s.counts.like > 0)
+    items.push({ id: 'likes', label: 'Likes given', value: formatInt(s.counts.like) });
+  if (s.scrollMeters >= 1000) {
+    items.push({
+      id: 'distance',
+      label: 'Thumb distance',
+      value: `${(s.scrollMeters / 1000).toFixed(1)} km`,
+    });
+  }
+  if (s.counts.search > 0) {
+    items.push({ id: 'searches', label: 'Searches', value: formatInt(s.counts.search) });
+  }
+  if (s.counts.comment > 0) {
+    items.push({ id: 'comments', label: 'Comments', value: formatInt(s.counts.comment) });
+  }
+  if (s.mostRewatched) {
+    items.push({ id: 'rewatch', label: 'Most rewatched', value: `${s.mostRewatched.count}×` });
+  }
+  if (s.followBack && s.followBack.notBack > 0) {
+    items.push({
+      id: 'notback',
+      label: 'Don’t follow back',
+      value: formatInt(s.followBack.notBack),
+    });
+  }
+  return items;
 }
 
-export function summaryTop(s: WrappedStats): { heading: string; items: string[] } | null {
-  if (s.topCreators.length > 0) {
+export function defaultShareOptions(s: WrappedStats): ShareOptions {
+  return {
+    theme: 'aurora',
+    stats: statCatalog(s)
+      .slice(0, 4)
+      .map((i) => i.id),
+    showUsername: true,
+    list: availableLists(s)[0] ?? 'none',
+  };
+}
+
+export function summaryItems(s: WrappedStats, ids?: string[]): SummaryItem[] {
+  const all = statCatalog(s);
+  if (!ids) return all.slice(0, 4);
+  return all.filter((i) => ids.includes(i.id)).slice(0, 4);
+}
+
+export function availableLists(s: WrappedStats): TopList[] {
+  const lists: TopList[] = [];
+  if (s.topCreators.length > 0) lists.push('creators');
+  if (s.topSearches.length > 0) lists.push('searches');
+  if (s.topHashtags.length > 0) lists.push('hashtags');
+  return lists;
+}
+
+export function summaryTop(
+  s: WrappedStats,
+  list: TopList = availableLists(s)[0] ?? 'none',
+): { heading: string; items: string[] } | null {
+  if (list === 'creators' && s.topCreators.length > 0) {
     return { heading: 'Top creators', items: s.topCreators.slice(0, 3).map((c) => `@${c.label}`) };
   }
-  if (s.topSearches.length > 0) {
+  if (list === 'searches' && s.topSearches.length > 0) {
     return { heading: 'Top searches', items: s.topSearches.slice(0, 3).map((c) => c.label) };
+  }
+  if (list === 'hashtags' && s.topHashtags.length > 0) {
+    return { heading: 'Top hashtags', items: s.topHashtags.slice(0, 3).map((c) => `#${c.label}`) };
   }
   return null;
 }
 
-/** Draws a 1080×1920 story-sized summary card. Pure canvas, no network, no DOM. */
-export function drawSummary(ctx: Ctx, s: WrappedStats): void {
+/** Paints the themed background: a diagonal gradient with three soft glows. */
+export function drawBackdrop(ctx: Ctx, theme: CardTheme): void {
   const W = CARD_WIDTH;
   const H = CARD_HEIGHT;
+  const t = CARD_THEMES[theme];
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#1b0a3a');
-  bg.addColorStop(0.55, '#3a0b4f');
-  bg.addColorStop(1, '#07060b');
+  bg.addColorStop(0, t.stops[0]);
+  bg.addColorStop(0.55, t.stops[1]);
+  bg.addColorStop(1, t.stops[2]);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
-
-  for (const [x, y, r, color] of [
-    [180, 260, 620, 'rgba(255, 61, 139, 0.55)'],
-    [960, 900, 700, 'rgba(123, 92, 255, 0.5)'],
-    [300, 1700, 640, 'rgba(33, 212, 253, 0.35)'],
-  ] as const) {
+  const spots: Array<[number, number, number]> = [
+    [180, 260, 620],
+    [960, 900, 700],
+    [300, 1700, 640],
+  ];
+  spots.forEach(([x, y, r], i) => {
     const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
-    glow.addColorStop(0, color);
+    glow.addColorStop(0, t.glows[i] as string);
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
-  }
+  });
+}
+
+/** Draws a 1080×1920 story-sized summary card. Pure canvas, no network, no DOM. */
+export function drawSummary(
+  ctx: Ctx,
+  s: WrappedStats,
+  o: ShareOptions = defaultShareOptions(s),
+): void {
+  const W = CARD_WIDTH;
+  const H = CARD_HEIGHT;
+  const t = CARD_THEMES[o.theme];
+  drawBackdrop(ctx, o.theme);
 
   const pad = 96;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.fillStyle = t.muted;
   ctx.font = `700 36px ${FONT}`;
   ctx.fillText(`SCROLLBACK · ${scopeLabel(s).toUpperCase()}`, pad, 170);
 
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = t.ink;
   ctx.font = `800 64px ${FONT}`;
   ctx.fillText(
-    fitText(ctx, s.username ? `@${s.username}` : 'My year in scroll', W - pad * 2),
+    fitText(
+      ctx,
+      o.showUsername && s.username ? `@${s.username}` : 'My year in scroll',
+      W - pad * 2,
+    ),
     pad,
     260,
   );
 
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.fillStyle = t.muted;
   ctx.font = `600 34px ${FONT}`;
   ctx.fillText('MY SCROLL PERSONALITY', pad, 420);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = t.ink;
   ctx.font = `900 96px ${FONT}`;
   ctx.fontStretch = 'semi-expanded';
   let y = 520;
@@ -130,37 +260,37 @@ export function drawSummary(ctx: Ctx, s: WrappedStats): void {
     y += 104;
   }
   ctx.fontStretch = 'normal';
-  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fillStyle = t.muted;
   ctx.font = `500 40px ${FONT}`;
   ctx.fillText(fitText(ctx, s.persona.tagline, W - pad * 2), pad, y + 6);
 
-  const items = summaryItems(s);
+  const items = summaryItems(s, o.stats);
   const gridTop = y + 110;
   const cellW = (W - pad * 2 - 32) / 2;
   const cellH = 230;
   items.forEach((item, i) => {
     const cx = pad + (i % 2) * (cellW + 32);
     const cy = gridTop + Math.floor(i / 2) * (cellH + 32);
-    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.fillStyle = t.panel;
     ctx.beginPath();
     ctx.roundRect(cx, cy, cellW, cellH, 36);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = t.ink;
     ctx.font = `900 84px ${FONT}`;
     ctx.fillText(fitText(ctx, item.value, cellW - 80), cx + 40, cy + 120);
-    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.fillStyle = t.muted;
     ctx.font = `600 32px ${FONT}`;
-    ctx.fillText(item.label, cx + 40, cy + 180);
+    ctx.fillText(fitText(ctx, item.label, cellW - 80), cx + 40, cy + 180);
   });
 
-  const top = summaryTop(s);
+  const top = summaryTop(s, o.list);
   if (top) {
     let ty = gridTop + Math.ceil(items.length / 2) * (cellH + 32) + 70;
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillStyle = t.muted;
     ctx.font = `600 34px ${FONT}`;
     ctx.fillText(top.heading.toUpperCase(), pad, ty);
     ctx.font = `800 52px ${FONT}`;
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = t.ink;
     top.items.forEach((item, i) => {
       ty += 76;
       ctx.fillText(fitText(ctx, `${i + 1}  ${item}`, W - pad * 2), pad, ty);
@@ -168,14 +298,17 @@ export function drawSummary(ctx: Ctx, s: WrappedStats): void {
   }
 
   ctx.globalAlpha = 0.65;
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = t.ink;
   ctx.font = `600 32px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.fillText('Made privately in my browser with Scrollback', W / 2, H - 90);
   ctx.globalAlpha = 1;
 }
 
-export async function renderSummaryPng(s: WrappedStats): Promise<Blob> {
+export async function renderSummaryPng(
+  s: WrappedStats,
+  o: ShareOptions = defaultShareOptions(s),
+): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
@@ -183,7 +316,7 @@ export async function renderSummaryPng(s: WrappedStats): Promise<Blob> {
   if (!ctx) throw new Error('Canvas is not available in this browser.');
   // Canvas only uses fonts that are already loaded.
   await document.fonts?.load(`900 96px Archivo`).catch(() => []);
-  drawSummary(ctx, s);
+  drawSummary(ctx, s, o);
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Could not create image.'))),
@@ -213,5 +346,12 @@ export async function shareBlob(blob: Blob, filename: string): Promise<boolean> 
   } catch (err) {
     if ((err as Error).name !== 'AbortError') throw err;
   }
+  return true;
+}
+
+/** Copies a PNG to the clipboard where the browser allows images there. */
+export async function copyBlob(blob: Blob): Promise<boolean> {
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) return false;
+  await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
   return true;
 }

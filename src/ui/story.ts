@@ -2,15 +2,31 @@ import type { WrappedStats } from '../stats/compute';
 import { SPONSOR_URL } from '../config';
 import { h, prefersReducedMotion } from './dom';
 import { renderSlide } from './render';
-import { summaryItems, summaryTop } from './share';
+import {
+  availableLists,
+  CARD_THEMES,
+  defaultShareOptions,
+  statCatalog,
+  summaryItems,
+  summaryTop,
+  type CardTheme,
+  type ShareOptions,
+  type TopList,
+} from './share';
 import { scopeLabel, type Slide } from './slides';
 
 export interface StoryOptions {
   slides: Slide[];
   stats: WrappedStats;
   onExit: () => void;
-  onSave: () => void | Promise<void>;
-  onShare: () => void | Promise<void>;
+  onSave: (o: ShareOptions) => void | Promise<void>;
+  onShare: (o: ShareOptions) => void | Promise<void>;
+  /** Copies the card; resolves false when it had to save instead. Omit where unsupported. */
+  onCopy?: (o: ShareOptions) => Promise<boolean>;
+  /** Records and saves the video. Omit where unsupported. */
+  onVideo?: (o: ShareOptions, progress: (fraction: number) => void) => Promise<void>;
+  /** Card options to start from; the story keeps them up to date so they survive a replay. */
+  shareOptions?: ShareOptions;
   durationMs?: number;
 }
 
@@ -31,35 +47,220 @@ const HOLD_MS = 250;
 export const LEAVE_MS = 520;
 const SWIPE_PX = 50;
 
+function summaryCard(s: WrappedStats, o: ShareOptions): HTMLElement {
+  const top = summaryTop(s, o.list);
+  return h(
+    'div',
+    { class: `summary-card card-${o.theme}` },
+    h('span', { class: 'sheen' }),
+    h('p', { class: 'eyebrow' }, `Scrollback · ${scopeLabel(s)}`),
+    h(
+      'p',
+      { class: 'summary-user' },
+      o.showUsername && s.username ? `@${s.username}` : 'My year in scroll',
+    ),
+    h('p', { class: 'summary-kicker' }, 'Scroll personality'),
+    h('h2', { class: 'summary-persona' }, s.persona.title),
+    h(
+      'dl',
+      { class: 'summary-grid' },
+      ...summaryItems(s, o.stats).map((item) =>
+        h('div', {}, h('dt', {}, item.label), h('dd', {}, item.value)),
+      ),
+    ),
+    top
+      ? h(
+          'div',
+          { class: 'summary-top' },
+          h('p', { class: 'summary-kicker' }, top.heading),
+          h('ol', {}, ...top.items.map((item) => h('li', {}, item))),
+        )
+      : null,
+  );
+}
+
+let studioIds = 0;
+
+/** The customize panel: colors, which stats, which list, and the username. */
+function renderStudio(
+  s: WrappedStats,
+  options: () => ShareOptions,
+  update: (o: ShareOptions) => void,
+): HTMLElement {
+  const uid = ++studioIds;
+  const radio = (name: string, value: string, checked: boolean, ...label: (Node | string)[]) => {
+    const input = h('input', { type: 'radio', name: `${name}-${uid}`, value }) as HTMLInputElement;
+    input.checked = checked;
+    return { input, label: h('label', {}, input, ...label) };
+  };
+
+  const o = options();
+  const themes = (Object.keys(CARD_THEMES) as CardTheme[]).map((id) =>
+    radio(
+      'theme',
+      id,
+      o.theme === id,
+      h('span', { class: `swatch card-${id}`, 'aria-hidden': 'true' }),
+      h('span', {}, CARD_THEMES[id].label),
+    ),
+  );
+  for (const t of themes) {
+    t.input.addEventListener('change', () =>
+      update({ ...options(), theme: t.input.value as CardTheme }),
+    );
+  }
+
+  const stats = statCatalog(s).map((item) => {
+    const input = h('input', { type: 'checkbox', value: item.id }) as HTMLInputElement;
+    input.checked = o.stats.includes(item.id);
+    return { input, label: h('label', {}, input, h('span', {}, item.label)) };
+  });
+  const limitStats = (): void => {
+    const full = stats.filter((c) => c.input.checked).length >= 4;
+    for (const c of stats) c.input.disabled = full && !c.input.checked;
+  };
+  for (const c of stats) {
+    c.input.addEventListener('change', () => {
+      limitStats();
+      update({
+        ...options(),
+        stats: stats.filter((x) => x.input.checked).map((x) => x.input.value),
+      });
+    });
+  }
+  limitStats();
+
+  const listNames: Record<TopList, string> = {
+    creators: 'Top creators',
+    searches: 'Top searches',
+    hashtags: 'Top hashtags',
+    none: 'None',
+  };
+  const lists = [...availableLists(s), 'none' as const].map((id) =>
+    radio('list', id, o.list === id, h('span', {}, listNames[id])),
+  );
+  for (const l of lists) {
+    l.input.addEventListener('change', () =>
+      update({ ...options(), list: l.input.value as TopList }),
+    );
+  }
+
+  const user = h('input', { type: 'checkbox' }) as HTMLInputElement;
+  user.checked = o.showUsername;
+  user.addEventListener('change', () => update({ ...options(), showUsername: user.checked }));
+
+  return h(
+    'div',
+    { class: 'studio', id: `studio-${uid}`, hidden: '' },
+    h(
+      'fieldset',
+      { class: 'studio-themes' },
+      h('legend', {}, 'Colors'),
+      ...themes.map((t) => t.label),
+    ),
+    h(
+      'fieldset',
+      { class: 'studio-stats' },
+      h('legend', {}, 'Stats (up to 4)'),
+      ...stats.map((c) => c.label),
+    ),
+    h('fieldset', {}, h('legend', {}, 'List'), ...lists.map((l) => l.label)),
+    s.username
+      ? h(
+          'fieldset',
+          {},
+          h('legend', {}, 'Privacy'),
+          h('label', {}, user, h('span', {}, `Show @${s.username}`)),
+        )
+      : null,
+  );
+}
+
 function renderSummary(
   slide: Slide,
   s: WrappedStats,
   opts: StoryOptions,
   story: () => StoryHandle,
 ): HTMLElement {
-  const top = summaryTop(s);
-  const save = h(
-    'button',
-    { class: 'btn btn-primary', type: 'button', 'data-action': 'save' },
-    'Save image',
+  let options = opts.shareOptions ?? defaultShareOptions(s);
+  let card = summaryCard(s, options);
+  const note = h('p', { class: 'summary-note', 'aria-live': 'polite' });
+  const say = (text: string): void => {
+    note.textContent = text;
+  };
+  const studio = renderStudio(
+    s,
+    () => options,
+    (next) => {
+      options = next;
+      opts.shareOptions = next;
+      const fresh = summaryCard(s, options);
+      card.replaceWith(fresh);
+      card = fresh;
+    },
   );
-  const share = h(
-    'button',
-    { class: 'btn btn-ghost', type: 'button', 'data-action': 'share' },
-    'Share',
-  );
-  const replay = h(
-    'button',
-    { class: 'btn btn-ghost', type: 'button', 'data-action': 'replay' },
-    'Replay',
-  );
-  const done = h(
-    'button',
-    { class: 'btn btn-ghost', type: 'button', 'data-action': 'done' },
-    'Done',
-  );
-  save.addEventListener('click', () => void opts.onSave());
-  share.addEventListener('click', () => void opts.onShare());
+  // Escape closes the panel before it closes the story.
+  studio.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      toggleStudio(false);
+      customize.focus();
+    }
+  });
+
+  const button = (action: string, label: string, primary = false): HTMLButtonElement =>
+    h(
+      'button',
+      {
+        class: primary ? 'btn btn-primary' : 'btn btn-ghost',
+        type: 'button',
+        'data-action': action,
+      },
+      label,
+    ) as HTMLButtonElement;
+  const save = button('save', 'Save image', true);
+  const share = button('share', 'Share');
+  const customize = button('customize', 'Customize');
+  customize.setAttribute('aria-expanded', 'false');
+  customize.setAttribute('aria-controls', studio.id);
+  const copy = opts.onCopy ? button('copy', 'Copy') : null;
+  const video = opts.onVideo ? button('video', 'Video') : null;
+  const replay = button('replay', 'Replay');
+  const done = button('done', 'Done');
+
+  const toggleStudio = (open = studio.hidden): void => {
+    studio.hidden = !open;
+    customize.setAttribute('aria-expanded', String(open));
+    customize.textContent = open ? 'Close' : 'Customize';
+  };
+
+  save.addEventListener('click', () => void opts.onSave(options));
+  share.addEventListener('click', () => void opts.onShare(options));
+  customize.addEventListener('click', () => toggleStudio());
+  copy?.addEventListener('click', () => {
+    void (opts.onCopy as NonNullable<StoryOptions['onCopy']>)(options).then((ok) =>
+      say(
+        ok
+          ? 'Copied. Paste it anywhere.'
+          : 'Your browser blocked copying, so it was saved instead.',
+      ),
+    );
+  });
+  video?.addEventListener('click', () => {
+    video.disabled = true;
+    say('Recording your video. Keep this tab open…');
+    void (opts.onVideo as NonNullable<StoryOptions['onVideo']>)(options, (f) => {
+      video.textContent = `${Math.round(f * 100)}%`;
+    })
+      .then(
+        () => say('Video saved.'),
+        (err: unknown) => say((err as Error).message),
+      )
+      .finally(() => {
+        video.disabled = false;
+        video.textContent = 'Video';
+      });
+  });
   replay.addEventListener('click', () => story().go(0));
   done.addEventListener('click', () => opts.onExit());
 
@@ -74,31 +275,16 @@ function renderSummary(
       h('i', { class: 'orb orb-c' }),
       h('span', { class: 'motif' }),
     ),
+    card,
     h(
       'div',
-      { class: 'summary-card' },
-      h('span', { class: 'sheen' }),
-      h('p', { class: 'eyebrow' }, `Scrollback · ${scopeLabel(s)}`),
-      h('p', { class: 'summary-user' }, s.username ? `@${s.username}` : 'My year in scroll'),
-      h('p', { class: 'summary-kicker' }, 'Scroll personality'),
-      h('h2', { class: 'summary-persona' }, s.persona.title),
-      h(
-        'dl',
-        { class: 'summary-grid' },
-        ...summaryItems(s).map((item) =>
-          h('div', {}, h('dt', {}, item.label), h('dd', {}, item.value)),
-        ),
-      ),
-      top
-        ? h(
-            'div',
-            { class: 'summary-top' },
-            h('p', { class: 'summary-kicker' }, top.heading),
-            h('ol', {}, ...top.items.map((item) => h('li', {}, item))),
-          )
-        : null,
+      { class: 'summary-actions' },
+      save,
+      share,
+      h('div', { class: 'summary-more' }, customize, copy, video, replay, done),
     ),
-    h('div', { class: 'summary-actions' }, save, share, replay, done),
+    studio,
+    note,
     h(
       'a',
       { class: 'sponsor-link', href: SPONSOR_URL, target: '_blank', rel: 'noopener noreferrer' },
@@ -222,6 +408,8 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
   };
 
   const onKey = (e: KeyboardEvent): void => {
+    // Form controls in the card studio use arrows and space themselves.
+    if (e.target instanceof HTMLInputElement && e.key !== 'Escape') return;
     if (e.key === 'ArrowRight') handle.next();
     else if (e.key === 'ArrowLeft') handle.prev();
     else if (e.key === 'Escape') opts.onExit();
@@ -247,7 +435,7 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
   const onUp = (e: PointerEvent): void => {
     if (e.target === prevBtn || e.target === nextBtn) setPaused(false);
     const dx = e.clientX - downX;
-    if (Math.abs(dx) > SWIPE_PX) {
+    if (Math.abs(dx) > SWIPE_PX && !(e.target as Element).closest?.('.studio')) {
       downAt = 0; // swallow the click that follows
       if (dx < 0) handle.next();
       else handle.prev();

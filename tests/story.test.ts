@@ -207,6 +207,129 @@ describe('story player', () => {
     story.destroy();
   });
 
+  it('customizes the card live, and keeps the choices across a replay', () => {
+    const story = mountStory(root, opts);
+    story.go(2);
+    const customize = $('[data-action="customize"]');
+    const studio = $('.studio');
+    expect(studio.hidden).toBe(true);
+    expect(customize.getAttribute('aria-controls')).toBe(studio.id);
+    customize.click();
+    expect(studio.hidden).toBe(false);
+    expect(customize.getAttribute('aria-expanded')).toBe('true');
+    expect(customize.textContent).toBe('Close');
+
+    const inputs = (sel: string) => [...root.querySelectorAll<HTMLInputElement>(`${sel} input`)];
+    const change = (input: HTMLInputElement, checked = true) => {
+      input.checked = checked;
+      input.dispatchEvent(new Event('change'));
+    };
+    change(inputs('.studio-themes').find((i) => i.value === 'ocean')!);
+    expect($('.summary-card').className).toBe('summary-card card-ocean');
+
+    const stats = inputs('.studio-stats');
+    expect(stats.filter((i) => i.disabled).map((i) => i.value)).toEqual(
+      stats.filter((i) => !i.checked).map((i) => i.value),
+    );
+    change(stats[0]!, false);
+    expect(stats.some((i) => i.disabled)).toBe(false);
+    expect(root.querySelectorAll('.summary-grid dd')).toHaveLength(3);
+    change(stats.find((i) => i.value === 'likes')!);
+    expect([...root.querySelectorAll('.summary-grid dt')].map((d) => d.textContent)).toContain(
+      'Likes given',
+    );
+
+    const lists = [
+      ...root.querySelectorAll<HTMLInputElement>('.studio fieldset:nth-of-type(3) input'),
+    ];
+    expect(lists.map((i) => i.value)).toEqual(['creators', 'searches', 'hashtags', 'none']);
+    change(lists[1]!);
+    expect($('.summary-top .summary-kicker').textContent).toBe('Top searches');
+    change(lists[3]!);
+    expect(root.querySelector('.summary-top')).toBeNull();
+
+    const user = root.querySelector<HTMLInputElement>('.studio fieldset:nth-of-type(4) input')!;
+    change(user, false);
+    expect($('.summary-user').textContent).toBe('My year in scroll');
+
+    // Form controls keep their own keys; Escape closes the panel, not the story.
+    key('ArrowRight', user);
+    key(' ', user);
+    expect(story.index).toBe(2);
+    expect(story.paused).toBe(false);
+    key('Escape', user);
+    expect(studio.hidden).toBe(true);
+    expect(document.activeElement).toBe(customize);
+    expect(opts.onExit).not.toHaveBeenCalled();
+    key('Tab', studio);
+    expect(studio.hidden).toBe(true);
+
+    // A drag inside the panel is a scroll, not a swipe.
+    customize.click();
+    pointer('pointerdown', studio, 300);
+    pointer('pointerup', studio, 100);
+    expect(story.index).toBe(2);
+
+    $('[data-action="save"]').click();
+    expect(opts.onSave).toHaveBeenCalledWith({
+      theme: 'ocean',
+      stats: ['time', 'hour', 'streak', 'likes'],
+      showUsername: false,
+      list: 'none',
+    });
+    story.go(0);
+    story.go(2);
+    expect($('.summary-card').className).toBe('summary-card card-ocean');
+    expect($('.summary-user').textContent).toBe('My year in scroll');
+    story.destroy();
+  });
+
+  it('copies and records video when the browser can', async () => {
+    let finish!: () => void;
+    let fail!: (e: Error) => void;
+    const onCopy = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const onVideo = vi.fn((_o, progress: (f: number) => void) => {
+      progress(0.42);
+      return new Promise<void>((resolve, reject) => {
+        finish = resolve;
+        fail = reject;
+      });
+    });
+    const story = mountStory(root, { ...opts, onCopy, onVideo });
+    story.go(2);
+    const note = $('.summary-note');
+    $('[data-action="copy"]').click();
+    await vi.waitFor(() => expect(note.textContent).toBe('Copied. Paste it anywhere.'));
+    $('[data-action="copy"]').click();
+    await vi.waitFor(() =>
+      expect(note.textContent).toBe('Your browser blocked copying, so it was saved instead.'),
+    );
+
+    const video = $<HTMLButtonElement>('[data-action="video"]');
+    video.click();
+    expect(video.disabled).toBe(true);
+    expect(video.textContent).toBe('42%');
+    expect(note.textContent).toBe('Recording your video. Keep this tab open…');
+    finish();
+    await vi.waitFor(() => expect(note.textContent).toBe('Video saved.'));
+    expect(video.disabled).toBe(false);
+    expect(video.textContent).toBe('Video');
+    video.click();
+    fail(new Error('Recording stopped.'));
+    await vi.waitFor(() => expect(note.textContent).toBe('Recording stopped.'));
+    story.destroy();
+  });
+
+  it('hides copy, video and the username option when unavailable', () => {
+    const stats = bareStats();
+    const story = mountStory(root, { ...opts, stats, slides: buildSlides(stats) });
+    story.go(99);
+    expect(root.querySelector('[data-action="copy"]')).toBeNull();
+    expect(root.querySelector('[data-action="video"]')).toBeNull();
+    expect(root.querySelectorAll('.studio fieldset')).toHaveLength(3);
+    story.destroy();
+  });
+
   it('cross-fades between slides in the direction of travel', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     vi.stubGlobal('requestAnimationFrame', () => 0);

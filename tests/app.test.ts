@@ -5,6 +5,16 @@ import { file, makeZip } from './helpers';
 import { tiktokNew } from './fixtures/tiktok';
 import { mockCtx } from './share.test';
 
+const video = vi.hoisted(() => ({ mime: null as string | null, blob: new Blob() }));
+vi.mock('../src/ui/video', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/ui/video')>()),
+  videoMimeType: () => video.mime,
+  recordVideo: vi.fn(async (_s, _st, _o, progress: (f: number) => void) => {
+    progress(1);
+    return video.blob;
+  }),
+}));
+
 let app: App;
 const els = () => findElements();
 const status = () => document.getElementById('status')!;
@@ -325,6 +335,77 @@ describe('app', () => {
     vi.stubGlobal('navigator', { canShare: () => true, share: refused });
     document.querySelector<HTMLElement>('[data-action="share"]')!.click();
     await vi.waitFor(() => expect(click).toHaveBeenCalledTimes(3));
+  });
+
+  it('copies the card, falling back to a download', async () => {
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }),
+    );
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mockCtx().ctx as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) =>
+      cb(new Blob(['p'], { type: 'image/png' })),
+    );
+    const write = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('denied'));
+    vi.stubGlobal('ClipboardItem', class {});
+    vi.stubGlobal('navigator', { clipboard: { write } });
+    app.loadDemo();
+    app.play(2026);
+    app.story!.go(99);
+    const copy = document.querySelector<HTMLElement>('[data-action="copy"]')!;
+    copy.click();
+    await vi.waitFor(() => expect(write).toHaveBeenCalledOnce());
+    expect(click).not.toHaveBeenCalled();
+    copy.click();
+    await vi.waitFor(() => expect(click).toHaveBeenCalledOnce());
+
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    vi.stubGlobal('alert', vi.fn());
+    copy.click();
+    await vi.waitFor(() =>
+      expect(document.querySelector('.summary-note')!.textContent).toMatch(/saved instead/),
+    );
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it('records a video and shares or saves it', async () => {
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }),
+    );
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    app.loadDemo();
+    app.play(2026);
+    app.story!.go(99);
+    expect(document.querySelector('[data-action="video"]')).toBeNull();
+    expect(document.querySelector('[data-action="copy"]')).toBeNull();
+
+    video.mime = 'video/mp4';
+    video.blob = new Blob(['v'], { type: 'video/mp4' });
+    app.play(2026);
+    app.story!.go(99);
+    vi.stubGlobal('navigator', {});
+    document.querySelector<HTMLElement>('[data-action="video"]')!.click();
+    await vi.waitFor(() => expect(click).toHaveBeenCalledOnce());
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('scrollback-2026.mp4');
+
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { canShare: () => true, share });
+    document.querySelector<HTMLElement>('[data-action="video"]')!.click();
+    await vi.waitFor(() => expect(share).toHaveBeenCalledOnce());
+    expect(click).toHaveBeenCalledOnce();
+
+    const refused = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
+    vi.stubGlobal('navigator', { canShare: () => true, share: refused });
+    document.querySelector<HTMLElement>('[data-action="video"]')!.click();
+    await vi.waitFor(() => expect(click).toHaveBeenCalledTimes(2));
+    video.mime = null;
   });
 
   it('alerts when the image cannot be created', async () => {

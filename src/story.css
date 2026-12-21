@@ -211,7 +211,8 @@
 }
 
 .stage a,
-.stage button {
+.stage button,
+.stage .studio {
   pointer-events: auto;
 }
 
@@ -1573,7 +1574,7 @@ a.viz-link::after {
   position: relative;
   z-index: 4;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   animation: riseIn 0.8s var(--ease-out) 0.4s both;
 }
@@ -1584,7 +1585,6 @@ a.viz-link::after {
 }
 
 .summary-actions [data-action='save'] {
-  grid-column: 1 / -1;
   padding: 14px;
   font-size: 1.02rem;
 }
@@ -1704,8 +1704,20 @@ a.viz-link::after {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
 }
 
-.summary-actions [data-action='replay'],
-.summary-actions [data-action='done'] {
+.summary-more {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 4px;
+}
+
+.summary-more .btn {
+  padding: 8px 7px;
+  font-size: 0.88rem;
+}
+
+.summary-more .btn {
   background: transparent;
   box-shadow: none;
   text-decoration: underline;
@@ -1804,4 +1816,167 @@ a.viz-link::after {
     opacity: 0;
     transform: translateY(12px) scale(0.9);
   }
+}
+
+/* Card themes, mirrored from the PNG renderer. */
+.summary-card.card-sunset {
+  background:
+    radial-gradient(120% 70% at 0% 0%, rgb(255 214 102 / 0.55), transparent 55%),
+    linear-gradient(160deg, #ff8a3d, #e6246e 55%, #4a0a3a);
+}
+
+.summary-card.card-ocean {
+  background:
+    radial-gradient(120% 70% at 0% 0%, rgb(33 212 253 / 0.45), transparent 55%),
+    linear-gradient(160deg, #04163d, #0a4b8f 55%, #03101f);
+}
+
+.summary-card.card-mono {
+  background:
+    radial-gradient(120% 70% at 0% 0%, rgb(255 61 139 / 0.16), transparent 55%),
+    linear-gradient(160deg, #f6f2ea, #e4dccd);
+  color: #14101c;
+}
+
+.summary-card.card-mono .eyebrow {
+  color: rgb(20 16 28 / 0.7);
+}
+
+.summary-card.card-mono .summary-persona {
+  background: none;
+  color: #14101c;
+  animation: none;
+}
+
+.summary-card.card-mono .summary-grid div {
+  background: rgb(20 16 28 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(20 16 28 / 0.08);
+}
+
+/* The studio: the card shrinks to a live preview above the controls. */
+.slide-summary:has(.studio:not([hidden])) {
+  justify-content: flex-start;
+}
+
+.slide-summary:has(.studio:not([hidden])) .summary-card {
+  zoom: 0.58;
+  flex: none;
+  animation: none;
+}
+
+.slide-summary:has(.studio:not([hidden])) .sponsor-link {
+  display: none;
+}
+
+.studio {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 16px;
+  border-radius: 22px;
+  background: rgb(8 5 20 / 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  color: #fff;
+  animation: riseIn 0.4s var(--ease-out) both;
+}
+
+.studio fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.studio legend {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  opacity: 0.7;
+}
+
+.studio label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.studio label:has(input:checked) {
+  background: rgb(255 255 255 / 0.2);
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.studio label:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.studio label:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.studio input {
+  margin: 0;
+  accent-color: var(--pink, #ff3d8b);
+}
+
+.studio-themes input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+}
+
+.swatch.card-aurora {
+  background: linear-gradient(135deg, #ff3d8b, #7b5cff 50%, #1b0a3a);
+}
+
+.swatch.card-sunset {
+  background: linear-gradient(135deg, #ffd666, #ff8a3d 40%, #e6246e);
+}
+
+.swatch.card-ocean {
+  background: linear-gradient(135deg, #21d4fd, #0a4b8f 55%, #04163d);
+}
+
+.swatch.card-mono {
+  background: linear-gradient(135deg, #fff, #e4dccd);
+}
+
+.summary-note {
+  min-height: 1.2em;
+  margin: -6px 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.summary-note:empty {
+  display: none;
 }

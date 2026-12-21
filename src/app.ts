@@ -9,7 +9,8 @@ import {
 } from './stats/compute';
 import { h } from './ui/dom';
 import { formatDate, formatInt, plural } from './ui/format';
-import { downloadBlob, renderSummaryPng, shareBlob } from './ui/share';
+import { copyBlob, downloadBlob, renderSummaryPng, shareBlob, type ShareOptions } from './ui/share';
+import { recordVideo, videoExtension, videoMimeType } from './ui/video';
 import { buildSlides } from './ui/slides';
 import { mountStory, type StoryHandle } from './ui/story';
 import type { Dataset } from './types';
@@ -124,15 +125,15 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
     window.scrollTo?.({ top: 0 });
   };
 
-  const exportImage = async (): Promise<Blob | null> => {
+  const exportImage = async (o: ShareOptions): Promise<Blob | null> => {
     try {
-      return await renderSummaryPng(stats as WrappedStats);
+      return await renderSummaryPng(stats as WrappedStats, o);
     } catch (err) {
       window.alert((err as Error).message);
       return null;
     }
   };
-  const filename = (): string => `scrollback-${(stats as WrappedStats).scope}.png`;
+  const filename = (ext = 'png'): string => `scrollback-${(stats as WrappedStats).scope}.${ext}`;
 
   const renderReady = (data: Dataset): void => {
     const years = availableYears(data.activities);
@@ -278,10 +279,12 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
     },
     play(scope) {
       stats = computeStats(dataset as Dataset, scope);
+      const slides = buildSlides(stats);
+      const canCopy = typeof ClipboardItem !== 'undefined' && Boolean(navigator.clipboard?.write);
       story?.destroy();
       show('story');
       story = mountStory(els.story, {
-        slides: buildSlides(stats),
+        slides,
         stats,
         onExit: () => {
           story?.destroy();
@@ -289,12 +292,29 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
           show('ready');
           els.ready.querySelector<HTMLElement>('[data-action="play"]')?.focus();
         },
-        onSave: async () => {
-          const blob = await exportImage();
+        onSave: async (o) => {
+          const blob = await exportImage(o);
           if (blob) downloadBlob(blob, filename());
         },
-        onShare: async () => {
-          const blob = await exportImage();
+        ...(canCopy && {
+          onCopy: async (o: ShareOptions) => {
+            const blob = await exportImage(o);
+            if (!blob) return false;
+            const copied = await copyBlob(blob).catch(() => false);
+            if (!copied) downloadBlob(blob, filename());
+            return copied;
+          },
+        }),
+        ...(videoMimeType() && {
+          onVideo: async (o: ShareOptions, progress: (f: number) => void) => {
+            const blob = await recordVideo(slides, stats as WrappedStats, o, progress);
+            const name = filename(videoExtension(blob));
+            const shared = await shareBlob(blob, name).catch(() => false);
+            if (!shared) downloadBlob(blob, name);
+          },
+        }),
+        onShare: async (o) => {
+          const blob = await exportImage(o);
           if (!blob) return;
           // Some browsers refuse to share once the click is "used up" by async work: save instead.
           const shared = await shareBlob(blob, filename()).catch(() => false);
