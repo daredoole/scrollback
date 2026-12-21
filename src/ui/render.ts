@@ -2,7 +2,7 @@ import { mulberry32, hashString } from '../lib/random';
 import { safeHttpUrl } from '../lib/url';
 import { WEEKDAYS_SHORT, formatDecimal, formatHour, formatInt } from './format';
 import { animateNumber, h } from './dom';
-import type { BigNumber, Slide, Visual } from './slides';
+import { MEASURE_MAX, type BigNumber, type Slide, type Visual } from './slides';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -98,6 +98,85 @@ function renderClock(v: Extract<Visual, { type: 'clock' }>): SVGElement {
     ...ticks,
     center,
     sub,
+  );
+}
+
+interface Icon {
+  w: number;
+  h: number;
+  /** Solid silhouette, filled in proportion. */
+  shape: string;
+  /** Detail lines drawn over the top. */
+  lines?: string;
+  /** Fill grows upward, or left to right for wide things. */
+  across?: boolean;
+}
+
+export const ICONS: Record<'tower' | 'field' | 'medal', Icon> = {
+  tower: {
+    w: 40,
+    h: 100,
+    shape: 'M19 0h2l1 12h2v12h3v14h3v16h4v46H6V54h4V38h3V24h3V12h2Z',
+    lines: 'M14 46v6M20 46v6M26 46v6M14 62v6M20 62v6M26 62v6M14 78v6M20 78v6M26 78v6',
+  },
+  field: {
+    w: 100,
+    h: 62,
+    shape: 'M4 2h92a2 2 0 0 1 2 2v54a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z',
+    lines: 'M50 2v58M50 21a10 10 0 1 1 0 20a10 10 0 1 1 0-20M2 19h14v24H2M98 19H84v24h14',
+    across: true,
+  },
+  medal: {
+    w: 60,
+    h: 92,
+    shape: 'M12 0h12l8 34h-8ZM48 0H36l-8 34h8ZM30 36a28 28 0 1 1 0 56a28 28 0 1 1 0-56Z',
+    lines: 'M30 48a16 16 0 1 1 0 32a16 16 0 1 1 0-32',
+  },
+};
+
+/** One icon, outlined, with a solid share of it filled in. */
+function measureIcon(icon: Icon, fraction: number, i: number): SVGElement {
+  const { w, h: ht } = icon;
+  const box = icon.across
+    ? { x: 0, y: 0, width: w * fraction, height: ht }
+    : { x: 0, y: ht * (1 - fraction), width: w, height: ht * fraction };
+  const fill = svg(
+    'svg',
+    { ...box, viewBox: `${box.x} ${box.y} ${box.width} ${box.height}`, class: 'm-fill' },
+    svg('path', { d: icon.shape }),
+  );
+  const grow = setVars(svg('g', { class: icon.across ? 'm-grow across' : 'm-grow' }, fill), {
+    'transform-origin': icon.across ? `0px ${ht / 2}px` : `${w / 2}px ${ht}px`,
+    '--i': String(i),
+  });
+  return setVars(
+    svg(
+      'svg',
+      { class: 'm-icon', viewBox: `0 0 ${w} ${ht}`, 'aria-hidden': 'true' },
+      svg('path', { class: 'm-ghost', d: icon.shape }),
+      grow,
+      ...(icon.lines ? [svg('path', { class: 'm-lines', d: icon.lines })] : []),
+    ),
+    { '--i': String(i) },
+  );
+}
+
+function renderMeasure(v: Extract<Visual, { type: 'measure' }>): Element {
+  const icon = ICONS[v.kind];
+  const n = Math.min(Math.ceil(v.count), MEASURE_MAX[v.kind]);
+  return h(
+    'div',
+    {
+      class: `viz-measure kind-${v.kind}`,
+      role: 'img',
+      'aria-label': `${formatDecimal(v.count)} × ${v.caption}`,
+    },
+    h(
+      'div',
+      { class: 'm-row' },
+      ...Array.from({ length: n }, (_, i) => measureIcon(icon, Math.min(1, v.count - i), i)),
+    ),
+    h('p', { class: 'm-caption' }, v.caption),
   );
 }
 
@@ -217,6 +296,8 @@ function renderVisual(v: Visual): Element {
       return renderClock(v);
     case 'ring':
       return renderRing(v);
+    case 'measure':
+      return renderMeasure(v);
     case 'calendar':
       return renderCalendar(v);
     case 'year':

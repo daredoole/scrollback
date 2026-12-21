@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSlides,
   coverageNote,
+  distanceVisual,
   monthCalendar,
   scopeLabel,
   THEMES,
@@ -106,7 +107,7 @@ describe('buildSlides', () => {
     expect(byId.hour!.visual).toMatchObject({ type: 'clock', sub: expect.stringMatching(/^at /) });
     expect(byId['peak-day']!.visual).toMatchObject({ type: 'calendar' });
     expect(byId.streak!.visual).toMatchObject({ type: 'year' });
-    expect(byId.distance!.visual).toBeUndefined();
+    expect(byId.distance!.visual).toMatchObject({ type: 'measure', kind: 'tower' });
   });
 
   it('shows the share of time spent, with a decimal when small', () => {
@@ -188,6 +189,28 @@ describe('buildSlides', () => {
     ) as typeof year;
     expect(allTime.months.map((m) => m.label).join('')).toBe('MAMJJASONDJF');
     expect(allTime.months[11]!.hot.filter(Boolean)).toHaveLength(3);
+  });
+
+  it('measures thumb distance in the same unit as the sentence', () => {
+    expect(distanceVisual(50)).toBeUndefined();
+    expect(distanceVisual(250)).toEqual({
+      type: 'measure',
+      kind: 'field',
+      count: 2.5,
+      caption: '1 field = 100 m',
+    });
+    expect(distanceVisual(1656)).toMatchObject({
+      kind: 'tower',
+      count: 2,
+      caption: '1 tower = the world’s tallest, 828 m',
+    });
+    expect(distanceVisual(84_390)).toMatchObject({ kind: 'medal', count: 2 });
+    expect(distanceVisual(828 * 9)).toMatchObject({
+      caption: '1 tower = the world’s tallest, 828 m · first 8 shown',
+    });
+    expect(distanceVisual(42_195 * 12)!).toMatchObject({
+      caption: '1 medal = 1 marathon, 42.2 km',
+    });
   });
 
   it('labels scopes', () => {

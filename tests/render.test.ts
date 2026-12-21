@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { animateNumber, h, prefersReducedMotion } from '../src/ui/dom';
+import { MEASURE_MAX } from '../src/ui/slides';
 import {
   CONFETTI_COUNT,
+  ICONS,
   level,
   formatBig,
   ghostText,
@@ -195,6 +197,52 @@ describe('renderSlide', () => {
   it('grades heat levels relative to the busiest cell', () => {
     expect([0, 1, 25, 26, 50, 100].map((c) => level(c, 100))).toEqual([0, 1, 1, 2, 2, 4]);
     expect(level(3, 0)).toBe(4);
+  });
+
+  it('measures distance in partly filled icons', () => {
+    const el = renderSlide({
+      ...base,
+      visual: { type: 'measure', kind: 'tower', count: 2.5, caption: '1 tower = 828 m' },
+    });
+    const viz = el.querySelector('.viz-measure')!;
+    expect(viz.className).toBe('viz-measure kind-tower');
+    expect(viz.getAttribute('aria-label')).toBe('2.5 × 1 tower = 828 m');
+    expect(viz.querySelector('.m-caption')!.textContent).toBe('1 tower = 828 m');
+    const fills = [...viz.querySelectorAll('svg.m-fill')];
+    expect(fills).toHaveLength(3);
+    expect(fills[0]!.getAttribute('viewBox')).toBe('0 0 40 100');
+    expect(fills[2]!.getAttribute('viewBox')).toBe('0 50 40 50');
+    const grow = viz.querySelectorAll<SVGElement>('.m-grow');
+    expect(grow[0]!.style.getPropertyValue('transform-origin')).toBe('20px 100px');
+    expect(grow[1]!.style.getPropertyValue('--i')).toBe('1');
+    expect(viz.querySelectorAll('.m-lines')).toHaveLength(3);
+
+    const field = renderSlide({
+      ...base,
+      visual: { type: 'measure', kind: 'field', count: 0.25, caption: '' },
+    });
+    expect(field.querySelector('svg.m-fill')!.getAttribute('viewBox')).toBe('0 0 25 62');
+    expect(field.querySelector('.m-grow')!.getAttribute('class')).toBe('m-grow across');
+    expect(
+      field.querySelector<SVGElement>('.m-grow')!.style.getPropertyValue('transform-origin'),
+    ).toBe('0px 31px');
+
+    const many = renderSlide({
+      ...base,
+      visual: { type: 'measure', kind: 'medal', count: 40, caption: '' },
+    });
+    expect(many.querySelectorAll('svg.m-icon')).toHaveLength(MEASURE_MAX.medal);
+  });
+
+  it('draws icons with and without detail lines', () => {
+    const saved = ICONS.medal.lines;
+    delete (ICONS.medal as { lines?: string }).lines;
+    const el = renderSlide({
+      ...base,
+      visual: { type: 'measure', kind: 'medal', count: 1, caption: '' },
+    });
+    expect(el.querySelector('.m-lines')).toBeNull();
+    ICONS.medal.lines = saved;
   });
 
   it('draws a progress ring', () => {

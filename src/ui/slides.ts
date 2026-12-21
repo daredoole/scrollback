@@ -35,6 +35,7 @@ export type Visual =
   | { type: 'bars'; values: number[]; labels: string[]; highlight: number }
   | { type: 'clock'; values: number[]; highlight: number; label: string; sub: string }
   | { type: 'ring'; share: number; label: string; caption: string }
+  | { type: 'measure'; kind: 'tower' | 'field' | 'medal'; count: number; caption: string }
   | { type: 'calendar'; title: string; offset: number; counts: number[]; highlight: number }
   | { type: 'year'; months: Array<{ label: string; counts: number[]; hot: boolean[] }> }
   | { type: 'ranked'; items: Ranked[] }
@@ -79,6 +80,29 @@ export const scopeLabel = (s: WrappedStats): string =>
   s.scope === 'all' ? 'All time' : String(s.scope);
 
 type Draft = Omit<Slide, 'theme'>;
+
+/** Most icons a measure visual draws, per kind; beyond this the caption says so. */
+export const MEASURE_MAX = { tower: 8, field: 9, medal: 12 } as const;
+
+/** Thumb distance drawn in the same unit the comparison sentence uses. */
+export function distanceVisual(meters: number): Visual | undefined {
+  const [kind, size, unit] =
+    meters >= 42_195
+      ? (['medal', 42_195, '1 medal = 1 marathon, 42.2 km'] as const)
+      : meters >= 828
+        ? (['tower', 828, '1 tower = the world’s tallest, 828 m'] as const)
+        : meters >= 100
+          ? (['field', 100, '1 field = 100 m'] as const)
+          : [];
+  if (!kind) return undefined;
+  const count = meters / size;
+  return {
+    type: 'measure',
+    kind,
+    count,
+    caption: count > MEASURE_MAX[kind] ? `${unit} · first ${MEASURE_MAX[kind]} shown` : unit,
+  };
+}
 
 const dayKey = (y: number, m: number, d: number): number => new Date(y, m, d).getTime();
 const daysIn = (y: number, m: number): number => new Date(y, m + 1, 0).getDate();
@@ -166,6 +190,7 @@ export function buildSlides(s: WrappedStats): Slide[] {
       big: { value: d.value, decimals: d.decimals },
       title: d.unit,
       body: distanceComparison(s.scrollMeters),
+      visual: distanceVisual(s.scrollMeters),
     });
   }
 
