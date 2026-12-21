@@ -199,3 +199,68 @@ describe('tiktok extras', () => {
     expect(parseTikTokChats('nope')).toEqual([]);
   });
 });
+
+describe('real-export key layout (from a public TikTok export, values replaced)', () => {
+  const real = {
+    Activity: {
+      'Follower List': {
+        FansList: [
+          { Date: '2023-08-01 10:00:00', UserName: 'fan.one' },
+          { Date: '2023-08-02 10:00:00', UserName: 'N/A' },
+        ],
+      },
+      'Following List': { Following: [{ Date: '2023-07-01 09:00:00', UserName: 'idol' }] },
+      'Favorite Hashtags': {
+        FavoriteHashtagList: [
+          { Date: '2023-06-01 08:00:00', Link: 'https://www.tiktok.com/tag/booktok' },
+        ],
+      },
+      'Like List': {
+        ItemFavoriteList: [
+          { Date: '2023-05-01 07:00:00', Link: 'https://www.tiktokv.com/share/video/1/' },
+        ],
+      },
+      'Video Browsing History': {
+        VideoList: [
+          { Date: '2023-05-01 07:01:00', Link: 'https://www.tiktokv.com/share/video/2/' },
+        ],
+      },
+    },
+    'Direct Messages': {
+      'Chat History': {
+        ChatHistory: {
+          'Chat History with bestie:': [
+            {
+              Date: '2023-04-01 12:00:00',
+              From: 'bestie',
+              Content: 'https://www.tiktokv.com/share/video/3/',
+            },
+            { Date: '2023-04-01 12:01:00', From: 'me', Content: 'lol' },
+          ],
+        },
+      },
+    },
+    Profile: { 'Profile Information': { ProfileMap: { userName: 'me' } } },
+  };
+
+  it('reads followers, following, hashtags, likes and watches', () => {
+    const { activities, username } = parseTikTokJson(real);
+    const by = (k: string) => activities.filter((a) => a.kind === k);
+    expect(username).toBe('me');
+    expect(by('follower').map((a) => a.author)).toEqual(['fan.one', undefined]);
+    expect(by('follow').map((a) => a.author)).toEqual(['idol']);
+    expect(by('hashtag').map((a) => a.text)).toEqual(['booktok']);
+    expect(by('like')).toHaveLength(1);
+    expect(by('watch')).toHaveLength(1);
+    expect(by('dm')).toHaveLength(0);
+  });
+
+  it('reads only the video link from chats, and only when opted in', () => {
+    const dms = parseTikTokJson(real, { includeDms: true }).activities.filter(
+      (a) => a.kind === 'dm',
+    );
+    expect(dms).toEqual([
+      { platform: 'tiktok', kind: 'dm', at: Date.UTC(2023, 3, 1, 12), author: 'bestie' },
+    ]);
+  });
+});
