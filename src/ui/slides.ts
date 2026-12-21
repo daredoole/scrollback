@@ -1,4 +1,5 @@
 import type { Ranked, WrappedStats } from '../stats/compute';
+import { roastFor } from './roasts';
 import {
   MONTHS,
   WEEKDAYS,
@@ -62,6 +63,8 @@ export interface Slide {
   title?: string;
   body?: string;
   visual?: Visual;
+  /** A cheeky one-liner, or for the persona the plain-words reason it was picked. */
+  quip?: string;
   /** Special layouts: a holographic card reveal for the big moment. */
   variant?: 'reveal';
   /** Confetti! */
@@ -412,11 +415,17 @@ export function buildSlides(s: WrappedStats): Slide[] {
     bigText: s.persona.title,
     title: s.persona.tagline,
     body: s.persona.description,
+    quip: `Why: ${s.personaReason}`,
     variant: 'reveal',
     celebrate: true,
   });
 
   slides.push({ id: 'summary', eyebrow: `Scrollback · ${scopeLabel(s)}` });
+
+  for (const slide of slides) {
+    const roast = slide.quip ?? roastFor(slide.id, s);
+    if (roast) slide.quip = roast;
+  }
 
   return slides.map((slide, i) => ({ ...slide, theme: THEMES[i % THEMES.length] as Theme }));
 }

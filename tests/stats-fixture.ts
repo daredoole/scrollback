@@ -54,6 +54,7 @@ export function bareStats(overrides: Partial<WrappedStats> = {}): WrappedStats {
     followBack: null,
     topics: [],
     persona: PERSONAS.connoisseur as Persona,
+    personaReason: 'No single habit dominated your year.',
     ...overrides,
   };
 }

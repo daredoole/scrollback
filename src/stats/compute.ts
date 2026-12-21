@@ -69,6 +69,8 @@ export interface WrappedStats {
   /** Topics the app thinks you're into (Instagram). */
   topics: string[];
   persona: Persona;
+  /** The number that decided the persona, in plain words. */
+  personaReason: string;
 }
 
 /** Viewing breaks longer than this start a new session. */
@@ -323,7 +325,8 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
       ? { url: urls.get(rewatch.value) as string, count: rewatch.count }
       : null;
 
-  const persona = choosePersona({
+  const streak = longestStreak([...perDay.keys()]);
+  const { persona, reason: personaReason } = choosePersona({
     nightOwlShare,
     earlyBirdShare: share(byHour, 5, 9, n),
     lunchShare: share(byHour, 11, 14, n),
@@ -334,6 +337,12 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     social: counts.share + counts.comment,
     searches: counts.search,
     total: acts.length,
+    likes: counts.like,
+    posts: counts.post,
+    hashtags: counts.hashtag,
+    commuteShare: share(byHour, 7, 9, n) + share(byHour, 17, 19, n),
+    secondsPerVideo: counts.watch === 0 ? 0 : (watchMinutes * 60) / counts.watch,
+    streakDays: streak.days,
   });
 
   const username = platforms.map((p) => dataset.usernames[p]).find(Boolean);
@@ -367,7 +376,7 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     topMonth: argmax(byMonth),
     peakDay,
     daily: [...perDay].map(([date, count]) => ({ date, count })).sort((a, b) => a.date - b.date),
-    longestStreak: longestStreak([...perDay.keys()]),
+    longestStreak: streak,
     nightOwlShare,
     topCreators,
     topSearches,
@@ -391,6 +400,7 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     followBack: followBackReport(dataset.activities),
     topics: (dataset.topics ?? []).slice(0, 12),
     persona,
+    personaReason,
   };
   if (username) stats.username = username;
   return stats;

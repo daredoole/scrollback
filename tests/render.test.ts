@@ -245,6 +245,13 @@ describe('renderSlide', () => {
     ICONS.medal.lines = saved;
   });
 
+  it('adds the roast sticker last', () => {
+    const el = renderSlide({ ...base, body: 'b', quip: 'Tough crowd.' });
+    const content = el.querySelector('.slide-content')!;
+    expect(content.lastElementChild!.className).toBe('quip');
+    expect(content.lastElementChild!.textContent).toBe('Tough crowd.');
+  });
+
   it('renders topic chips', () => {
     const el = renderSlide({ ...base, visual: { type: 'chips', items: ['Cats', '<b>'] } });
     const chips = [...el.querySelectorAll<HTMLElement>('.viz-chips li')];

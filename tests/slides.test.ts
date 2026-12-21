@@ -330,6 +330,14 @@ describe('buildSlides', () => {
     expect(none.some((s) => s.id === 'follow-back')).toBe(false);
   });
 
+  it('roasts each slide and explains the persona', () => {
+    const slides = buildSlides(demoStats());
+    const byId = Object.fromEntries(slides.map((s) => [s.id, s]));
+    expect(byId.persona!.quip).toMatch(/^Why: \d+% of your activity was between midnight/);
+    expect(byId.watched!.quip).toBe('That’s not a habit. That’s a lifestyle.');
+    expect(byId.intro!.quip).toBeUndefined();
+  });
+
   it('labels scopes', () => {
     expect(scopeLabel(bareStats({ scope: 'all' }))).toBe('All time');
     expect(scopeLabel(bareStats({ scope: 2024 }))).toBe('2024');

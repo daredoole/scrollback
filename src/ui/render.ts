@@ -463,6 +463,7 @@ export function renderSlide(slide: Slide): HTMLElement {
       hero ? null : title,
       slide.visual ? renderVisual(slide.visual) : null,
       slide.body ? h('p', { class: 'body' }, slide.body) : null,
+      slide.quip ? h('p', { class: 'quip' }, slide.quip) : null,
     ),
     slide.celebrate ? renderConfetti(slide.id) : null,
   );
