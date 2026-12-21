@@ -16,6 +16,8 @@ const SECTIONS: Array<[RegExp, Kind]> = [
   [/^comments?$/i, 'comment'],
   [/^(videos|posts)$/i, 'post'],
   [/^(following list|following)$/i, 'follow'],
+  [/^(follower list|followers?|fans list)$/i, 'follower'],
+  [/^(favou?rite hashtags)$/i, 'hashtag'],
 ];
 
 function sectionKind(key: string): Kind | undefined {
@@ -64,7 +66,45 @@ function toActivity(kind: Kind, item: Obj): Activity | undefined {
   if (text) activity.text = text;
   const author = pick(item, ['username', 'user']);
   if (author) activity.author = author;
+  if (kind === 'hashtag') {
+    const tag =
+      pick(item, ['hashtagname', 'name']) ?? (url ? /\/tag\/([^/?#]+)/.exec(url)?.[1] : undefined);
+    if (!tag) return undefined;
+    activity.text = safeDecode(tag).replace(/^#+/, '');
+  }
   return activity;
+}
+
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+const VIDEO_LINK = /tiktok(v)?\.com\/|vm\.tiktok/i;
+
+/** "Chat History with alice:" → one "dm" per video link traded with alice. Text is never kept. */
+export function parseTikTokChats(node: Json): Activity[] {
+  const out: Activity[] = [];
+  const visit = (n: Json): void => {
+    if (!isObj(n)) return;
+    for (const [key, value] of Object.entries(n)) {
+      const who = /^chat history with (.+?):?$/i.exec(key.trim())?.[1];
+      if (who && Array.isArray(value)) {
+        for (const msg of value) {
+          if (!isObj(msg) || typeof msg.Content !== 'string' || !VIDEO_LINK.test(msg.Content))
+            continue;
+          const at = parseTikTokDate(msg.Date);
+          if (at !== undefined)
+            out.push({ platform: 'tiktok', kind: 'dm', at, author: who.trim() });
+        }
+      } else visit(value);
+    }
+  };
+  visit(node);
+  return out;
 }
 
 function collectItems(node: Json, out: Obj[]): void {
@@ -129,11 +169,19 @@ export function profileUsername(root: Json): string | undefined {
   return findUsername(own);
 }
 
-export function parseTikTokJson(root: Json): { activities: Activity[]; username?: string } {
+export function parseTikTokJson(
+  root: Json,
+  opts: { includeDms?: boolean } = {},
+): { activities: Activity[]; username?: string } {
   const activities: Activity[] = [];
   const walk = (node: Json): void => {
     if (!isObj(node)) return;
     for (const [key, value] of Object.entries(node)) {
+      if (/^direct messages?$/i.test(key.trim())) {
+        // Private conversations: only ever read with explicit consent, and only video links.
+        if (opts.includeDms) activities.push(...parseTikTokChats(value));
+        continue;
+      }
       const kind = sectionKind(key);
       if (kind) {
         const items: Obj[] = [];

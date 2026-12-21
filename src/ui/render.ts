@@ -343,6 +343,12 @@ function renderVisual(v: Visual): Element {
         { class: 'viz-emojis', 'aria-label': v.items.join(' ') },
         ...v.items.map((e, i) => setVars(h('span', {}, e), { '--i': String(i) })),
       );
+    case 'chips':
+      return h(
+        'ul',
+        { class: 'viz-chips' },
+        ...v.items.map((item, i) => setVars(h('li', {}, item), { '--i': String(i) })),
+      );
     case 'split':
       return h(
         'div',
@@ -381,7 +387,7 @@ function renderVisual(v: Visual): Element {
 export function textSizeClass(text: string): string {
   const longestWord = Math.max(...text.split(/\s+/).map((w) => [...w].length));
   if (longestWord > 13 || text.length > 30) return ' is-xlong';
-  if (longestWord > 9 || text.length > 16) return ' is-long';
+  if (longestWord > 7 || text.length > 16) return ' is-long';
   return '';
 }
 

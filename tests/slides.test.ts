@@ -27,10 +27,14 @@ describe('buildSlides', () => {
       'streak',
       'engagement',
       'creators',
+      'bestie',
       'rewatched',
       'searches',
+      'hashtags',
       'emojis',
       'split',
+      'topics',
+      'follow-back',
       'persona',
       'summary',
     ]);
@@ -49,7 +53,7 @@ describe('buildSlides', () => {
   it('adapts copy to the data', () => {
     const slides = buildSlides(
       bareStats({
-        counts: { watch: 1, like: 0, save: 0, share: 0, comment: 0, search: 1, post: 0, follow: 0 },
+        counts: { ...bareStats().counts, watch: 1, search: 1 },
         nightOwlShare: 0.5,
         peakDay: { date: 0, count: 1 },
         longestSession: { start: 0, end: 0, videos: 1, minutes: 1 },
@@ -68,7 +72,7 @@ describe('buildSlides', () => {
   it('describes engagement without watches and multi-search titles', () => {
     const slides = buildSlides(
       bareStats({
-        counts: { watch: 0, like: 3, save: 0, share: 0, comment: 0, search: 3, post: 0, follow: 0 },
+        counts: { ...bareStats().counts, like: 3, search: 3 },
         peakDay: { date: 0, count: 2 },
         topSearches: [{ label: 'cats', count: 3 }],
         platforms: ['tiktok', 'instagram'],
@@ -263,6 +267,67 @@ describe('buildSlides', () => {
     expect(buildSlides(bareStats()).find((s) => s.id === 'hour')!.body).toMatch(
       /your activity to waking/,
     );
+  });
+
+  it('builds the social slides with honest copy', () => {
+    const slides = buildSlides(
+      bareStats({
+        besties: [{ label: 'Maya', count: 1 }],
+        topHashtags: [{ label: 'booktok', count: 3 }],
+        topics: ['Cats'],
+        followBack: {
+          platform: 'instagram',
+          following: 10,
+          followers: 9,
+          mutual: 9,
+          notBack: 1,
+          examples: ['x.y'],
+        },
+      }),
+    );
+    const byId = Object.fromEntries(slides.map((s) => [s.id, s]));
+    expect(byId.bestie!.title).toBe('1 video traded in DMs');
+    expect(byId.hashtags!.bigText).toBe('#booktok');
+    expect(byId.hashtags!.visual).toEqual({
+      type: 'ranked',
+      items: [{ label: '#booktok', count: 3 }],
+    });
+    expect(byId.topics!.title).toBeUndefined();
+    expect(byId.topics!.visual).toEqual({ type: 'chips', items: [] });
+    expect(byId['follow-back']!.title).toBe('account you follow doesn’t follow you back');
+    expect(byId['follow-back']!.body).toBe(
+      'On Instagram you follow 10 and 9 follow you back. Most recent: @x.y.',
+    );
+    const many = buildSlides(
+      bareStats({
+        topics: ['A', 'B', 'C'],
+        followBack: {
+          platform: 'tiktok',
+          following: 3,
+          followers: 1,
+          mutual: 1,
+          notBack: 2,
+          examples: ['a', 'b'],
+        },
+      }),
+    );
+    const m = Object.fromEntries(many.map((s) => [s.id, s]));
+    expect(m.topics!.title).toBe('and 2 other topics');
+    expect(m['follow-back']!.title).toBe('accounts you follow don’t follow you back');
+    expect(m['follow-back']!.body).toMatch(/^On TikTok you follow 3/);
+    const none = buildSlides(
+      bareStats({
+        followBack: {
+          platform: 'tiktok',
+          following: 1,
+          followers: 1,
+          mutual: 1,
+          notBack: 0,
+          examples: [],
+        },
+      }),
+    );
+    expect(none.some((s) => s.id === 'follow-back')).toBe(false);
   });
 
   it('labels scopes', () => {

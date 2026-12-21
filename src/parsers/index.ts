@@ -1,8 +1,14 @@
 import { listEntries, readEntry, type SliceableBlob } from '../lib/zip';
 import type { Activity, Dataset, Platform } from '../types';
 import {
+  type DmThread,
   instagramKind,
   isInstagramProfile,
+  isInstagramThread,
+  isInstagramTopics,
+  parseInstagramThread,
+  parseInstagramTopics,
+  threadsToActivities,
   parseInstagramFile,
   parseInstagramProfile,
 } from './instagram';
@@ -32,9 +38,17 @@ const decoder = new TextDecoder('utf-8');
 interface Sink {
   activities: Activity[];
   usernames: Partial<Record<Platform, string>>;
+  topics: string[];
+  threads: DmThread[];
   sawHtml: boolean;
   bytesRead: number;
   limits: IngestLimits;
+  options: IngestOptions;
+}
+
+export interface IngestOptions {
+  /** Read who you traded videos with in DMs. Off unless the person opts in. */
+  includeDms?: boolean;
 }
 
 export interface IngestLimits {
@@ -42,11 +56,14 @@ export interface IngestLimits {
   maxTotalBytes: number;
 }
 
-function isRelevant(path: string): boolean {
+function isRelevant(path: string, options: IngestOptions): boolean {
   const lower = path.toLowerCase();
   if (lower.endsWith('/')) return false;
-  if (/(^|\/)(__macosx|messages|inbox)\//.test(lower)) return false;
+  if (/(^|\/)__macosx\//.test(lower)) return false;
+  if (/(^|\/)(messages|inbox)\//.test(lower))
+    return Boolean(options.includeDms) && isInstagramThread(path);
   return (
+    isInstagramTopics(path) ||
     /(^|\/)user_data(_tiktok)?\.json$/.test(lower) ||
     tiktokTxtKind(path) !== undefined ||
     instagramKind(path) !== undefined ||
@@ -66,6 +83,15 @@ function absorb(path: string, text: string, sink: Sink): void {
   } catch {
     return; // Not JSON we understand; ignore rather than fail the whole upload.
   }
+  if (isInstagramThread(path)) {
+    const thread = sink.options.includeDms ? parseInstagramThread(json) : undefined;
+    if (thread) sink.threads.push(thread);
+    return;
+  }
+  if (isInstagramTopics(path)) {
+    for (const t of parseInstagramTopics(json)) if (!sink.topics.includes(t)) sink.topics.push(t);
+    return;
+  }
   if (isInstagramProfile(path)) {
     const name = parseInstagramProfile(json);
     if (name) sink.usernames.instagram = name;
@@ -77,7 +103,7 @@ function absorb(path: string, text: string, sink: Sink): void {
     return;
   }
   if (looksLikeTikTok(json)) {
-    const { activities, username } = parseTikTokJson(json);
+    const { activities, username } = parseTikTokJson(json, sink.options);
     sink.activities.push(...activities);
     if (username) sink.usernames.tiktok = username;
   }
@@ -93,7 +119,11 @@ async function ingestOne(file: InputFile, sink: Sink): Promise<void> {
     const entries = await listEntries(file);
     if (entries.some((e) => /\.html?$/i.test(e.name))) sink.sawHtml = true;
     for (const entry of entries) {
-      if (!isRelevant(entry.name) || entry.uncompressedSize > sink.limits.maxEntryBytes) continue;
+      if (
+        !isRelevant(entry.name, sink.options) ||
+        entry.uncompressedSize > sink.limits.maxEntryBytes
+      )
+        continue;
       if (sink.bytesRead + entry.uncompressedSize > sink.limits.maxTotalBytes) continue;
       sink.bytesRead += entry.uncompressedSize;
       absorb(entry.name, decoder.decode(await readEntry(file, entry)), sink);
@@ -128,9 +158,19 @@ export async function ingestFiles(
   files: readonly InputFile[],
   onProgress?: (p: IngestProgress) => void,
   limits: IngestLimits = { maxEntryBytes: MAX_ENTRY_BYTES, maxTotalBytes: MAX_TOTAL_BYTES },
+  options: IngestOptions = {},
 ): Promise<Dataset> {
   if (files.length === 0) throw new IngestError('Choose at least one file to get started.');
-  const sink: Sink = { activities: [], usernames: {}, sawHtml: false, bytesRead: 0, limits };
+  const sink: Sink = {
+    activities: [],
+    usernames: {},
+    topics: [],
+    threads: [],
+    sawHtml: false,
+    bytesRead: 0,
+    limits,
+    options,
+  };
   for (const [i, file] of files.entries()) {
     onProgress?.({ file: file.name, done: i, total: files.length });
     try {
@@ -141,7 +181,7 @@ export async function ingestFiles(
   }
   onProgress?.({ file: '', done: files.length, total: files.length });
 
-  const activities = dedupe(sink.activities);
+  const activities = dedupe([...sink.activities, ...threadsToActivities(sink.threads)]);
   if (activities.length === 0) {
     throw new IngestError(
       sink.sawHtml
@@ -149,5 +189,7 @@ export async function ingestFiles(
         : 'We couldn’t find any TikTok or Instagram activity in those files. Upload the .zip export exactly as you downloaded it.',
     );
   }
-  return { activities, usernames: sink.usernames };
+  const data: Dataset = { activities, usernames: sink.usernames };
+  if (sink.topics.length > 0) data.topics = sink.topics;
+  return data;
 }

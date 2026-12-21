@@ -1,6 +1,20 @@
 export type Platform = 'tiktok' | 'instagram';
 
-export type Kind = 'watch' | 'like' | 'save' | 'share' | 'comment' | 'search' | 'post' | 'follow';
+export type Kind =
+  | 'watch'
+  | 'like'
+  | 'save'
+  | 'share'
+  | 'comment'
+  | 'search'
+  | 'post'
+  | 'follow'
+  /** Someone followed you (author = them). */
+  | 'follower'
+  /** A video traded in a one-to-one DM (author = the other person). Opt-in only. */
+  | 'dm'
+  /** A hashtag you searched or saved (text = tag, without "#"). */
+  | 'hashtag';
 
 export const KINDS: readonly Kind[] = [
   'watch',
@@ -11,6 +25,9 @@ export const KINDS: readonly Kind[] = [
   'search',
   'post',
   'follow',
+  'follower',
+  'dm',
+  'hashtag',
 ];
 
 /** One normalized thing you did, regardless of which app it came from. */
@@ -29,4 +46,6 @@ export interface Activity {
 export interface Dataset {
   activities: Activity[];
   usernames: Partial<Record<Platform, string>>;
+  /** Interest topics the app inferred about you (Instagram), with no dates. */
+  topics?: string[];
 }

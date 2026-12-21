@@ -19,6 +19,8 @@ export interface AppElements {
   ready: HTMLElement;
   story: HTMLElement;
   input: HTMLInputElement;
+  folderInput: HTMLInputElement;
+  dmOptIn: HTMLInputElement;
   dropzone: HTMLElement;
   status: HTMLElement;
   demoButtons: HTMLElement[];
@@ -36,10 +38,56 @@ export function findElements(root: ParentNode = document): AppElements {
     ready: query(root, '#ready'),
     story: query(root, '#story'),
     input: query(root, '#file-input'),
+    folderInput: query(root, '#folder-input'),
+    dmOptIn: query(root, '#dm-opt-in'),
     dropzone: query(root, '#dropzone'),
     status: query(root, '#status'),
     demoButtons: [...root.querySelectorAll<HTMLElement>('[data-action="demo"]')],
   };
+}
+
+/** A File, renamed to its path inside a chosen or dropped folder. */
+export function withPath(file: File, path = file.webkitRelativePath || file.name): InputFile {
+  return { name: path, size: file.size, slice: (start, end) => file.slice(start, end) };
+}
+
+type Entry = {
+  isFile: boolean;
+  isDirectory: boolean;
+  fullPath: string;
+  file?: (ok: (f: File) => void, fail: (e: unknown) => void) => void;
+  createReader?: () => {
+    readEntries: (ok: (entries: Entry[]) => void, fail: (e: unknown) => void) => void;
+  };
+};
+
+async function walkEntry(entry: Entry, out: InputFile[]): Promise<void> {
+  if (entry.isFile && entry.file) {
+    const file = await new Promise<File>((ok, fail) => entry.file!(ok, fail));
+    out.push(withPath(file, entry.fullPath.replace(/^\//, '')));
+  } else if (entry.isDirectory && entry.createReader) {
+    const reader = entry.createReader();
+    // readEntries returns batches until it returns an empty one.
+    for (;;) {
+      const batch = await new Promise<Entry[]>((ok, fail) => reader.readEntries(ok, fail));
+      if (batch.length === 0) break;
+      for (const child of batch) await walkEntry(child, out);
+    }
+  }
+}
+
+/** Files from a drop, walking into dropped folders where the browser allows it. */
+export async function filesFromDrop(dt: DataTransfer | null): Promise<InputFile[]> {
+  if (!dt) return [];
+  const entries = [...(dt.items ?? [])]
+    .map((item) => (item as { webkitGetAsEntry?: () => Entry | null }).webkitGetAsEntry?.())
+    .filter((e): e is Entry => Boolean(e));
+  if (entries.some((e) => e.isDirectory)) {
+    const out: InputFile[] = [];
+    for (const entry of entries) await walkEntry(entry, out);
+    return out;
+  }
+  return [...dt.files];
 }
 
 export interface App {
@@ -192,10 +240,15 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
       els.input.disabled = true;
       setStatus('Reading your export…', 'info');
       try {
-        const result = await ingestFiles(files, (p) => {
-          if (p.done < p.total && mine === generation)
-            setStatus(`Reading ${p.file} (${p.done + 1} of ${p.total})…`, 'info');
-        });
+        const result = await ingestFiles(
+          files,
+          (p) => {
+            if (p.done < p.total && mine === generation)
+              setStatus(`Reading ${p.file} (${p.done + 1} of ${p.total})…`, 'info');
+          },
+          undefined,
+          { includeDms: els.dmOptIn.checked },
+        );
         if (mine !== generation) return;
         dataset = result;
         setStatus('');
@@ -265,6 +318,12 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
   els.input.addEventListener('change', () => {
     if (els.input.files && els.input.files.length > 0) void app.handleFiles([...els.input.files]);
   });
+  els.folderInput.addEventListener('change', () => {
+    const files = [...(els.folderInput.files ?? [])];
+    els.folderInput.value = '';
+    // Keep each file's path inside the folder: Instagram files are recognised by it.
+    if (files.length > 0) void app.handleFiles(files.map((f) => withPath(f)));
+  });
   els.dropzone.addEventListener('dragover', (e) => {
     e.preventDefault();
     els.dropzone.classList.add('is-dragging');
@@ -273,8 +332,9 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
   els.dropzone.addEventListener('drop', (e) => {
     e.preventDefault();
     els.dropzone.classList.remove('is-dragging');
-    const files = e.dataTransfer?.files;
-    if (files && files.length > 0) void app.handleFiles([...files]);
+    void filesFromDrop(e.dataTransfer).then((files) => {
+      if (files.length > 0) void app.handleFiles(files);
+    });
   });
   for (const btn of els.demoButtons) btn.addEventListener('click', () => app.loadDemo());
 

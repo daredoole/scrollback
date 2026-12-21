@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   findUsername,
+  parseTikTokChats,
   profileUsername,
   looksLikeTikTok,
   parseTikTokDate,
@@ -131,5 +132,70 @@ describe('helpers', () => {
       url: 'https://www.tiktokv.com/share/video/6/',
       at: Date.UTC(2024, 4, 5, 22, 0, 20),
     });
+  });
+});
+
+describe('tiktok extras', () => {
+  const root = {
+    Activity: {
+      'Favorite Hashtags': {
+        FavoriteHashtagList: [
+          { Date: '2025-01-02 03:04:05', Link: 'https://www.tiktok.com/tag/book%20tok' },
+          { Date: '2025-01-02 03:04:06', HashtagName: '#plants' },
+          { Date: '2025-01-02 03:04:07', Link: 'https://www.tiktok.com/tag/%E0%A4%A' },
+          { Date: '2025-01-02 03:04:08', Link: 'https://www.tiktok.com/@someone' },
+          { Date: '2025-01-02 03:04:09' },
+        ],
+      },
+    },
+    'Profile and Settings': {
+      Follower: { FansList: [{ Date: '2025-02-01 00:00:00', UserName: 'fan.a' }] },
+    },
+    'Direct Messages': {
+      'Chat History': {
+        ChatHistory: {
+          'Chat History with maya:': [
+            {
+              Date: '2025-03-01 10:00:00',
+              From: 'me',
+              Content: 'https://www.tiktokv.com/share/video/1/',
+            },
+            {
+              Date: '2025-03-01 10:01:00',
+              From: 'maya',
+              Content: 'haha https://vm.tiktok.com/xyz/',
+            },
+            { Date: '2025-03-01 10:02:00', From: 'maya', Content: 'dinner at 8?' },
+            { Date: 'bad', From: 'maya', Content: 'https://www.tiktokv.com/share/video/2/' },
+            { From: 'maya' },
+            'junk',
+          ],
+          'Not a chat': [],
+        },
+      },
+    },
+  };
+
+  it('reads favorite hashtags and followers', () => {
+    const { activities } = parseTikTokJson(root);
+    expect(activities.filter((a) => a.kind === 'hashtag').map((a) => a.text)).toEqual([
+      'book tok',
+      'plants',
+      '%E0%A4%A',
+    ]);
+    expect(activities.find((a) => a.kind === 'follower')!.author).toBe('fan.a');
+  });
+
+  it('only reads DMs with consent, and only video links', () => {
+    expect(parseTikTokJson(root).activities.some((a) => a.kind === 'dm')).toBe(false);
+    const dms = parseTikTokJson(root, { includeDms: true }).activities.filter(
+      (a) => a.kind === 'dm',
+    );
+    expect(dms).toEqual([
+      { platform: 'tiktok', kind: 'dm', at: Date.UTC(2025, 2, 1, 10, 0), author: 'maya' },
+      { platform: 'tiktok', kind: 'dm', at: Date.UTC(2025, 2, 1, 10, 1), author: 'maya' },
+    ]);
+    expect(JSON.stringify(dms)).not.toContain('dinner');
+    expect(parseTikTokChats('nope')).toEqual([]);
   });
 });

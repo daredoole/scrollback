@@ -126,6 +126,59 @@ describe('ingestFiles', () => {
   });
 });
 
+describe('opt-in extras', () => {
+  const thread = (other: string) =>
+    json({
+      participants: [{ name: other }, { name: 'Me' }],
+      messages: [
+        {
+          sender_name: other,
+          timestamp_ms: 1_700_000_000_000,
+          share: { link: 'https://www.instagram.com/reel/a/' },
+        },
+        { sender_name: 'Me', timestamp_ms: 1_700_000_100_000, content: 'private words' },
+      ],
+    });
+  const zip = () =>
+    makeZip({
+      'your_instagram_activity/messages/inbox/maya_1/message_1.json': thread('Maya'),
+      'your_instagram_activity/messages/inbox/sam_2/message_1.json': thread('Sam'),
+      'your_instagram_activity/messages/inbox/sam_2/photos/a.jpg': 'x',
+      'preferences/your_topics/your_topics.json': json({
+        topics_your_topics: [{ string_map_data: { Name: { value: 'Cats' } } }],
+      }),
+      'preferences/your_topics/recommended_topics.json': json({
+        t: [
+          { string_map_data: { Name: { value: 'Cats' } } },
+          { title: 'Books', string_list_data: [] },
+        ],
+      }),
+      'ads_information/ads_and_topics/videos_watched.json': json(igVideosWatched),
+    });
+
+  it('skips DMs unless the person opts in', async () => {
+    const data = await ingestFiles([file('ig.zip', zip())]);
+    expect(data.activities.some((a) => a.kind === 'dm')).toBe(false);
+    expect(data.topics).toEqual(['Cats', 'Books']);
+  });
+
+  it('reads only video shares from DMs when opted in', async () => {
+    const data = await ingestFiles([file('ig.zip', zip())], undefined, undefined, {
+      includeDms: true,
+    });
+    const dms = data.activities.filter((a) => a.kind === 'dm');
+    expect(dms.map((a) => a.author).sort()).toEqual(['Maya', 'Sam']);
+    expect(JSON.stringify(data)).not.toContain('private words');
+  });
+
+  it('ignores a loose DM file without consent and has no topics key when there are none', async () => {
+    const loose = file('messages/inbox/maya/message_1.json', thread('Maya'));
+    const data = await ingestFiles([loose, file('user_data_tiktok.json', json(tiktokNew))]);
+    expect(data.activities.some((a) => a.kind === 'dm')).toBe(false);
+    expect('topics' in data).toBe(false);
+  });
+});
+
 describe('dedupe', () => {
   it('keys on every identifying field and sorts by time', () => {
     const a = act({ at: 2, url: 'u' });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { findElements, mountApp, type App } from '../src/app';
+import { filesFromDrop, findElements, mountApp, withPath, type App } from '../src/app';
 import { loadIndexHtml } from './dom-fixture';
 import { file, makeZip } from './helpers';
 import { tiktokNew } from './fixtures/tiktok';
@@ -207,6 +207,72 @@ describe('app', () => {
     expect(app.dataset).toBeNull();
     drag('drop', [tiktokFile()]);
     await vi.waitFor(() => expect(app.dataset).not.toBeNull());
+  });
+
+  it('reads an unzipped folder from the folder picker, keeping paths', async () => {
+    const inner = new File([JSON.stringify(tiktokNew)], 'user_data_tiktok.json');
+    Object.defineProperty(inner, 'webkitRelativePath', { value: 'export/user_data_tiktok.json' });
+    const picker = els().folderInput;
+    Object.defineProperty(picker, 'files', { configurable: true, value: [inner] });
+    picker.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(app.dataset).not.toBeNull());
+    Object.defineProperty(picker, 'files', { configurable: true, value: null });
+    picker.dispatchEvent(new Event('change'));
+    expect(withPath(inner).name).toBe('export/user_data_tiktok.json');
+    expect(withPath(new File(['x'], 'a.json')).name).toBe('a.json');
+    expect(await withPath(inner).slice(0, 1).arrayBuffer()).toBeInstanceOf(ArrayBuffer);
+  });
+
+  it('walks dropped folders', async () => {
+    const f = new File([JSON.stringify(tiktokNew)], 'user_data_tiktok.json');
+    const fileEntry = {
+      isFile: true,
+      isDirectory: false,
+      fullPath: '/dump/user_data_tiktok.json',
+      file: (ok: (f: File) => void) => ok(f),
+    };
+    let calls = 0;
+    const dirEntry = {
+      isFile: false,
+      isDirectory: true,
+      fullPath: '/dump',
+      createReader: () => ({
+        readEntries: (ok: (e: unknown[]) => void) =>
+          ok(
+            calls++ === 0 ? [fileEntry, { isFile: false, isDirectory: false, fullPath: '/x' }] : [],
+          ),
+      }),
+    };
+    const files = await filesFromDrop({
+      items: [{ webkitGetAsEntry: () => dirEntry }, { webkitGetAsEntry: () => null }, {}],
+      files: [],
+    } as unknown as DataTransfer);
+    expect(files.map((x) => x.name)).toEqual(['dump/user_data_tiktok.json']);
+    expect(await filesFromDrop(null)).toEqual([]);
+    const plain = await filesFromDrop({
+      items: [{ webkitGetAsEntry: () => fileEntry }],
+      files: [f],
+    } as unknown as DataTransfer);
+    expect(plain).toEqual([f]);
+    expect(await filesFromDrop({ files: [f] } as unknown as DataTransfer)).toEqual([f]);
+  });
+
+  it('passes the DM opt-in to the parser', async () => {
+    els().dmOptIn.checked = true;
+    const zip = makeZip({
+      'user_data_tiktok.json': JSON.stringify({
+        ...tiktokNew,
+        'Direct Messages': {
+          ChatHistory: {
+            'Chat History with maya:': [
+              { Date: '2025-03-01 10:00:00', Content: 'https://www.tiktokv.com/share/video/9/' },
+            ],
+          },
+        },
+      }),
+    });
+    await app.handleFiles([file('t.zip', zip)]);
+    expect(app.dataset!.activities.some((a) => a.kind === 'dm')).toBe(true);
   });
 
   it('shows friendly errors', async () => {

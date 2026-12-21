@@ -245,6 +245,13 @@ describe('renderSlide', () => {
     ICONS.medal.lines = saved;
   });
 
+  it('renders topic chips', () => {
+    const el = renderSlide({ ...base, visual: { type: 'chips', items: ['Cats', '<b>'] } });
+    const chips = [...el.querySelectorAll<HTMLElement>('.viz-chips li')];
+    expect(chips.map((c) => c.textContent)).toEqual(['Cats', '<b>']);
+    expect(chips[1]!.style.getPropertyValue('--i')).toBe('1');
+  });
+
   it('draws a progress ring', () => {
     const el = renderSlide({
       ...base,

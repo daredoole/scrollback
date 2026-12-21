@@ -13,7 +13,10 @@ const FILES: Array<[RegExp, Kind]> = [
   [/(liked_posts|liked_reels)\.json$/, 'like'],
   [/(saved_posts|saved_reels)\.json$/, 'save'],
   [/(post_comments(_\d+)?|reels_comments)\.json$/, 'comment'],
-  [/(word_or_phrase_searches|account_searches|profile_searches|tag_searches)\.json$/, 'search'],
+  [/tag_searches\.json$/, 'hashtag'],
+  [/(word_or_phrase_searches|account_searches|profile_searches)\.json$/, 'search'],
+  [/story_likes\.json$/, 'like'],
+  [/followers_and_following\/followers(_\d+)?\.json$/, 'follower'],
   [/(content|media)\/(reels|posts_\d+)\.json$/, 'post'],
   [/followers_and_following\/following\.json$/, 'follow'],
 ];
@@ -21,6 +24,16 @@ const FILES: Array<[RegExp, Kind]> = [
 export function instagramKind(path: string): Kind | undefined {
   const p = path.toLowerCase();
   return FILES.find(([re]) => re.test(p))?.[1];
+}
+
+/** Interest topics Instagram inferred about you; they carry no dates. */
+export function isInstagramTopics(path: string): boolean {
+  return /(your_topics|recommended_topics|reels_topics)\.json$/i.test(path);
+}
+
+/** One-to-one and group DM threads (read only when the person opts in). */
+export function isInstagramThread(path: string): boolean {
+  return /messages\/inbox\/[^/]+\/message_\d+\.json$/i.test(path);
 }
 
 export function isInstagramProfile(path: string): boolean {
@@ -179,14 +192,14 @@ export function parseInstagramRecord(kind: Kind, rec: Obj): Activity | undefined
     str(mapEntry(map, AUTHOR_KEYS)?.value) ??
     labelValue(rec.label_values, AUTHOR_KEYS)?.value ??
     (kind === 'post' ? undefined : str(rec.title)) ??
-    (kind === 'follow' ? str(firstListItem?.value) : undefined);
+    (kind === 'follow' || kind === 'follower' ? str(firstListItem?.value) : undefined);
   if (author) activity.author = author;
 
   const text =
     str(mapEntry(map, TEXT_KEYS)?.value) ??
     labelValue(rec.label_values, TEXT_KEYS)?.value ??
     (kind === 'post' ? str(rec.title) : undefined);
-  if (text) activity.text = text;
+  if (text) activity.text = kind === 'hashtag' ? text.replace(/^#+/, '') : text;
 
   const labelUrl = labelValue(rec.label_values, URL_KEYS);
   const url =
@@ -219,4 +232,73 @@ export function parseInstagramProfile(root: Json): string | undefined {
     if (name) return name;
   }
   return undefined;
+}
+
+const NAME_KEYS = ['name', 'nombre', 'nom', 'nome', 'isim', 'topic'].map(normalizeLabel);
+
+export function parseInstagramTopics(root: Json): string[] {
+  const records: Obj[] = [];
+  collectRecords(root, records);
+  const topics: string[] = [];
+  for (const rec of records) {
+    const list = Array.isArray(rec.string_list_data) ? rec.string_list_data : [];
+    const name =
+      str(mapEntry(rec.string_map_data, NAME_KEYS)?.value) ??
+      labelValue(rec.label_values, NAME_KEYS)?.value ??
+      str(rec.title) ??
+      str(list.find(isObj)?.value);
+    if (name && !topics.includes(name)) topics.push(name);
+  }
+  return topics;
+}
+
+/** The parts of a DM thread Scrollback needs: who is in it and when videos were traded. */
+export interface DmThread {
+  participants: string[];
+  /** One entry per shared video: who sent it and when (ms). Message text is never kept. */
+  shares: Array<{ sender: string; at: number }>;
+}
+
+const VIDEO_LINK = /instagram\.com\/(reels?|p)\/|tiktok(v)?\.com\//i;
+
+export function parseInstagramThread(root: Json): DmThread | undefined {
+  if (!isObj(root) || !Array.isArray(root.participants) || !Array.isArray(root.messages))
+    return undefined;
+  const participants = root.participants
+    .map((p) => (isObj(p) ? str(p.name) : undefined))
+    .filter((n): n is string => Boolean(n));
+  const shares: DmThread['shares'] = [];
+  for (const m of root.messages) {
+    if (!isObj(m) || typeof m.timestamp_ms !== 'number') continue;
+    const sender = str(m.sender_name);
+    const link = isObj(m.share) ? str(m.share.link) : undefined;
+    const content = typeof m.content === 'string' ? m.content : '';
+    if (sender && (VIDEO_LINK.test(link ?? '') || VIDEO_LINK.test(content)))
+      shares.push({ sender, at: m.timestamp_ms });
+  }
+  return { participants, shares };
+}
+
+/**
+ * Turns threads into "dm" activities with the other person as author. Your own
+ * display name is the one present in every one-to-one thread; group chats are skipped.
+ */
+export function threadsToActivities(threads: DmThread[]): Activity[] {
+  const pairs = threads.filter((t) => t.participants.length === 2);
+  if (pairs.length === 0) return [];
+  const seen = new Map<string, number>();
+  for (const t of pairs)
+    for (const p of new Set(t.participants)) seen.set(p, (seen.get(p) ?? 0) + 1);
+  const ranked = [...seen].sort((a, b) => b[1] - a[1]);
+  // Can't tell who "you" are when two names are equally common (e.g. a single thread).
+  if (ranked.length < 2 || ranked[0]![1] === ranked[1]![1]) return [];
+  const self = ranked[0]![0];
+  const out: Activity[] = [];
+  for (const t of pairs) {
+    const other = t.participants.find((p) => p !== self);
+    if (!other) continue;
+    for (const s of t.shares)
+      out.push({ platform: 'instagram', kind: 'dm', at: s.at, author: other });
+  }
+  return out;
 }

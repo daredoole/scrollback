@@ -5,6 +5,11 @@ import {
   parseInstagramFile,
   parseInstagramProfile,
   parseInstagramRecord,
+  isInstagramThread,
+  isInstagramTopics,
+  parseInstagramThread,
+  parseInstagramTopics,
+  threadsToActivities,
 } from '../src/parsers/instagram';
 import {
   igComments,
@@ -32,7 +37,11 @@ describe('instagramKind', () => {
     ['your_instagram_activity/media/reels.json', 'post'],
     ['your_instagram_activity/media/posts_1.json', 'post'],
     ['connections/followers_and_following/following.json', 'follow'],
-    ['connections/followers_and_following/followers_1.json', undefined],
+    ['connections/followers_and_following/followers_1.json', 'follower'],
+    ['connections/followers_and_following/followers.json', 'follower'],
+    ['your_instagram_activity/story_sticker_interactions/story_likes.json', 'like'],
+    ['logged_information/recent_searches/tag_searches.json', 'hashtag'],
+    ['some/other.json', undefined],
   ])('%s → %s', (path, kind) => {
     expect(instagramKind(path)).toBe(kind);
   });
@@ -163,5 +172,90 @@ describe('parseInstagramProfile', () => {
     expect(parseInstagramProfile(igProfile)).toBe('insta.me');
     expect(parseInstagramProfile(igProfileNew)).toBe('labelled.me');
     expect(parseInstagramProfile({ profile_user: [{ string_map_data: {} }] })).toBeUndefined();
+  });
+});
+
+describe('instagram extras', () => {
+  it('reads followers, hashtags and topics', () => {
+    expect(
+      parseInstagramFile('follower', [
+        { title: '', string_list_data: [{ value: 'fan.one', timestamp: 1_700_000_000 }] },
+      ]),
+    ).toEqual([
+      { platform: 'instagram', kind: 'follower', at: 1_700_000_000_000, author: 'fan.one' },
+    ]);
+    expect(
+      parseInstagramFile('hashtag', {
+        searches_hashtag: [{ string_map_data: { Search: { value: '#booktok', timestamp: 5 } } }],
+      })[0]!.text,
+    ).toBe('booktok');
+    expect(isInstagramTopics('preferences/your_topics/your_topics.json')).toBe(true);
+    expect(isInstagramTopics('x/recommended_topics.json')).toBe(true);
+    expect(
+      parseInstagramTopics({
+        topics_your_topics: [
+          { string_map_data: { Name: { value: 'Cats' } } },
+          { label_values: [{ label: 'Name', value: 'Dogs' }] },
+          { title: 'Cats', string_list_data: [] },
+          { string_list_data: [{ value: 'Books' }] },
+          { title: '', string_list_data: [] },
+        ],
+      }),
+    ).toEqual(['Cats', 'Dogs', 'Books']);
+  });
+
+  it('keeps only video shares from DM threads, never text', () => {
+    expect(
+      isInstagramThread('your_instagram_activity/messages/inbox/maya_123/message_1.json'),
+    ).toBe(true);
+    expect(isInstagramThread('messages/inbox/maya/photos/x.jpg')).toBe(false);
+    const thread = parseInstagramThread({
+      participants: [{ name: 'Maya' }, { name: 'Me' }, { nope: 1 }, 'x'],
+      messages: [
+        {
+          sender_name: 'Maya',
+          timestamp_ms: 10,
+          share: { link: 'https://www.instagram.com/reel/abc/' },
+        },
+        { sender_name: 'Me', timestamp_ms: 20, content: 'lol https://www.tiktok.com/@x/video/1' },
+        { sender_name: 'Me', timestamp_ms: 30, content: 'secret plans' },
+        { sender_name: 'Me', content: 'https://www.instagram.com/p/x/' },
+        { timestamp_ms: 40, share: { link: 'https://www.instagram.com/reel/x/' } },
+        'junk',
+      ],
+    })!;
+    expect(thread.participants).toEqual(['Maya', 'Me']);
+    expect(thread.shares).toEqual([
+      { sender: 'Maya', at: 10 },
+      { sender: 'Me', at: 20 },
+    ]);
+    expect(JSON.stringify(thread)).not.toContain('secret');
+    expect(parseInstagramThread({ participants: [] })).toBeUndefined();
+    expect(parseInstagramThread(null)).toBeUndefined();
+  });
+
+  it('works out who "you" are before naming a bestie', () => {
+    const t = (a: string, b: string, n = 1) => ({
+      participants: [a, b],
+      shares: Array.from({ length: n }, (_, i) => ({ sender: a, at: i })),
+    });
+    const acts = threadsToActivities([
+      t('Maya', 'Me', 2),
+      t('Me', 'Sam'),
+      { participants: ['Me', 'A', 'B'], shares: [{ sender: 'A', at: 1 }] },
+    ]);
+    expect(acts.map((a) => a.author)).toEqual(['Maya', 'Maya', 'Sam']);
+    expect(acts[0]).toEqual({ platform: 'instagram', kind: 'dm', at: 0, author: 'Maya' });
+    // A single thread is ambiguous: say nothing rather than guess.
+    expect(threadsToActivities([t('Maya', 'Me')])).toEqual([]);
+    expect(threadsToActivities([])).toEqual([]);
+    // A thread with yourself only has no "other" person.
+    expect(
+      threadsToActivities([
+        t('Me', 'Sam'),
+        t('Me', 'Leo'),
+        { participants: ['Me', 'Me'], shares: [{ sender: 'Me', at: 1 }] },
+      ]).map((a) => a.author),
+    ).toEqual(['Sam', 'Leo']);
   });
 });

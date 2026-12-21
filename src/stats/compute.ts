@@ -53,6 +53,21 @@ export interface WrappedStats {
   topWords: Ranked[];
   topEmojis: Ranked[];
   mostRewatched: { url: string; count: number } | null;
+  topHashtags: Ranked[];
+  /** People you traded the most videos with in DMs (opt-in data only). */
+  besties: Ranked[];
+  /** Who you follow vs who follows you, on the app with the biggest following list. */
+  followBack: {
+    platform: Platform;
+    following: number;
+    followers: number;
+    mutual: number;
+    notBack: number;
+    /** A few accounts you follow that don't follow you back, most recent first. */
+    examples: string[];
+  } | null;
+  /** Topics the app thinks you're into (Instagram). */
+  topics: string[];
   persona: Persona;
 }
 
@@ -65,7 +80,47 @@ export const TAIL_MS = 20_000;
 /** Revisits of the same video closer together than this count as one watch. */
 export const REWATCH_GAP_MS = 30 * 60_000;
 /** Kinds that reflect time in the feed (follows and your own posts don't). */
-const ENGAGED: ReadonlySet<Kind> = new Set(['watch', 'like', 'save', 'share', 'comment', 'search']);
+const ENGAGED: ReadonlySet<Kind> = new Set([
+  'watch',
+  'like',
+  'save',
+  'share',
+  'comment',
+  'search',
+  'hashtag',
+]);
+/** Authors on these are friends or followers, not creators you watch. */
+const NOT_CREATORS: ReadonlySet<Kind> = new Set(['follow', 'follower', 'dm']);
+
+/** Follow lists are a snapshot of now, so they use the whole dataset, not the chosen year. */
+export function followBackReport(activities: readonly Activity[]): WrappedStats['followBack'] {
+  let best: WrappedStats['followBack'] = null;
+  for (const platform of ['tiktok', 'instagram'] as const) {
+    const following = new Map<string, number>();
+    const followers = new Set<string>();
+    for (const a of activities) {
+      if (a.platform !== platform || !a.author) continue;
+      const key = a.author.toLowerCase();
+      if (a.kind === 'follow') following.set(key, Math.max(following.get(key) ?? 0, a.at));
+      else if (a.kind === 'follower') followers.add(key);
+    }
+    if (following.size === 0 || followers.size === 0) continue;
+    if (best && best.following >= following.size) continue;
+    const notBack = [...following].filter(([name]) => !followers.has(name));
+    best = {
+      platform,
+      following: following.size,
+      followers: followers.size,
+      mutual: following.size - notBack.length,
+      notBack: notBack.length,
+      examples: notBack
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([name]) => name),
+    };
+  }
+  return best;
+}
 /** One swipe ≈ one phone screen height. */
 export const SWIPE_METERS = 0.15;
 
@@ -224,7 +279,7 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
   // Your own handle shows up as the "owner" of posts you commented on: that's not a favorite creator.
   const self = new Set(Object.values(dataset.usernames).map((u) => (u as string).toLowerCase()));
   const creatorSource = acts.filter(
-    (a) => a.author && a.kind !== 'follow' && !self.has((a.author as string).toLowerCase()),
+    (a) => a.author && !NOT_CREATORS.has(a.kind) && !self.has((a.author as string).toLowerCase()),
   );
   const topCreators = topCounts(
     creatorSource.map((a) => a.author as string),
@@ -319,6 +374,22 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     topWords,
     topEmojis,
     mostRewatched,
+    topHashtags: topCounts(
+      acts.flatMap((a) =>
+        a.kind === 'hashtag' && a.text
+          ? [a.text.toLowerCase()]
+          : a.kind === 'search' && a.text?.startsWith('#')
+            ? [a.text.slice(1).toLowerCase()]
+            : [],
+      ),
+      5,
+    ).map(({ value, count }) => ({ label: value, count })),
+    besties: topCounts(
+      acts.filter((a) => a.kind === 'dm' && a.author).map((a) => a.author as string),
+      3,
+    ).map(({ value, count }) => ({ label: value, count })),
+    followBack: followBackReport(dataset.activities),
+    topics: (dataset.topics ?? []).slice(0, 12),
     persona,
   };
   if (username) stats.username = username;

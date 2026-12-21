@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   REWATCH_GAP_MS,
+  followBackReport,
   availableYears,
   buildSessions,
   computeStats,
@@ -240,6 +241,74 @@ describe('accuracy guards', () => {
     );
     expect(s.byHour.reduce((a, b) => a + b, 0)).toBe(1);
     expect(s.topHour).toBe(8);
+  });
+});
+
+describe('social extras', () => {
+  it('reports who doesn’t follow back, newest first, on the bigger list', () => {
+    const report = followBackReport([
+      act({ at: 1, kind: 'follow', platform: 'instagram', author: 'Mutual' }),
+      act({ at: 2, kind: 'follow', platform: 'instagram', author: 'old.crush' }),
+      act({ at: 9, kind: 'follow', platform: 'instagram', author: 'new.crush' }),
+      act({ at: 9, kind: 'follow', platform: 'instagram', author: 'new.crush' }),
+      act({ at: 3, kind: 'follower', platform: 'instagram', author: 'mutual' }),
+      act({ at: 3, kind: 'follower', platform: 'instagram', author: 'fan' }),
+      act({ at: 3, kind: 'follow', platform: 'tiktok', author: 'x' }),
+      act({ at: 3, kind: 'follower', platform: 'tiktok', author: 'x' }),
+      act({ at: 3, kind: 'follow', platform: 'tiktok' }),
+      act({ at: 3, kind: 'like', platform: 'instagram', author: 'z' }),
+    ]);
+    expect(report).toEqual({
+      platform: 'instagram',
+      following: 3,
+      followers: 2,
+      mutual: 1,
+      notBack: 2,
+      examples: ['new.crush', 'old.crush'],
+    });
+    expect(followBackReport([act({ at: 1, kind: 'follow', author: 'a' })])).toBeNull();
+    // The app where you follow more accounts wins.
+    const tiktokBigger = followBackReport([
+      act({ at: 1, kind: 'follow', author: 'a' }),
+      act({ at: 1, kind: 'follow', author: 'b' }),
+      act({ at: 1, kind: 'follower', author: 'a' }),
+      act({ at: 1, kind: 'follow', platform: 'instagram', author: 'c' }),
+      act({ at: 1, kind: 'follower', platform: 'instagram', author: 'c' }),
+    ]);
+    expect(tiktokBigger!.platform).toBe('tiktok');
+  });
+
+  it('ranks hashtags, besties and topics without treating friends as creators', () => {
+    const s = computeStats(
+      {
+        activities: [
+          act({ at: 1, kind: 'hashtag', text: 'BookTok' }),
+          act({ at: 2, kind: 'hashtag', text: 'booktok' }),
+          act({ at: 3, kind: 'search', text: '#plants' }),
+          act({ at: 4, kind: 'search', text: 'plants' }),
+          act({ at: 5, kind: 'hashtag' }),
+          act({ at: 6, kind: 'dm', author: 'Maya' }),
+          act({ at: 7, kind: 'dm', author: 'Maya' }),
+          act({ at: 8, kind: 'dm', author: 'Sam' }),
+          act({ at: 9, kind: 'dm' }),
+          act({ at: 10, kind: 'follower', author: 'fan' }),
+        ],
+        usernames: {},
+        topics: Array.from({ length: 15 }, (_, i) => `t${i}`),
+      },
+      'all',
+    );
+    expect(s.topHashtags).toEqual([
+      { label: 'booktok', count: 2 },
+      { label: 'plants', count: 1 },
+    ]);
+    expect(s.besties).toEqual([
+      { label: 'Maya', count: 2 },
+      { label: 'Sam', count: 1 },
+    ]);
+    expect(s.topCreators).toEqual([]);
+    expect(s.topics).toHaveLength(12);
+    expect(computeStats({ activities: [act({ at: 1 })], usernames: {} }, 'all').topics).toEqual([]);
   });
 });
 

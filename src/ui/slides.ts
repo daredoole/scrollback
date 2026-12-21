@@ -41,6 +41,7 @@ export type Visual =
   | { type: 'ranked'; items: Ranked[] }
   | { type: 'grid'; items: Array<{ label: string; value: number }> }
   | { type: 'emojis'; items: string[] }
+  | { type: 'chips'; items: string[] }
   | { type: 'split'; items: Array<{ label: string; value: number; share: number }> }
   | { type: 'link'; url: string; label: string };
 
@@ -301,6 +302,18 @@ export function buildSlides(s: WrappedStats): Slide[] {
     });
   }
 
+  if (s.besties.length > 0) {
+    const top = s.besties[0] as Ranked;
+    slides.push({
+      id: 'bestie',
+      eyebrow: 'Your video bestie',
+      bigText: top.label,
+      title: `${plural(top.count, 'video')} traded in DMs`,
+      body: 'Counted from the video links in your one-to-one chats. Message text was never read into the story.',
+      visual: { type: 'ranked', items: s.besties },
+    });
+  }
+
   if (s.mostRewatched) {
     slides.push({
       id: 'rewatched',
@@ -322,6 +335,20 @@ export function buildSlides(s: WrappedStats): Slide[] {
           ? `and ${plural(s.counts.search - 1, 'other search', 'other searches')}`
           : undefined,
       visual: { type: 'ranked', items: s.topSearches },
+    });
+  }
+
+  if (s.topHashtags.length > 0) {
+    const top = s.topHashtags[0] as Ranked;
+    slides.push({
+      id: 'hashtags',
+      eyebrow: 'Your hashtags',
+      bigText: `#${top.label}`,
+      title: 'was the tag you kept coming back to',
+      visual: {
+        type: 'ranked',
+        items: s.topHashtags.map((h) => ({ label: `#${h.label}`, count: h.count })),
+      },
     });
   }
 
@@ -351,6 +378,31 @@ export function buildSlides(s: WrappedStats): Slide[] {
           share: s.platformSplit[p] / total,
         })),
       },
+    });
+  }
+
+  if (s.topics.length > 0) {
+    slides.push({
+      id: 'topics',
+      eyebrow: 'The algorithm thinks you’re into',
+      bigText: s.topics[0] as string,
+      title: s.topics.length > 1 ? `and ${plural(s.topics.length - 1, 'other topic')}` : undefined,
+      body: 'Straight from the interest topics in your Instagram export. Agree?',
+      visual: { type: 'chips', items: s.topics.slice(1, 10) },
+    });
+  }
+
+  if (s.followBack && s.followBack.notBack > 0) {
+    const f = s.followBack;
+    slides.push({
+      id: 'follow-back',
+      eyebrow: 'The follow-back report',
+      big: { value: f.notBack },
+      title:
+        f.notBack === 1
+          ? 'account you follow doesn’t follow you back'
+          : 'accounts you follow don’t follow you back',
+      body: `On ${PLATFORM_LABEL[f.platform].replace(' Reels', '')} you follow ${formatInt(f.following)} and ${formatInt(f.mutual)} follow you back. Most recent: ${f.examples.map((e) => `@${e}`).join(', ')}.`,
     });
   }
 
