@@ -31,7 +31,7 @@ describe('format', () => {
   });
 
   it('formats durations', () => {
-    expect(formatDuration(0.2)).toBe('1 minute');
+    expect(formatDuration(0.2)).toBe('12 s');
     expect(formatDuration(45)).toBe('45 minutes');
     expect(formatDuration(120)).toBe('2h');
     expect(formatDuration(135)).toBe('2h 15m');
@@ -39,7 +39,7 @@ describe('format', () => {
 
   it('chooses watch-time units and comparisons', () => {
     expect(watchTime(30)).toEqual({ value: 30, unit: 'minutes' });
-    expect(watchTime(0.1)).toEqual({ value: 1, unit: 'minutes' });
+    expect(watchTime(0.1)).toEqual({ value: 6, unit: 'seconds' });
     expect(watchTime(600)).toEqual({ value: 10, unit: 'hours' });
     expect(watchComparison(60 * 72)).toMatch(/3 full days\. Or 36 movies/);
     expect(watchComparison(60 * 10)).toMatch(/5 feature films/);

@@ -49,7 +49,7 @@ describe('summary content', () => {
     ).toEqual({
       id: 'time',
       label: 'Minutes scrolled',
-      value: '30',
+      value: '≈ 30',
     });
     const items = summaryItems(bareStats({ total: 9, counts: { ...bareStats().counts, like: 4 } }));
     expect(items).toEqual([
@@ -201,7 +201,7 @@ describe('share studio options', () => {
   it('offers every stat the data supports', () => {
     expect(statCatalog(rich()).map((i) => [i.id, i.value])).toEqual([
       ['watched', '10'],
-      ['time', '10'],
+      ['time', '≈ 10'],
       ['hour', '12 AM'],
       ['streak', '1d'],
       ['likes', '2'],

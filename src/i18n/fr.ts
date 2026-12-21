@@ -1,6 +1,27 @@
 import type { Catalog } from '.';
 
 const fr: Catalog = {
+  'est.record': 'Record de vues en 60 min · début',
+  'est.preview': 'Vérifie les noms et recherches avant d’enregistrer cette image.',
+  'unit.seconds': 'secondes',
+  'est.range': 'Fourchette estimée',
+  'est.basis': 'Selon ton rythme. La fourchette montre l’effet des hypothèses.',
+  'est.sparse': 'Historique limité. Au moins une appli utilise 20 s pour la dernière vue.',
+  'est.params':
+    '{n} intervalles courts · dernière vue {tail} s · plafond {cap} s · pause {gap} min',
+  'est.learned': 'Personnalisé',
+  'est.default': 'Valeurs par défaut',
+  'est.signals':
+    'Vues supplémentaires au même instant : {ties}. Vues finales ou avant une longue pause : {tails}.',
+  'est.check': 'Comparer au temps d’écran',
+  'est.reference':
+    'Mêmes dates et applis. Le total peut inclure les messages et autres activités. Comparaison temporaire.',
+  'est.device': 'Minutes sur l’appareil',
+  'est.diff': 'Estimation moins appareil',
+  'est.rapid': 'Vue suivante sous 3 s',
+  'est.switches': 'Changements d’appli en 10 min',
+  'est.rangeInfo':
+    'La fourchette fait varier le plafond et la dernière vue de ±50 %, jusqu’à 180 s. Ce n’est pas un intervalle de confiance.',
   'x.skipped':
     'Importation incomplète. Fichiers ignorés pour JSON invalide ou taille excessive : {n}.',
   'lab.report': 'Rapport d’importation',
@@ -50,14 +71,15 @@ const fr: Catalog = {
   'x.sessions': 'Sessions',
   'x.binges': 'Sessions ≥ 60 min',
   'x.trend': 'Évolution annuelle',
-  'x.delta': 'Vues et variation sur un an. La couverture peut fausser la comparaison.',
+  'x.delta':
+    'Variation pour les mêmes applis avec 10 jours de vues par an, dates proches (±7 jours) et aucun fichier ignoré. Des lacunes restent possibles.',
   'x.single': 'Importez une autre année pour comparer.',
   'x.compare': 'Couverture par appli',
   'x.coverage':
     'Dates de la première et dernière vue. Les vides et zéros peuvent indiquer des données manquantes. Les deux applis sont affichées sans filtre.',
   'x.method': 'Méthode de calcul',
   'x.math':
-    'En heure locale, nous comptons vues, mentions J’aime, enregistrements, partages, commentaires, recherches et hashtags. Chaque appli regroupe les vues espacées de 10 minutes maximum. Nous comptons jusqu’à 3 minutes par intervalle et 20 secondes pour la dernière vue. Les durées simultanées ne comptent qu’une fois. Les cinq sessions les plus longues indiquent début, vues et minutes estimées.',
+    'Heure locale. Avec 20 intervalles de 1–180 s par appli dans tout l’import, la médiane estime la dernière vue et le triple du 75e centile fixe le plafond. Les longues pauses réduisent l’estimation. Chevauchements comptés une fois. Le calendrier inclut vues, mentions J’aime, enregistrements, partages, commentaires, recherches et hashtags.',
   'doc.title': 'Scrollback · Ton année en scroll, pour TikTok et Instagram Reels',
   'doc.description':
     'Un Wrapped privé et open source pour tes données TikTok et Instagram Reels. Dépose ton export et revis ton année en scroll. Tout se passe dans ton navigateur. Rien n’est envoyé.',
@@ -212,8 +234,7 @@ const fr: Catalog = {
     one: '# interaction en une seule journée',
     other: '# interactions en une seule journée',
   },
-  'peak.body':
-    'Ta plus longue série ce jour-là a duré {duration} : {videos} sans pause de plus de 10 minutes.',
+  'peak.body': 'Ta plus longue session commencée ce jour a duré environ {duration} pour {videos}.',
   'peak.mystery': 'Que s’est-il passé ce jour-là ? Toi seul le sais.',
   'calendar.aria': '{title} : activité par jour, maximum le {day}',
   'streak.eyebrow': 'Toujours là',
@@ -440,14 +461,14 @@ const fr: Catalog = {
     'Oui. Scrollback lit les Reels et vidéos regardés, les j’aime (y compris sur les stories), les enregistrements, commentaires, recherches, abonnés, abonnements, centres d’intérêt et tes propres Reels publiés depuis un export JSON Instagram. Dépose TikTok et Instagram ensemble pour une story combinée.',
   'faq.time.q': 'Comment le temps de visionnage est-il calculé ?',
   'faq.time.a':
-    'Aucune des deux applis n’exporte la durée de visionnage : Scrollback l’estime à partir des écarts entre les vidéos de chaque session, avec un plafond de trois minutes par vidéo. C’est une estimation, mais une bonne.',
+    'Les horaires permettent une estimation. Pauses et lacunes empêchent une mesure exacte. Explorer affiche les hypothèses et la fourchette.',
   'faq.count.q': 'Comment tout est-il compté exactement ?',
   'faq.count.watched': 'Les vidéos regardées',
   'faq.count.watchedBody':
-    'viennent de l’historique de chaque appli. Revenir sur la même vidéo en moins de 30 minutes compte une fois.',
+    'compte les entrées distinctes. Seul le classement des rediffusions regroupe les vues de la même vidéo pendant 30 minutes après une visite comptée.',
   'faq.count.time': 'Le temps de scroll',
   'faq.count.timeBody':
-    'est estimé par appli : une session se termine après une pause de 10 minutes, et aucune vidéo ne compte plus de 3 minutes.',
+    'utilise le rythme par appli si disponible, des pauses de 3–10 min et jusqu’à 3 min par vue. Chevauchements comptés une fois.',
   'faq.count.thumb': 'La distance du pouce',
   'faq.count.thumbBody': 'suppose un swipe de 15 cm par vidéo.',
   'faq.count.hours': 'Les heures et les jours',

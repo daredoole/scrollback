@@ -2228,3 +2228,36 @@ a.viz-link::after {
   --c3: #333;
   --c4: #090909;
 }
+.slide-preview {
+  margin: auto;
+  width: min(94vw, 410px);
+  max-height: 96dvh;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: #171325;
+  color: var(--fg);
+  border-radius: 22px;
+  text-align: center;
+}
+.slide-preview::backdrop {
+  background: #070510e8;
+}
+.slide-preview canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: 62dvh;
+  margin: auto;
+  border-radius: 14px;
+  object-fit: contain;
+}
+.slide-preview p {
+  font-size: 14px;
+  margin: 12px 0;
+}
+.slide-preview div {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}

@@ -1,3 +1,5 @@
+import { prepareViewing } from './viewing';
+export { buildSessions, watchSummary, MAX_VIDEO_MS, SESSION_GAP_MS, TAIL_MS } from './viewing';
 import { emojis, topCounts, words } from '../lib/text';
 import { KINDS, type Activity, type Dataset, type Kind, type Platform } from '../types';
 import { choosePersona, type Persona } from './persona';
@@ -73,12 +75,6 @@ export interface WrappedStats {
   personaReason: string;
 }
 
-/** Viewing breaks longer than this start a new session. */
-export const SESSION_GAP_MS = 10 * 60_000;
-/** A single video never counts for more than this, even if you paused. */
-export const MAX_VIDEO_MS = 3 * 60_000;
-/** Assumed time spent on the last video of a session. */
-export const TAIL_MS = 20_000;
 /** Revisits of the same video closer together than this count as one watch. */
 export const REWATCH_GAP_MS = 30 * 60_000;
 /** Kinds that reflect time in the feed (follows and your own posts don't). */
@@ -152,26 +148,6 @@ export function span(items: readonly Activity[]): { first: number; last: number 
 const argmax = (values: number[]): number =>
   values.reduce((best, v, i, arr) => (v > (arr[best] as number) ? i : best), 0);
 
-export function buildSessions(times: readonly number[]): Session[] {
-  const sessions: Session[] = [];
-  let current: Session | null = null;
-  let ms = 0;
-  for (const t of times) {
-    if (current && t - current.end <= SESSION_GAP_MS) {
-      ms += Math.min(t - current.end, MAX_VIDEO_MS);
-      current.end = t;
-      current.videos++;
-    } else {
-      if (current) current.minutes = (ms + TAIL_MS) / 60_000;
-      current = { start: t, end: t, videos: 1, minutes: 0 };
-      ms = 0;
-      sessions.push(current);
-    }
-  }
-  if (current) current.minutes = (ms + TAIL_MS) / 60_000;
-  return sessions;
-}
-
 export function longestStreak(dayStarts: readonly number[]): {
   days: number;
   start: number;
@@ -202,34 +178,6 @@ function share(hours: number[], from: number, to: number, total: number): number
 
 function videoKey(url: string): string {
   return /\/video\/(\d+)/.exec(url)?.[1] ?? /\/(?:reel|p)\/([\w-]+)/.exec(url)?.[1] ?? url;
-}
-
-/** Merge individual viewing intervals, leaving capped idle gaps empty. */
-export function watchSummary(watches: readonly Activity[]) {
-  const intervals: Array<[number, number]> = [];
-  const sessions = (['tiktok', 'instagram'] as const).flatMap((platform) => {
-    const times = watches
-      .filter((a) => a.platform === platform)
-      .map((a) => a.at)
-      .sort((a, b) => a - b);
-    times.forEach((start, i) => {
-      const gap = (times[i + 1] ?? Infinity) - start;
-      intervals.push([
-        start,
-        start + (gap <= SESSION_GAP_MS ? Math.min(gap, MAX_VIDEO_MS) : TAIL_MS),
-      ]);
-    });
-    return buildSessions(times).map((s) => ({ ...s, platform }));
-  });
-  const merged: Array<[number, number]> = [];
-  let end = -Infinity,
-    ms = 0;
-  for (const [a, b] of intervals.sort((a, b) => a[0] - b[0])) {
-    if (b > Math.max(end, a)) merged.push([Math.max(end, a), b]);
-    ms += Math.max(0, b - Math.max(end, a));
-    end = Math.max(end, b);
-  }
-  return { sessions, minutes: ms / 60000, intervals: merged };
 }
 
 export function creatorRanks(rows: readonly Activity[], users: Dataset['usernames']) {
@@ -280,7 +228,9 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     if (!peakDay || count > peakDay.count) peakDay = { date, count };
   }
 
-  const { sessions, minutes: watchMinutes } = watchSummary(watches);
+  const view = prepareViewing(dataset.activities);
+  const { sessions, minutes: watchMinutes } =
+    scope === 'all' ? view() : view(+new Date(scope, 0, 1), +new Date(scope + 1, 0, 1));
   let longestSession: Session | null = null;
   let peakDaySession: Session | null = null;
 
@@ -420,7 +370,7 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
       acts.filter((a) => a.kind === 'dm' && a.author).map((a) => a.author as string),
       3,
     ).map(({ value, count }) => ({ label: value, count })),
-    followBack: followBackReport(dataset.activities),
+    followBack: dataset.skippedFiles ? null : followBackReport(dataset.activities),
     topics: (dataset.topics ?? []).slice(0, 12),
     persona,
     personaReason,

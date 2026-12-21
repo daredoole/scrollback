@@ -104,7 +104,25 @@ export function patterns(
       const d = new Date(a.at);
       cells[((d.getDay() + 6) % 7) * 24 + d.getHours()]![1]++;
     }
-  const hours = chart(t('lab.hour'), cells, 'hours', () => {});
+  const drill = h('div', { class: 'hour-days' });
+  const hours = chart(t('lab.hour'), cells, 'hours', (i) => {
+    const hits = [...daily]
+      .map(([day, rows]) => ({
+        day,
+        count: rows.filter((a) => {
+          const d = new Date(a.at);
+          return ((d.getDay() + 6) % 7) * 24 + d.getHours() === i;
+        }).length,
+      }))
+      .filter((d) => d.count)
+      .sort((a, b) => b.count - a.count);
+    drill.replaceChildren(
+      ...hits.map((hit) =>
+        action(formatDate(hit.day) + ' · ' + formatInt(hit.count), () => pick(new Date(hit.day))),
+      ),
+    );
+  });
+
   const monthNames = months();
   const totals = monthNames.map(() => 0);
   for (const [start, end] of intervals) {
@@ -128,6 +146,7 @@ export function patterns(
       ...[0, 6, 12, 18, 23].map((n) => h('span', {}, formatHour(n))),
     ),
     h('small', {}, labels[0] + ' ↓ ' + labels[6]),
+    drill,
   );
   annual.append(
     h('div', { class: 'axis' }, ...monthNames.map((m) => h('span', {}, m.slice(0, 3)))),
@@ -195,7 +214,13 @@ export function creators(rows: Activity[], data: Dataset) {
 }
 
 type Sessions = ReturnType<typeof watchSummary>['sessions'];
-export function insights(rows: Activity[], data: Dataset, sessions: Sessions, minutes: number) {
+export function insights(
+  rows: Activity[],
+  data: Dataset,
+  sessions: Sessions,
+  minutes: number,
+  switches: number,
+) {
   const watches = rows.filter((a) => a.kind === 'watch').sort((a, b) => a.at - b.at);
 
   const panel = h('section', {}, h('h3', {}, t('lab.insights')), h('p', {}, t('lab.enough')));
@@ -206,6 +231,25 @@ export function insights(rows: Activity[], data: Dataset, sessions: Sessions, mi
     let gap = 0;
     for (let i = 1; i < watches.length; i++)
       gap = Math.max(gap, watches[i]!.at - watches[i - 1]!.at);
+    // A half-open rolling window handles sessions that straddle a clock hour.
+    let left = 0,
+      peak = 0,
+      peakAt = 0;
+    for (let i = 0; i < watches.length; i++) {
+      while (watches[i]!.at - watches[left]!.at >= 3600000) left++;
+      if (i - left + 1 > peak) {
+        peak = i - left + 1;
+        peakAt = watches[left]!.at;
+      }
+    }
+    const stamp = new Intl.DateTimeFormat(intlLocale(), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    add(t('est.record'), formatInt(peak) + ' · ' + stamp.format(peakAt));
+    if (new Set(watches.map((w) => w.platform)).size > 1)
+      add(t('est.switches'), formatInt(switches));
+    add(t('est.rapid'), formatInt(sessions.reduce((n, s) => n + s.rapid, 0)));
     add(t('lab.weekend'), percent(weekends / watches.length));
     add(t('lab.pace'), formatDecimal((minutes * 60) / watches.length));
     add(
@@ -338,7 +382,11 @@ export function timeline(ranked: Sessions) {
               ' · ' +
               t('stat.watched') +
               ' ' +
-              formatInt(s.videos),
+              formatInt(s.videos) +
+              ' · ' +
+              t('est.rapid') +
+              ' ' +
+              formatInt(s.rapid),
           ),
         ),
       );

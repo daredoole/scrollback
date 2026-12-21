@@ -1,6 +1,26 @@
 import type { Catalog } from '.';
 
 const es: Catalog = {
+  'est.record': 'Más vistas en 60 min · inicio',
+  'est.preview': 'Revisa los nombres y búsquedas antes de guardar esta imagen.',
+  'unit.seconds': 'segundos',
+  'est.range': 'Rango estimado',
+  'est.basis': 'Basado en tu ritmo. El rango muestra el efecto de los supuestos.',
+  'est.sparse': 'Historial limitado. Al menos una app usa 20 s para la última vista.',
+  'est.params': '{n} intervalos cortos · última vista {tail} s · límite {cap} s · pausa {gap} min',
+  'est.learned': 'Personalizado',
+  'est.default': 'Valores predeterminados',
+  'est.signals':
+    'Vistas adicionales con la misma hora: {ties}. Vistas finales o antes de una pausa larga: {tails}.',
+  'est.check': 'Comparar con tiempo de pantalla',
+  'est.reference':
+    'Usa las mismas fechas y apps. El dispositivo puede incluir mensajes y otras actividades. Comparación temporal.',
+  'est.device': 'Minutos del dispositivo',
+  'est.diff': 'Estimación menos dispositivo',
+  'est.rapid': 'Siguiente vista en 3 s',
+  'est.switches': 'Cambios de app en 10 min',
+  'est.rangeInfo':
+    'El rango varía el límite y la última vista un ±50 %, hasta 180 s. No es un intervalo de confianza.',
   'x.skipped':
     'Importación incompleta. Archivos omitidos por JSON no válido o tamaño excesivo: {n}.',
   'lab.report': 'Informe de importación',
@@ -50,14 +70,15 @@ const es: Catalog = {
   'x.sessions': 'Sesiones',
   'x.binges': 'Sesiones ≥ 60 min',
   'x.trend': 'Evolución anual',
-  'x.delta': 'Vistas y cambio frente al año anterior. La cobertura puede alterar la comparación.',
+  'x.delta':
+    'Variación solo con las mismas apps, 10 días de vistas por año, fechas similares (±7 días) y sin archivos omitidos. Puede haber lagunas.',
   'x.single': 'Importa otro año para comparar.',
   'x.compare': 'Cobertura por app',
   'x.coverage':
     'Fechas de la primera y última vista. Los huecos y ceros pueden indicar datos ausentes. Se muestran ambas apps sin aplicar el filtro.',
   'x.method': 'Cómo se calcula',
   'x.math':
-    'Usamos la hora local y contamos vistas, me gusta, guardados, envíos, comentarios, búsquedas y hashtags. Cada app agrupa vistas separadas por hasta 10 minutos. Sumamos hasta 3 minutos por intervalo y 20 segundos por la última vista. Los intervalos simultáneos se cuentan una sola vez. Las cinco sesiones más largas muestran inicio, vistas y minutos estimados.',
+    'Hora local. Con 20 intervalos de 1–180 s por app en la importación completa usamos la mediana para la última vista y el triple del percentil 75 como límite. Las pausas largas reducen la estimación. Los solapamientos cuentan una vez. El calendario incluye vistas, me gusta, guardados, envíos, comentarios, búsquedas y hashtags.',
   'doc.title': 'Scrollback · Tu año en scroll, para TikTok e Instagram Reels',
   'doc.description':
     'Un Wrapped privado y de código abierto para tus datos de TikTok e Instagram Reels. Sube tu exportación y revive tu año en scroll. Todo ocurre en tu navegador. No se sube nada.',
@@ -209,8 +230,7 @@ const es: Catalog = {
     one: '# interacción en un solo día',
     other: '# interacciones en un solo día',
   },
-  'peak.body':
-    'Tu racha más larga ese día duró {duration}: {videos} sin pausas de más de 10 minutos.',
+  'peak.body': 'Tu sesión más larga iniciada ese día duró unos {duration} con {videos}.',
   'peak.mystery': '¿Qué pasó ese día? Solo tú lo sabes.',
   'calendar.aria': '{title}: actividad por día, con el máximo el día {day}',
   'streak.eyebrow': 'Siempre presente',
@@ -439,14 +459,14 @@ const es: Catalog = {
     'Sí. Scrollback lee los Reels y videos vistos, me gusta (también de historias), guardados, comentarios, búsquedas, seguidores, seguidos, temas de interés y tus propios Reels de una exportación JSON de Instagram. Suelta TikTok e Instagram juntos para una historia combinada.',
   'faq.time.q': '¿Cómo se calcula el tiempo de visualización?',
   'faq.time.a':
-    'Ninguna app exporta cuánto tiempo viste cada video, así que Scrollback lo estima con las pausas entre videos de cada sesión, con un máximo de tres minutos por video. Es una estimación, pero buena.',
+    'Estimamos el tiempo con marcas de tiempo. Las pausas y lagunas impiden saber la duración exacta. Explorar muestra los supuestos y el rango.',
   'faq.count.q': '¿Cómo se cuenta exactamente todo?',
   'faq.count.watched': 'Videos vistos',
   'faq.count.watchedBody':
-    'salen del historial de cada app. Volver al mismo video en menos de 30 minutos cuenta una vez.',
+    'cuenta registros distintos. Solo el ranking de repeticiones agrupa vistas del mismo vídeo en los 30 minutos desde una visita contada.',
   'faq.count.time': 'Tiempo de scroll',
   'faq.count.timeBody':
-    'se estima por app: una sesión termina tras una pausa de 10 minutos y ningún video cuenta más de 3 minutos.',
+    'usa el ritmo de cada app si está disponible, pausas de 3–10 min y hasta 3 min por vista. El tiempo simultáneo cuenta una vez.',
   'faq.count.thumb': 'Distancia del pulgar',
   'faq.count.thumbBody': 'supone un deslizamiento de 15 cm por video.',
   'faq.count.hours': 'Horas y días',

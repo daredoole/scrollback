@@ -94,12 +94,22 @@ Scrollback counts exactly what your export contains, and tells you what it doesn
 
 ## How the numbers work
 
-| Metric            | Method                                                                                                                                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Watch time        | Neither app exports durations. Sessions group views up to 10 minutes apart per app. Each interval is capped at 3 minutes, plus 20 seconds for the last view. Combined totals count overlaps once. |
-| Distance scrolled | One swipe ≈ one phone-screen height (15 cm).                                                                                                                                                      |
-| Times of day      | Exports are in UTC; Scrollback shows them in your browser's time zone.                                                                                                                            |
-| Personality       | Ordered rules over night/early/lunch/weekend share, longest session, and save/social/search rates. See [`src/stats/persona.ts`](src/stats/persona.ts).                                            |
+| Metric            | Method                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Watch time        | Estimated from each app’s timestamps. Intervals are clipped to the selected dates and overlaps count once. See the model below.                        |
+| Distance scrolled | One swipe ≈ one phone-screen height (15 cm).                                                                                                           |
+| Times of day      | Exports are in UTC; Scrollback shows them in your browser's time zone.                                                                                 |
+| Personality       | Ordered rules over night/early/lunch/weekend share, longest session, and save/social/search rates. See [`src/stats/persona.ts`](src/stats/persona.ts). |
+
+### Watch time in 1.1
+
+[Viewing model](src/stats/viewing.ts) uses each app’s full imported history before applying date filters. At 20 or more positive gaps of up to 180 seconds, the typical final view uses the lower median (2–60 seconds), and the cap uses three times the lower 75th percentile (30–180 seconds). With less data these default to 20 and 180 seconds. A new session starts after a gap exceeding four times the cap, bounded to 3–10 minutes.
+
+Each view contributes the time until the next view up to the cap. Beyond the cap, estimated time decreases linearly toward a typical final view at the session threshold. Identical timestamps add no extra time. Time is split at local date boundaries. Each app has its own sessions, so adding session durations across apps can exceed the combined total.
+
+The range varies the final view and cap together by ±50%, keeping the same session threshold and a maximum of 180 seconds. It shows sensitivity to those assumptions. It cannot bound missing history or measure actual playback. The optional device comparison stays in memory and leaves the estimate unchanged because device time includes other activities.
+
+Year-over-year changes require matching platforms, at least ten active viewing days per platform each year, first and last viewing dates within seven calendar days of their counterparts, and no skipped files. A partial import also suppresses follow-back claims. These checks cannot detect every gap.
 
 ## Development
 
@@ -117,7 +127,7 @@ The first time you run e2e tests locally: `npx playwright install --with-deps ch
 
 ### Testing
 
-- **Unit and integration** (Vitest + jsdom): 300+ tests with a **100% statements / branches / functions / lines** threshold enforced in CI. Covers the ZIP reader (including hand-built ZIP64 archives), both parsers with realistic fixtures, stats, slides, rendering, the story player (timers, keyboard, tap, hold, swipe), the share card (mock canvas), and the whole app flow against the real `index.html`.
+- **Unit and integration** (Vitest + jsdom): Regression tests with a **100% statements / branches / functions / lines** threshold enforced in CI. Covers the ZIP reader (including hand-built ZIP64 archives), both parsers with realistic fixtures, stats, slides, rendering, the story player (timers, keyboard, tap, hold, swipe), the share card (mock canvas), and the whole app flow against the real `index.html`.
 - **End-to-end** (Playwright in Chrome, Pixel 7, Firefox, Safari/WebKit and iPhone 15): the CSP is present, blocks `fetch` and HTML injection, no CSP violation occurs, the demo plays through to a downloadable PNG, a real ZIP upload works, the HTML-export error appears, controls work, and no request ever leaves the origin, plus language switching and the share studio.
 
 ### Project structure

@@ -10,17 +10,11 @@ import {
   iso,
 } from './lab';
 import { intlLocale, t, formatInt, formatDecimal } from '../i18n';
-import {
-  availableYears,
-  watchSummary,
-  ENGAGED,
-  span,
-  startOfDay,
-  type Scope,
-} from '../stats/compute';
+import { availableYears, ENGAGED, span, startOfDay, type Scope } from '../stats/compute';
 import type { Activity, Dataset, Platform } from '../types';
+import { prepareViewing } from '../stats/viewing';
 import { h } from './dom';
-import { formatHour, formatDate, formatMonthYear, weekdaysShort } from './format';
+import { formatDuration, formatHour, formatDate, formatMonthYear, weekdaysShort } from './format';
 
 const apps = ['tiktok', 'instagram'] as const;
 const appName = (p: Platform) => t(p === 'tiktok' ? 'platform.tiktok' : 'platform.instagramShort');
@@ -46,23 +40,38 @@ function numbers(items: readonly (readonly [string, string])[]) {
     ...items.map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, value))),
   );
 }
-function summarize(rows: Activity[]) {
-  const watches = rows.filter((a) => a.kind === 'watch');
-  const summary = watchSummary(watches);
-  return {
-    watches,
-    intervals: summary.intervals,
-    sessions: summary.sessions.sort((a, b) => b.minutes - a.minutes),
-    minutes: summary.minutes,
-    days: new Set(watches.map(day)).size,
+// Compare only years with similar coverage in each contributing app.
+function comparable(a: Activity[], b: Activity[]) {
+  const bounds = (rows: Activity[], p: Platform) => {
+    const days = new Set(rows.filter((r) => r.platform === p).map(day));
+    const dates = [...days]
+      .map((ms) => {
+        const d = new Date(ms);
+        return Date.UTC(2000, d.getMonth(), d.getDate());
+      })
+      .sort((x, y) => x - y);
+    return dates;
   };
+  return apps.every((p) => {
+    const x = bounds(a, p),
+      y = bounds(b, p);
+    if (!x.length && !y.length) return true;
+    const week = 7 * 86400000;
+    return (
+      Math.min(x.length, y.length) >= 10 &&
+      Math.abs(x[0]! - y[0]!) <= week &&
+      Math.abs(x.at(-1)! - y.at(-1)!) <= week
+    );
+  });
 }
-const minutes = (n: number) => formatDecimal(n) + ' min';
+const minutes = (n: number) =>
+  n >= 60 || (n > 0 && n < 1) ? formatDuration(n) : formatDecimal(n) + ' min';
 function select(label: string, options: string[]) {
   return h('select', { 'aria-label': label }, ...options.map((v) => h('option', {}, v)));
 }
 
 export function explore(data: Dataset, scope: Scope, back: () => void, clear = back) {
+  const view = prepareViewing(data.activities);
   const years = availableYears(data.activities);
   const year = select(t('ready.pickLabel'), years.map(String));
   if (scope !== 'all') year.value = String(scope);
@@ -146,7 +155,13 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     const rows = data.activities.filter((a) => inRange(a, y));
 
     const selected = rows.filter((a) => !filter || a.platform === filter);
-    const { watches, sessions, intervals, minutes: total } = summarize(selected);
+    const firstDate = new Date(from.value + 'T00:00:00');
+    const lastDate = new Date(to.value + 'T00:00:00');
+    const until = +new Date(y, lastDate.getMonth(), lastDate.getDate() + 1);
+    const summary = view(+firstDate, until, filter);
+    const { sessions, intervals, minutes: total } = summary;
+    sessions.sort((a, b) => b.minutes - a.minutes);
+    const watches = selected.filter((a) => a.kind === 'watch');
     const daily = new Map<number, Activity[]>();
     for (const a of selected) {
       if (!ENGAGED.has(a.kind)) continue;
@@ -154,8 +169,6 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
       if (!daily.has(date)) daily.set(date, []);
       daily.get(date)!.push(a);
     }
-    const firstDate = new Date(from.value + 'T00:00:00');
-    const lastDate = new Date(to.value + 'T00:00:00');
     const peak = [...daily].sort((a, b) => b[1].length - a[1].length)[0];
     const hourNames = Array.from({ length: 24 }, (_, h) => formatHour(h));
     const month = select(
@@ -194,10 +207,23 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
           grid.querySelector('[aria-pressed=true]')!.setAttribute('aria-pressed', 'false');
           btn.setAttribute('aria-pressed', 'true');
           const list = daily.get(n) ?? [];
+          const nextDay = +new Date(y, d.getMonth(), d.getDate() + 1);
           detail.replaceChildren(
             h('h3', {}, formatDate(n, true)),
             h('strong', {}, formatInt(list.length)),
             h('p', {}, t('x.events')),
+            h(
+              'p',
+              { class: 'day-time' },
+              t('x.time') +
+                ' · ' +
+                minutes(
+                  intervals.reduce(
+                    (sum, [a, b]) => sum + Math.max(0, Math.min(b, nextDay) - Math.max(a, n)),
+                    0,
+                  ) / 60000,
+                ),
+            ),
             numbers(counts(list)),
             h(
               'details',
@@ -234,15 +260,16 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     };
     const comparison = apps.map((p) => {
       const list = rows.filter((a) => a.platform === p);
-      const summary = summarize(list);
+      const appWatches = list.filter((a) => a.kind === 'watch');
+      const appTotal = p === filter ? total : view(+firstDate, until, p).minutes;
       return h(
         'article',
         {},
         h('h3', {}, appName(p)),
-        h('p', {}, range(summary.watches)),
+        h('p', {}, range(appWatches)),
         numbers([
-          [t('x.days'), formatInt(summary.days)],
-          [t('x.time'), minutes(summary.minutes)],
+          [t('x.days'), formatInt(new Set(appWatches.map(day)).size)],
+          [t('x.time'), minutes(appTotal)],
           ...counts(list),
         ]),
       );
@@ -267,7 +294,10 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     annual.forEach((a, i) => {
       const prev = years[i + 1] === years[i]! - 1 ? annual[i + 1] : undefined;
       const change =
-        prev?.watches.length && a.watches.length
+        prev?.watches.length &&
+        a.watches.length &&
+        !data.skippedFiles &&
+        comparable(a.watches, prev.watches)
           ? formatDecimal(100 * (a.watches.length / prev.watches.length - 1)) + '%'
           : '—';
       const bar = h('meter', {
@@ -314,6 +344,57 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     for (const grid of plots.querySelectorAll('.matrix')) {
       grid.querySelector<HTMLButtonElement>('button:enabled')!.tabIndex = 0;
     }
+    const model = h(
+      'details',
+      { class: 'model' },
+      h('summary', {}, t('x.method')),
+      h('p', {}, t('x.math')),
+      h('p', {}, t('est.rangeInfo')),
+      ...summary.profiles.map((p) =>
+        h(
+          'p',
+          {},
+          appName(p.platform) +
+            ' · ' +
+            t(p.adaptive ? 'est.learned' : 'est.default') +
+            ' · ' +
+            t('est.params', {
+              n: formatInt(p.samples),
+              tail: formatDecimal(p.tail / 1000),
+              cap: formatDecimal(p.cap / 1000),
+              gap: formatDecimal(p.split / 60000),
+            }),
+        ),
+      ),
+      h(
+        'p',
+        {},
+        t('est.signals', { ties: formatInt(summary.tied), tails: formatInt(summary.isolated) }),
+      ),
+    );
+    const reference = h('input', {
+      type: 'number',
+      min: '0',
+      step: 'any',
+      inputmode: 'decimal',
+      placeholder: 'min',
+    });
+    const difference = h('output', { 'aria-live': 'polite' });
+    reference.oninput = () => {
+      const n = reference.valueAsNumber;
+      difference.textContent =
+        reference.checkValidity() && Number.isFinite(n)
+          ? t('est.diff') + ' ' + formatDecimal(total - n) + ' min'
+          : '';
+    };
+    const calibration = h(
+      'details',
+      { class: 'reference' },
+      h('summary', {}, t('est.check')),
+      h('p', {}, t('est.reference')),
+      h('label', {}, t('est.device'), reference),
+      difference,
+    );
     body.replaceChildren(
       h(
         'section',
@@ -337,6 +418,16 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
           [t('x.sessions'), formatInt(sessions.length)],
           [t('x.binges'), formatInt(sessions.filter((s) => s.minutes >= 60).length)],
         ]),
+        summary.profiles.length > 0
+          ? h(
+              'div',
+              { class: 'estimate' },
+              h('b', {}, t('est.range')),
+              h('span', {}, minutes(summary.low) + ' – ' + minutes(summary.high)),
+              h('p', {}, t(summary.profiles.some((p) => !p.adaptive) ? 'est.sparse' : 'est.basis')),
+              calibration,
+            )
+          : null,
         sessions.length
           ? h(
               'ol',
@@ -376,9 +467,9 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
       plots,
       timeline(sessions),
       creators(selected, data),
-      insights(selected, data, sessions, total),
+      insights(selected, data, sessions, total, summary.switches),
       privacy(description, watches.length, clear),
-      h('details', {}, h('summary', {}, t('x.method')), h('p', {}, t('x.math'))),
+      model,
     );
     choose(active);
   };

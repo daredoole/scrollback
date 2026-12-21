@@ -233,6 +233,27 @@ it('exports a slide as a standalone image', async () => {
   });
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
   vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:test'), revokeObjectURL: vi.fn() });
-  slideImage(buildSlides(demoStats())[1]!, 'aurora');
+  const proto = HTMLDialogElement.prototype;
+  const show = Object.getOwnPropertyDescriptor(proto, 'showModal');
+  const close = Object.getOwnPropertyDescriptor(proto, 'close');
+  proto.showModal = () => {};
+  proto.close = function () {
+    this.dispatchEvent(new Event('close'));
+  };
+  try {
+    for (const selector of ['.btn-ghost', '.btn-primary']) {
+      slideImage(buildSlides(demoStats())[1]!, 'aurora');
+      const dialog = document.querySelector('dialog.slide-preview')!;
+      dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      dialog.querySelector<HTMLButtonElement>(selector)!.click();
+      expect(dialog.isConnected).toBe(false);
+    }
+  } finally {
+    if (show) Object.defineProperty(proto, 'showModal', show);
+    else Reflect.deleteProperty(proto, 'showModal');
+    if (close) Object.defineProperty(proto, 'close', close);
+    else Reflect.deleteProperty(proto, 'close');
+  }
   expect(URL.createObjectURL).toHaveBeenCalledOnce();
 });

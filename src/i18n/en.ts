@@ -5,6 +5,26 @@
  */
 export const en = {
   // Page
+  'est.record': 'Most views in 60 min · start',
+  'est.preview': 'Check for names or searches before saving. This is the image you’ll download.',
+  'unit.seconds': 'seconds',
+  'est.range': 'Estimate range',
+  'est.basis': 'Based on your viewing pace. The range shows how assumptions affect the result.',
+  'est.sparse': 'Limited history. At least one app uses a 20-second fallback for the last view.',
+  'est.params': '{n} short gaps · last view {tail} s · cap {cap} s · session break {gap} min',
+  'est.learned': 'Personalized',
+  'est.default': 'Defaults',
+  'est.signals':
+    'Selected views with identical times: {ties} extra. Views at or beyond the break threshold or last in the export: {tails}.',
+  'est.check': 'Compare with screen time',
+  'est.reference':
+    'Use the same dates and apps. Device totals may include messages and other activity. This comparison is temporary.',
+  'est.device': 'Device minutes',
+  'est.diff': 'Estimate minus device',
+  'est.rapid': 'Next view within 3 s',
+  'est.switches': 'App changes within 10 min',
+  'est.rangeInfo':
+    'We vary the cap and last-view time by ±50%, up to 180 s. This shows sensitivity to assumptions. It is not a confidence interval.',
   'x.skipped': 'Incomplete import. Files skipped because of invalid JSON or size limits: {n}.',
   'lab.report': 'Import report',
   'lab.duplicates': 'Duplicate records removed',
@@ -54,14 +74,14 @@ export const en = {
   'x.binges': 'Sessions ≥ 60 min',
   'x.trend': 'Year over year',
   'x.delta':
-    'Recorded views and change from the prior year. Different coverage can skew comparisons.',
+    'We show changes only for matching apps with at least 10 viewing days each year, similar start and end dates (±7 days) and no skipped files. Gaps can still skew results.',
   'x.single': 'Import a second year to compare.',
   'x.compare': 'Watch coverage by app',
   'x.coverage':
     'Dates show the first and last recorded views. Gaps and zeros can mean missing data. Both apps are shown regardless of filter.',
   'x.method': 'How we calculate this',
   'x.math':
-    'Days use your local time. The calendar counts views, likes, saves, shares, comments, searches and hashtags. Sessions group views in each app with gaps of at most 10 minutes. We count up to 3 minutes per gap plus 20 seconds for the last view. Overlapping time counts once in the combined estimate. The five longest sessions show start time, views and estimated minutes.',
+    'Days use local time. With 20 or more gaps of 1–180 s per app in the full import, we use the median for the last view and triple the 75th percentile for the cap. Long gaps taper toward the last-view estimate. Overlaps count once. The calendar includes views, likes, saves, shares, comments, searches and hashtags.',
   'doc.title': 'Scrollback · Your year in scroll, for TikTok & Instagram Reels',
   'doc.description':
     'A private, open-source Wrapped for your TikTok and Instagram Reels data. Upload your export, get your year in scroll. Everything happens in your browser. Nothing is uploaded.',
@@ -213,8 +233,7 @@ export const en = {
     one: '# interaction in a single day',
     other: '# interactions in a single day',
   },
-  'peak.body':
-    'Your longest run that day lasted {duration}: {videos} with no break longer than 10 minutes.',
+  'peak.body': 'Your longest session starting that day was about {duration} across {videos}.',
   'peak.mystery': 'What happened that day? Only you know.',
   'calendar.aria': '{title}: activity per day, busiest on day {day}',
   'streak.eyebrow': 'Showing up',
@@ -436,14 +455,14 @@ export const en = {
     'Yes. Scrollback reads Reels and videos watched, likes (including story likes), saves, comments, searches, followers, following, interest topics and your own posted Reels from an Instagram JSON export. Drop TikTok and Instagram together for a combined story.',
   'faq.time.q': 'How is watch time calculated?',
   'faq.time.a':
-    'Neither app exports watch duration, so Scrollback estimates it from the gaps between videos in each viewing session, capped at three minutes per video. It’s an estimate, but a good one.',
+    'We estimate viewing from timestamps. Pauses and missing history make exact playback time unknowable. Explore shows the assumptions and a range.',
   'faq.count.q': 'How exactly is everything counted?',
   'faq.count.watched': 'Videos watched',
   'faq.count.watchedBody':
-    'come from each app’s watch history. Scrolling back to the same video within 30 minutes counts once.',
+    'counts distinct history entries. Only the replay ranking groups views of the same video within 30 minutes of a counted visit.',
   'faq.count.time': 'Time scrolled',
   'faq.count.timeBody':
-    'is estimated per app: a session ends after a 10-minute break, and no single video counts for more than 3 minutes.',
+    'uses each app’s pace when available, with breaks of 3–10 minutes and up to 3 minutes per view. Overlapping time counts once.',
   'faq.count.thumb': 'Thumb distance',
   'faq.count.thumbBody': 'assumes one 15 cm swipe per video.',
   'faq.count.hours': 'Hours and days',

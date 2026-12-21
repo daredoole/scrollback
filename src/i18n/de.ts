@@ -1,6 +1,26 @@
 import type { Catalog } from '.';
 
 const de: Catalog = {
+  'est.record': 'Meiste Aufrufe in 60 Min. · Beginn',
+  'est.preview': 'Prüfe Namen und Suchanfragen, bevor du dieses Bild speicherst.',
+  'unit.seconds': 'Sekunden',
+  'est.range': 'Schätzbereich',
+  'est.basis': 'Aus deinem Tempo geschätzt. Die Spanne zeigt den Einfluss der Annahmen.',
+  'est.sparse': 'Wenig Daten. Mindestens eine App verwendet 20 s für den letzten Aufruf.',
+  'est.params': '{n} kurze Abstände · letzter Aufruf {tail} s · Limit {cap} s · Pause {gap} Min.',
+  'est.learned': 'Individuell',
+  'est.default': 'Standardwerte',
+  'est.signals':
+    'Weitere zeitgleiche Aufrufe: {ties}. Letzte Aufrufe oder vor langen Pausen: {tails}.',
+  'est.check': 'Mit Bildschirmzeit vergleichen',
+  'est.reference':
+    'Gleiche Daten und Apps verwenden. Gerätezeit kann Nachrichten und andere Aktivitäten enthalten. Temporärer Vergleich.',
+  'est.device': 'Geräteminuten',
+  'est.diff': 'Schätzung minus Gerätezeit',
+  'est.rapid': 'Nächster Aufruf in 3 s',
+  'est.switches': 'App-Wechsel in 10 Min.',
+  'est.rangeInfo':
+    'Die Spanne variiert Limit und letzten Aufruf um ±50 %, bis 180 s. Kein Konfidenzintervall.',
   'x.skipped':
     'Import unvollständig. Übersprungene Dateien wegen ungültigem JSON oder Größenlimit: {n}.',
   'lab.report': 'Importbericht',
@@ -50,14 +70,15 @@ const de: Catalog = {
   'x.sessions': 'Sitzungen',
   'x.binges': 'Sitzungen ≥ 60 Min.',
   'x.trend': 'Jahresvergleich',
-  'x.delta': 'Aufrufe und Veränderung zum Vorjahr. Datenlücken können den Vergleich verzerren.',
+  'x.delta':
+    'Änderungen nur bei gleichen Apps, je 10 Tagen mit Aufrufen pro Jahr, ähnlichen Zeiträumen (±7 Tage) und ohne übersprungene Dateien. Lücken sind möglich.',
   'x.single': 'Importiere ein weiteres Jahr zum Vergleich.',
   'x.compare': 'Datenabdeckung je App',
   'x.coverage':
     'Erster und letzter Aufruf. Lücken und Nullen können auf fehlende Daten hinweisen. Beide Apps werden ohne Filter angezeigt.',
   'x.method': 'So rechnen wir',
   'x.math':
-    'Wir zählen Aufrufe, Likes, gespeicherte und geteilte Inhalte, Kommentare, Suchen und Hashtags in Ortszeit. Je App bilden Aufrufe mit höchstens 10 Minuten Abstand eine Sitzung. Wir zählen bis zu 3 Minuten je Abstand und 20 Sekunden für den letzten Aufruf. Gleichzeitige Nutzung zählt insgesamt nur einmal. Die fünf längsten Sitzungen zeigen Startzeit, Aufrufe und geschätzte Minuten.',
+    'Ortszeit. Ab 20 Abständen von 1–180 s pro App im gesamten Import gilt der Median für den letzten Aufruf und das Dreifache des 75. Perzentils als Limit. Lange Pausen senken die Schätzung. Überschneidungen zählen einmal. Der Kalender enthält Aufrufe, Likes, gespeicherte und geteilte Inhalte, Kommentare, Suchen und Hashtags.',
   'doc.title': 'Scrollback · Dein Jahr im Scroll, für TikTok & Instagram Reels',
   'doc.description':
     'Ein privates Open-Source-Wrapped für deine TikTok- und Instagram-Reels-Daten. Export hochladen, Jahr im Scroll erleben. Alles passiert in deinem Browser. Nichts wird hochgeladen.',
@@ -215,7 +236,7 @@ const de: Catalog = {
     other: '# Interaktionen an einem einzigen Tag',
   },
   'peak.body':
-    'Deine längste Session an dem Tag dauerte {duration}: {videos} ohne Pause über 10 Minuten.',
+    'Deine längste an diesem Tag gestartete Sitzung dauerte etwa {duration} bei {videos}.',
   'peak.mystery': 'Was war an dem Tag los? Das weißt nur du.',
   'calendar.aria': '{title}: Aktivität pro Tag, am meisten am {day}.',
   'streak.eyebrow': 'Immer dabei',
@@ -443,14 +464,14 @@ const de: Catalog = {
     'Ja. Scrollback liest angesehene Reels und Videos, Likes (auch auf Storys), Gespeichertes, Kommentare, Suchen, Follower, gefolgte Accounts, Interessen und deine eigenen Reels aus einem Instagram-JSON-Export. Lade TikTok und Instagram zusammen für eine gemeinsame Story.',
   'faq.time.q': 'Wie wird die Wiedergabezeit berechnet?',
   'faq.time.a':
-    'Keine der beiden Apps exportiert die Wiedergabedauer, deshalb schätzt Scrollback sie aus den Abständen zwischen Videos in jeder Session, höchstens drei Minuten pro Video. Eine Schätzung, aber eine gute.',
+    'Zeitstempel liefern eine Schätzung. Pausen und Lücken verhindern eine genaue Messung. Entdecken zeigt Annahmen und Spanne.',
   'faq.count.q': 'Wie genau wird alles gezählt?',
   'faq.count.watched': 'Geschaute Videos',
   'faq.count.watchedBody':
-    'stammen aus dem Wiedergabeverlauf jeder App. Kehrst du innerhalb von 30 Minuten zum selben Video zurück, zählt es einmal.',
+    'zählt einzelne Einträge. Nur die Wiederholungsrangliste gruppiert Aufrufe desselben Videos innerhalb von 30 Minuten nach einem gezählten Aufruf.',
   'faq.count.time': 'Die Scrollzeit',
   'faq.count.timeBody':
-    'wird pro App geschätzt: Eine Session endet nach 10 Minuten Pause, und kein Video zählt mehr als 3 Minuten.',
+    'nutzt falls möglich das Tempo je App, Pausen von 3–10 Min. und bis zu 3 Min. je Aufruf. Überschneidungen zählen einmal.',
   'faq.count.thumb': 'Die Daumenstrecke',
   'faq.count.thumbBody': 'nimmt einen 15-cm-Wisch pro Video an.',
   'faq.count.hours': 'Uhrzeiten und Tage',

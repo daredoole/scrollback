@@ -241,7 +241,7 @@ describe('buildSlides', () => {
       'On Instagram Reels, you liked 1 in every 5 videos you watched.',
     );
     expect(byId['peak-day']!.body).toBe(
-      'Your longest run that day lasted 25 minutes: 12 videos with no break longer than 10 minutes.',
+      'Your longest session starting that day was about 25 minutes across 12 videos.',
     );
     expect(byId.creators!.title).toBe('had your heart, all time');
     expect(byId.creators!.body).toMatch(/Ranked by/);

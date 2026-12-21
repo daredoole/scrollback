@@ -114,8 +114,14 @@ export function statCatalog(s: WrappedStats): SummaryItem[] {
     items.push({ id: 'watched', label: t('stat.watched'), value: formatInt(s.counts.watch) });
     items.push({
       id: 'time',
-      label: t(time.unit === 'hours' ? 'stat.hours' : 'stat.minutes'),
-      value: formatInt(time.value),
+      label: t(
+        time.unit === 'seconds'
+          ? 'unit.seconds'
+          : time.unit === 'hours'
+            ? 'stat.hours'
+            : 'stat.minutes',
+      ),
+      value: '≈ ' + formatInt(time.value),
     });
   } else {
     items.push({ id: 'interactions', label: t('stat.interactions'), value: formatInt(s.total) });

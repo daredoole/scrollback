@@ -191,7 +191,15 @@ export function buildSlides(s: WrappedStats): Slide[] {
       id: 'time',
       eyebrow: t('time.eyebrow'),
       big: { value: time.value },
-      title: t('time.title', { unit: t(time.unit === 'hours' ? 'unit.hours' : 'unit.minutes') }),
+      title: t('time.title', {
+        unit: t(
+          time.unit === 'seconds'
+            ? 'unit.seconds'
+            : time.unit === 'hours'
+              ? 'unit.hours'
+              : 'unit.minutes',
+        ),
+      }),
       body: t('time.body', { comparison: watchComparison(s.watchMinutes) }),
     };
     slides.push(timeSlide);

@@ -41,6 +41,8 @@ export function formatMonthYear(ms: number): string {
 }
 
 export function formatDuration(minutes: number): string {
+  if (minutes < 1) return formatInt(Math.round(minutes * 60)) + ' s';
+  minutes = Math.round(minutes);
   if (minutes < 60) return t('unit.minute', { count: Math.max(1, Math.round(minutes)) });
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
@@ -48,7 +50,11 @@ export function formatDuration(minutes: number): string {
 }
 
 /** Big-number representation of watch time: value plus unit. */
-export function watchTime(minutes: number): { value: number; unit: 'hours' | 'minutes' } {
+export function watchTime(minutes: number): {
+  value: number;
+  unit: 'hours' | 'minutes' | 'seconds';
+} {
+  if (minutes < 1) return { value: Math.round(minutes * 60), unit: 'seconds' };
   if (minutes >= 120) return { value: Math.round(minutes / 60), unit: 'hours' };
   return { value: Math.max(1, Math.round(minutes)), unit: 'minutes' };
 }

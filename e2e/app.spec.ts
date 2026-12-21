@@ -282,3 +282,19 @@ test('cached shell imports a synthetic export offline', async ({ page, context, 
   });
   await expect(page.locator('[data-action=explore]')).toBeVisible();
 });
+
+test('slide PNG shows a cancellable preview before downloading', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-action=demo]').first().click();
+  await page.locator('[data-action=play]').click();
+  const save = page.locator('[aria-label$="PNG"]');
+  await save.click();
+  const preview = page.locator('.slide-preview');
+  await expect(preview.locator('canvas')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(preview).toHaveCount(0);
+  await save.click();
+  const pending = page.waitForEvent('download');
+  await preview.getByRole('button', { name: 'Save image' }).click();
+  expect((await pending).suggestedFilename()).toBe('scrollback-intro.png');
+});

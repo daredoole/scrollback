@@ -8,7 +8,6 @@ import {
   coverageByPlatform,
   span,
   longestStreak,
-  MAX_VIDEO_MS,
   SESSION_GAP_MS,
   startOfDay,
   TAIL_MS,
@@ -41,7 +40,7 @@ describe('buildSessions', () => {
     expect(sessions[0]).toMatchObject({
       videos: 3,
       start: t0,
-      minutes: (30_000 + MAX_VIDEO_MS + TAIL_MS) / 60_000,
+      minutes: (30_000 + 65_714 + TAIL_MS) / 60_000,
     });
     expect(sessions[1]).toMatchObject({ videos: 1, minutes: TAIL_MS / 60_000 });
     expect(buildSessions([])).toEqual([]);
@@ -344,5 +343,59 @@ it('merges overlapping viewing intervals without filling idle gaps', () => {
     act({ at: 30000, platform: 'instagram' }),
     act({ at: 300000, platform: 'instagram' }),
   ]);
-  expect(computeStats(data, 'all').watchMinutes).toBeCloseTo(250 / 60);
+  expect(computeStats(data, 'all').watchMinutes).toBeCloseTo((3 * 20_000 + 145_714) / 60000);
+});
+
+import { prepareViewing, watchSummary } from '../src/stats/viewing';
+it('allocates intervals across midnight before filtering and preserves the full estimate', () => {
+  const d = dataset([
+    act({ at: at(2025, 12, 31, 23, 59, 50) }),
+    act({ at: at(2026, 1, 1, 0, 1, 50) }),
+  ]);
+  const seconds = (y: number | 'all') => computeStats(d, y).watchMinutes * 60;
+  expect(seconds(2025)).toBeCloseTo(10);
+  expect(seconds(2026)).toBeCloseTo(130);
+  expect(seconds('all')).toBeCloseTo(seconds(2025) + seconds(2026));
+});
+it('adapts to each app, bounds idle time, handles ties and keeps sensitivity estimates ordered', () => {
+  const data = dataset([
+    ...Array.from({ length: 30 }, (_, i) => act({ at: i * 2000 })),
+    act({ at: 4000 }),
+    act({ at: 11000, platform: 'instagram' }),
+    act({ at: 120000 }),
+    act({ at: 500000 }),
+    act({ at: 820000 }),
+  ]);
+  const view = prepareViewing(data.activities);
+  const full = view();
+  expect(full.profiles[0]).toMatchObject({ adaptive: true, tail: 2000, cap: 30000, split: 180000 });
+  expect(full.profiles[1]).toMatchObject({ adaptive: false, tail: 20000 });
+  expect(full.tied).toBe(1);
+  expect(full.switches).toBe(2);
+  expect(full.sessions[0]!.rapid).toBe(29);
+  expect(full.low).toBeLessThan(full.minutes);
+  expect(full.minutes).toBeLessThan(full.high);
+  expect(view(259000, 360000).minutes).toBe(0);
+  expect(view(501000, 502000).minutes * 60).toBeCloseTo(1);
+  for (const k of ['minutes', 'low', 'high'] as const)
+    expect(view(0, 60000)[k] + view(60000)[k]).toBeCloseTo(full[k]);
+});
+it('removes the ten-minute cliff without double counting apps', () => {
+  for (const gap of [599999, 600000, 600001]) {
+    const items = [act({ at: 0 }), act({ at: gap })];
+    const both = watchSummary([
+      ...items,
+      ...items.map((a) => ({ ...a, platform: 'instagram' as const })),
+    ]);
+    expect(both.minutes * 60).toBeCloseTo(40, 2);
+    expect(both.minutes).toBe(watchSummary(items).minutes);
+  }
+});
+it('withholds follow-back conclusions on a partial import', () => {
+  const d = dataset([
+    act({ at: 0, kind: 'follow', author: 'one' }),
+    act({ at: 1, kind: 'follower', author: 'two' }),
+  ]);
+  expect(computeStats(d, 'all').followBack?.notBack).toBe(1);
+  expect(computeStats({ ...d, skippedFiles: 1 }, 'all').followBack).toBeNull();
 });

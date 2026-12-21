@@ -413,9 +413,8 @@
         <details>
           <summary data-i18n="faq.time.q">How is watch time calculated?</summary>
           <p data-i18n="faq.time.a">
-            Neither app exports watch duration, so Scrollback estimates it from the gaps between
-            videos in each viewing session, capped at three minutes per video. It’s an estimate, but
-            a good one.
+            We estimate viewing from timestamps. Pauses and missing history make exact playback time
+            unknowable. Explore shows the assumptions and a range.
           </p>
         </details>
         <details>
@@ -424,15 +423,15 @@
             <li>
               <strong data-i18n="faq.count.watched">Videos watched</strong>
               <span data-i18n="faq.count.watchedBody"
-                >come from each app’s watch history. Scrolling back to the same video within 30
-                minutes counts once.</span
+                >counts distinct history entries. Only the replay ranking groups views of the same
+                video within 30 minutes of a counted visit.</span
               >
             </li>
             <li>
               <strong data-i18n="faq.count.time">Time scrolled</strong>
               <span data-i18n="faq.count.timeBody"
-                >is estimated per app: a session ends after a 10-minute break, and no single video
-                counts for more than 3 minutes.</span
+                >uses each app’s pace when available, with breaks of 3–10 minutes and up to 3
+                minutes per view. Overlapping time counts once.</span
               >
             </li>
             <li>

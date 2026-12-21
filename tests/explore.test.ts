@@ -20,7 +20,7 @@ it('switches years, apps and days without mixing timelines', () => {
     el.dispatchEvent(new Event('change'));
   };
   expect(panel.querySelector('strong')!.textContent).toBe('3');
-  expect(panel.querySelector('.x-trend')!.textContent).toContain('100%');
+  expect(panel.querySelector('.x-trend')!.textContent).not.toContain('100%');
   expect(panel.querySelectorAll('.x-grid button')).toHaveLength(29);
   change(panel.querySelector('header select')!, 0);
   expect(panel.querySelector('strong')!.textContent).toBe('0');
@@ -138,4 +138,44 @@ it('exports a calendar image without author or search strings', () => {
   expect(plot.classList.contains('expanded')).toBe(false);
   plot.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   plot.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+});
+
+it('reveals hourly dates, compares matching years and checks device time without saving it', () => {
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  const rows = [2024, 2025].flatMap((y) =>
+    Array.from({ length: 12 }, (_, i) => act({ at: at(y, 1, i + 1) })),
+  );
+  const panel = explore(dataset(rows), 2025, vi.fn());
+  expect(panel.querySelector('.x-trend')!.textContent).toContain('0%');
+  const input = panel.querySelector<HTMLInputElement>('.reference input')!;
+  for (const value of ['3', '-1', '']) {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    expect(panel.querySelector('.reference output')!.textContent).toBe(
+      value === '3' ? 'Estimate minus device 1 min' : '',
+    );
+  }
+  panel.querySelector<HTMLButtonElement>('.hours button[data-level="5"]')!.click();
+  panel.querySelector<HTMLButtonElement>('.hour-days button')!.click();
+  expect(panel.querySelector('.day-time')!.textContent).toContain('20 s');
+  const longer = computeStats(dataset(rows), 'all');
+  expect(buildSlides(longer).find((s) => s.id === 'time')!.title).toContain('minutes');
+  const short = computeStats(dataset(rows.slice(0, 1)), 'all');
+  expect(statCatalog(short)[1]).toMatchObject({ label: 'seconds', value: '≈ 20' });
+  expect(buildSlides(short).find((s) => s.id === 'time')!.title).toContain('seconds');
+});
+
+it('uses rolling hours and reports switches only in the combined view', () => {
+  const rows = Array.from({ length: 61 }, (_, i) =>
+    act({ at: at(2025, 4, 3, 11, 45 + i), platform: i % 2 ? 'tiktok' : 'instagram' }),
+  );
+  const panel = explore(dataset(rows), 2025, vi.fn());
+  const facts = () => Array.from(panel.querySelectorAll('.fact'), (el) => el.textContent);
+  expect(facts()).toContainEqual(expect.stringMatching(/Most views in 60 min · start60 .*11:45/));
+  expect(facts()).toContain('App changes within 10 min60');
+  expect(panel.querySelector('.estimate')!.textContent).toContain('Based on your viewing pace');
+  const app = panel.querySelectorAll('select')[1]!;
+  app.selectedIndex = 1;
+  app.dispatchEvent(new Event('change'));
+  expect(facts().join(' ')).not.toContain('App changes');
 });
