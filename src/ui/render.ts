@@ -1,6 +1,6 @@
 import { mulberry32, hashString } from '../lib/random';
 import { safeHttpUrl } from '../lib/url';
-import { formatDecimal, formatHour, formatInt } from './format';
+import { WEEKDAYS_SHORT, formatDecimal, formatHour, formatInt } from './format';
 import { animateNumber, h } from './dom';
 import type { BigNumber, Slide, Visual } from './slides';
 
@@ -71,24 +71,124 @@ function renderClock(v: Extract<Visual, { type: 'clock' }>): SVGElement {
   const center = svg('text', {
     class: 'dial-label',
     x: 0,
-    y: 2,
+    y: -6,
     'text-anchor': 'middle',
     'dominant-baseline': 'middle',
   });
   center.textContent = v.label;
+  const sub = svg('text', {
+    class: 'dial-sub',
+    x: 0,
+    y: 20,
+    'text-anchor': 'middle',
+    'dominant-baseline': 'middle',
+  });
+  sub.textContent = v.sub;
   return svg(
     'svg',
     {
       class: 'viz-clock',
       viewBox: '-180 -180 360 360',
       role: 'img',
-      'aria-label': `Activity by hour of day, peaking at ${v.label}`,
+      'aria-label': `Activity by hour of day, peaking at ${formatHour(v.highlight)}`,
     },
     svg('circle', { class: 'dial', r: inner - 10 }),
     svg('circle', { class: 'dial-ring', r: inner + reach + 4 }),
     ...spokes,
     ...ticks,
     center,
+    sub,
+  );
+}
+
+/** Heat level 0–4, relative to the busiest cell. */
+export const level = (count: number, max: number): number =>
+  count <= 0 ? 0 : Math.min(4, Math.max(1, Math.ceil((count / Math.max(max, 1)) * 4)));
+
+/** A progress ring: one share of a whole, drawn as an arc. */
+function renderRing(v: Extract<Visual, { type: 'ring' }>): Element {
+  const arc = svg('circle', {
+    class: 'ring-arc',
+    r: 50,
+    pathLength: 100,
+    'stroke-dasharray': `${Math.max(1.5, v.share * 100).toFixed(2)} 100`,
+    transform: 'rotate(-90)',
+  });
+  const label = svg('text', {
+    class: 'ring-label',
+    x: 0,
+    y: 2,
+    'text-anchor': 'middle',
+    'dominant-baseline': 'middle',
+  });
+  label.textContent = v.label;
+  return h(
+    'div',
+    { class: 'viz-ring' },
+    svg(
+      'svg',
+      { viewBox: '-64 -64 128 128', role: 'img', 'aria-label': `${v.label} ${v.caption}` },
+      svg('circle', { class: 'ring-track', r: 50 }),
+      arc,
+      label,
+    ),
+    h('p', { 'aria-hidden': 'true' }, v.caption),
+  );
+}
+
+/** A month as a heat-map calendar with one day ringed. */
+function renderCalendar(v: Extract<Visual, { type: 'calendar' }>): Element {
+  const max = Math.max(...v.counts, 1);
+  return h(
+    'div',
+    {
+      class: 'viz-cal',
+      role: 'img',
+      'aria-label': `${v.title}: activity per day, busiest on day ${v.highlight + 1}`,
+    },
+    h('p', { class: 'cal-title' }, v.title),
+    h(
+      'div',
+      { class: 'cal-grid' },
+      ...WEEKDAYS_SHORT.map((d) => h('b', {}, d)),
+      ...Array.from({ length: v.offset }, () => h('i', {})),
+      ...v.counts.map((count, i) =>
+        setVars(
+          h(
+            'span',
+            { class: i === v.highlight ? 'is-top' : '', 'data-l': String(level(count, max)) },
+            String(i + 1),
+          ),
+          { '--i': String(i + v.offset) },
+        ),
+      ),
+    ),
+  );
+}
+
+/** Every day of the year as a dot; the streak glows. */
+function renderYear(v: Extract<Visual, { type: 'year' }>): Element {
+  const max = Math.max(...v.months.flatMap((m) => m.counts), 1);
+  return h(
+    'div',
+    {
+      class: 'viz-year',
+      role: 'img',
+      'aria-label': 'Every day of the year, longest streak highlighted',
+    },
+    ...v.months.map((m, row) =>
+      setVars(
+        h(
+          'div',
+          { class: 'yr-row' },
+          h('small', {}, m.label),
+          ...m.counts.map((count, i) =>
+            h('i', { class: m.hot[i] ? 'hot' : '', 'data-l': String(level(count, max)) }),
+          ),
+        ),
+        { '--r': String(row) },
+      ),
+    ),
   );
 }
 
@@ -100,16 +200,27 @@ function renderVisual(v: Visual): Element {
         'div',
         { class: 'viz-bars', role: 'img', 'aria-label': 'Activity chart' },
         ...v.values.map((value, i) => {
-          const bar = setVars(h('span', { class: i === v.highlight ? 'bar is-top' : 'bar' }), {
-            '--h': `${Math.max(4, (value / max) * 100)}%`,
-            '--i': String(i),
-          });
+          const top = i === v.highlight;
+          const bar = setVars(
+            h(
+              'span',
+              { class: top ? 'bar is-top' : 'bar' },
+              top ? h('em', {}, formatInt(value)) : null,
+            ),
+            { '--h': `${Math.max(4, (value / max) * 100)}%`, '--i': String(i) },
+          );
           return h('div', { class: 'bar-col' }, bar, h('small', {}, v.labels[i] ?? ''));
         }),
       );
     }
     case 'clock':
       return renderClock(v);
+    case 'ring':
+      return renderRing(v);
+    case 'calendar':
+      return renderCalendar(v);
+    case 'year':
+      return renderYear(v);
     case 'ranked': {
       const max = Math.max(...v.items.map((i) => i.count), 1);
       return h(

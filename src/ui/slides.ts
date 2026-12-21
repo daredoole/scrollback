@@ -6,6 +6,7 @@ import {
   distance,
   distanceComparison,
   formatDate,
+  formatDecimal,
   formatDuration,
   formatHour,
   formatInt,
@@ -32,7 +33,10 @@ export const THEMES: readonly Theme[] = [
 
 export type Visual =
   | { type: 'bars'; values: number[]; labels: string[]; highlight: number }
-  | { type: 'clock'; values: number[]; highlight: number; label: string }
+  | { type: 'clock'; values: number[]; highlight: number; label: string; sub: string }
+  | { type: 'ring'; share: number; label: string; caption: string }
+  | { type: 'calendar'; title: string; offset: number; counts: number[]; highlight: number }
+  | { type: 'year'; months: Array<{ label: string; counts: number[]; hot: boolean[] }> }
   | { type: 'ranked'; items: Ranked[] }
   | { type: 'grid'; items: Array<{ label: string; value: number }> }
   | { type: 'emojis'; items: string[] }
@@ -74,8 +78,49 @@ export function coverageNote(s: WrappedStats): string {
 export const scopeLabel = (s: WrappedStats): string =>
   s.scope === 'all' ? 'All time' : String(s.scope);
 
+type Draft = Omit<Slide, 'theme'>;
+
+const dayKey = (y: number, m: number, d: number): number => new Date(y, m, d).getTime();
+const daysIn = (y: number, m: number): number => new Date(y, m + 1, 0).getDate();
+
+/** The month of your biggest day, as a heat-map calendar. */
+export function monthCalendar(date: number, perDay: ReadonlyMap<number, number>): Visual {
+  const d = new Date(date);
+  const y = d.getFullYear();
+  const m = d.getMonth();
+  return {
+    type: 'calendar',
+    title: `${MONTHS[m]} ${y}`,
+    offset: (new Date(y, m, 1).getDay() + 6) % 7,
+    counts: Array.from({ length: daysIn(y, m) }, (_, i) => perDay.get(dayKey(y, m, i + 1)) ?? 0),
+    highlight: d.getDate() - 1,
+  };
+}
+
+/** Twelve months of days as dots, with the longest streak lit up. */
+export function yearInDots(s: WrappedStats, perDay: ReadonlyMap<number, number>): Visual {
+  const end =
+    typeof s.scope === 'number' ? new Date(s.scope, 11, 1) : new Date(s.longestStreak.end);
+  const { start, end: last } = s.longestStreak;
+  return {
+    type: 'year',
+    months: Array.from({ length: 12 }, (_, k) => {
+      const first = new Date(end.getFullYear(), end.getMonth() - 11 + k, 1);
+      const y = first.getFullYear();
+      const m = first.getMonth();
+      const keys = Array.from({ length: daysIn(y, m) }, (_, i) => dayKey(y, m, i + 1));
+      return {
+        label: (MONTHS[m] as string).charAt(0),
+        counts: keys.map((t) => perDay.get(t) ?? 0),
+        hot: keys.map((t) => t >= start && t <= last),
+      };
+    }),
+  };
+}
+
 export function buildSlides(s: WrappedStats): Slide[] {
-  const slides: Omit<Slide, 'theme'>[] = [];
+  const slides: Draft[] = [];
+  const perDay = new Map(s.daily.map((d) => [d.date, d.count]));
   const hasWatches = s.counts.watch > 0;
   const noun = hasWatches ? 'video' : 'interaction';
 
@@ -96,13 +141,24 @@ export function buildSlides(s: WrappedStats): Slide[] {
       body: `About ${formatInt(s.avgPerActiveDay)} a day on the ${plural(s.activeDays, 'day')} you showed up.${coverageNote(s)}`,
     });
     const t = watchTime(s.watchMinutes);
-    slides.push({
+    const timeSlide: Draft = {
       id: 'time',
       eyebrow: 'Time in the feed',
       big: { value: t.value },
       title: `${t.unit} of scrolling`,
       body: `${watchComparison(s.watchMinutes)} (Estimated from the gaps between videos.)`,
-    });
+    };
+    slides.push(timeSlide);
+    if (s.watchCoverage) {
+      const c = s.watchCoverage;
+      const share = Math.min(1, s.watchMinutes / (c.days * 1440));
+      timeSlide.visual = {
+        type: 'ring',
+        share,
+        label: share < 0.1 ? `${formatDecimal(share * 100)}%` : percent(share),
+        caption: `of every minute, day and night, from ${formatDate(c.first)} to ${formatDate(c.last)}`,
+      };
+    }
     const d = distance(s.scrollMeters);
     slides.push({
       id: 'distance',
@@ -122,7 +178,19 @@ export function buildSlides(s: WrappedStats): Slide[] {
       s.nightOwlShare >= 0.1
         ? `${percent(s.nightOwlShare)} of your scrolling happened between midnight and 5 AM. We see you.`
         : 'You mostly kept your scrolling to waking hours. Respect.',
-    visual: { type: 'clock', values: s.byHour, highlight: s.topHour, label: formatHour(s.topHour) },
+    visual: {
+      type: 'clock',
+      values: s.byHour,
+      highlight: s.topHour,
+      label: percent(
+        (s.byHour[s.topHour] as number) /
+          Math.max(
+            1,
+            s.byHour.reduce((a, b) => a + b, 0),
+          ),
+      ),
+      sub: `at ${formatHour(s.topHour)}`,
+    },
   });
 
   slides.push({
@@ -159,6 +227,7 @@ export function buildSlides(s: WrappedStats): Slide[] {
         session && session.videos > 1
           ? `Your longest session lasted ${formatDuration(session.minutes)}: ${plural(session.videos, 'video')} without looking up.`
           : 'What happened that day? Only you know.',
+      visual: monthCalendar(s.peakDay.date, perDay),
     });
   }
 
@@ -169,6 +238,7 @@ export function buildSlides(s: WrappedStats): Slide[] {
       big: { value: s.longestStreak.days },
       title: 'day streak',
       body: `From ${formatDate(s.longestStreak.start)} to ${formatDate(s.longestStreak.end)}, you never missed a day.`,
+      visual: yearInDots(s, perDay),
     });
   }
 

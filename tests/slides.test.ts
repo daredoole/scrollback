@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildSlides, coverageNote, scopeLabel, THEMES } from '../src/ui/slides';
+import {
+  buildSlides,
+  coverageNote,
+  monthCalendar,
+  scopeLabel,
+  THEMES,
+  yearInDots,
+} from '../src/ui/slides';
 import { bareStats, demoStats } from './stats-fixture';
 
 const ids = (s: ReturnType<typeof buildSlides>) => s.map((x) => x.id);
@@ -90,6 +97,97 @@ describe('buildSlides', () => {
       bareStats({ watchCoverage: partial, counts: { ...bareStats().counts, watch: 5 } }),
     );
     expect(slides.find((x) => x.id === 'watched')!.body).toMatch(/likely higher/);
+  });
+
+  it('attaches the right visual to each slide', () => {
+    const slides = buildSlides(demoStats());
+    const byId = Object.fromEntries(slides.map((s) => [s.id, s]));
+    expect(byId.time!.visual).toMatchObject({ type: 'ring' });
+    expect(byId.hour!.visual).toMatchObject({ type: 'clock', sub: expect.stringMatching(/^at /) });
+    expect(byId['peak-day']!.visual).toMatchObject({ type: 'calendar' });
+    expect(byId.streak!.visual).toMatchObject({ type: 'year' });
+    expect(byId.distance!.visual).toBeUndefined();
+  });
+
+  it('shows the share of time spent, with a decimal when small', () => {
+    const day = 24 * 60;
+    const time = (watchMinutes: number) =>
+      buildSlides(
+        bareStats({
+          counts: { ...bareStats().counts, watch: 10 },
+          watchMinutes,
+          watchCoverage: {
+            first: new Date(2025, 0, 1).getTime(),
+            last: new Date(2025, 0, 10).getTime(),
+            days: 10,
+          },
+        }),
+      ).find((s) => s.id === 'time')!.visual;
+    expect(time(day)).toEqual({
+      type: 'ring',
+      share: 0.1,
+      label: '10%',
+      caption: 'of every minute, day and night, from January 1 to January 10',
+    });
+    expect(time(day / 2)).toMatchObject({ label: '5%' });
+    expect(time(day * 40)).toMatchObject({ share: 1 });
+    expect(
+      buildSlides(bareStats({ counts: { ...bareStats().counts, watch: 1 } })).find(
+        (s) => s.id === 'time',
+      )!.visual,
+    ).toBeUndefined();
+  });
+
+  it('labels the clock with the peak hour share', () => {
+    const byHour = new Array(24).fill(0);
+    byHour[21] = 3;
+    byHour[2] = 1;
+    const hour = buildSlides(bareStats({ byHour, topHour: 21 })).find((s) => s.id === 'hour')!;
+    expect(hour.visual).toMatchObject({ label: '75%', sub: 'at 9 PM' });
+    expect(buildSlides(bareStats()).find((s) => s.id === 'hour')!.visual).toMatchObject({
+      label: '0%',
+    });
+  });
+
+  it('builds the calendar for the month of the biggest day', () => {
+    const peak = new Date(2026, 4, 16).getTime();
+    const perDay = new Map([
+      [peak, 9],
+      [new Date(2026, 4, 1).getTime(), 2],
+      [new Date(2026, 5, 1).getTime(), 5],
+    ]);
+    expect(monthCalendar(peak, perDay)).toEqual({
+      type: 'calendar',
+      title: 'May 2026',
+      offset: 4, // 1 May 2026 is a Friday
+      counts: Array.from({ length: 31 }, (_, i) => (i === 0 ? 2 : i === 15 ? 9 : 0)),
+      highlight: 15,
+    });
+    expect(
+      (monthCalendar(new Date(2024, 1, 3).getTime(), perDay) as { counts: number[] }).counts,
+    ).toHaveLength(29);
+  });
+
+  it('lays out a year of dots and lights the streak', () => {
+    const d = (m: number, day: number) => new Date(2025, m, day).getTime();
+    const perDay = new Map([[d(6, 8), 4]]);
+    const streak = { days: 3, start: d(6, 7), end: d(6, 9) };
+    const year = yearInDots(bareStats({ scope: 2025, longestStreak: streak }), perDay) as {
+      months: Array<{ label: string; counts: number[]; hot: boolean[] }>;
+    };
+    expect(year.months.map((m) => m.label).join('')).toBe('JFMAMJJASOND');
+    expect(year.months.map((m) => m.counts.length)).toEqual([
+      31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
+    ]);
+    expect(year.months[6]!.counts[7]).toBe(4);
+    expect(year.months[6]!.hot.map((h, i) => (h ? i + 1 : 0)).filter(Boolean)).toEqual([7, 8, 9]);
+
+    const allTime = yearInDots(
+      bareStats({ scope: 'all', longestStreak: { days: 3, start: d(1, 2), end: d(1, 4) } }),
+      perDay,
+    ) as typeof year;
+    expect(allTime.months.map((m) => m.label).join('')).toBe('MAMJJASONDJF');
+    expect(allTime.months[11]!.hot.filter(Boolean)).toHaveLength(3);
   });
 
   it('labels scopes', () => {

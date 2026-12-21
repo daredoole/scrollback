@@ -27,6 +27,7 @@ export function bareStats(overrides: Partial<WrappedStats> = {}): WrappedStats {
     topWeekday: 0,
     topMonth: 0,
     peakDay: null,
+    daily: [],
     longestStreak: { days: 1, start: 0, end: 0 },
     nightOwlShare: 0,
     topCreators: [],

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { animateNumber, h, prefersReducedMotion } from '../src/ui/dom';
 import {
   CONFETTI_COUNT,
+  level,
   formatBig,
   ghostText,
   renderConfetti,
@@ -166,7 +167,7 @@ describe('renderSlide', () => {
     const values = Array.from({ length: 24 }, (_, h) => (h === 21 ? 50 : h % 3));
     const el = renderSlide({
       ...base,
-      visual: { type: 'clock', values, highlight: 21, label: '9 PM' },
+      visual: { type: 'clock', values, highlight: 21, label: '13%', sub: 'at 9 PM' },
     });
     const svg = el.querySelector('svg.viz-clock')!;
     expect(svg.getAttribute('aria-label')).toBe('Activity by hour of day, peaking at 9 PM');
@@ -182,12 +183,81 @@ describe('renderSlide', () => {
       '12 PM',
       '6 PM',
     ]);
-    expect(svg.querySelector('.dial-label')!.textContent).toBe('9 PM');
+    expect(svg.querySelector('.dial-label')!.textContent).toBe('13%');
+    expect(svg.querySelector('.dial-sub')!.textContent).toBe('at 9 PM');
     const flat = renderSlide({
       ...base,
-      visual: { type: 'clock', values: new Array(24).fill(0), highlight: 0, label: '12 AM' },
+      visual: { type: 'clock', values: new Array(24).fill(0), highlight: 0, label: '0%', sub: '' },
     });
     expect(flat.querySelectorAll('rect[height="4"]')).toHaveLength(24);
+  });
+
+  it('grades heat levels relative to the busiest cell', () => {
+    expect([0, 1, 25, 26, 50, 100].map((c) => level(c, 100))).toEqual([0, 1, 1, 2, 2, 4]);
+    expect(level(3, 0)).toBe(4);
+  });
+
+  it('draws a progress ring', () => {
+    const el = renderSlide({
+      ...base,
+      visual: { type: 'ring', share: 0.25, label: '25%', caption: 'of every minute' },
+    });
+    const svg = el.querySelector('.viz-ring svg')!;
+    expect(svg.getAttribute('aria-label')).toBe('25% of every minute');
+    expect(svg.querySelector('.ring-arc')!.getAttribute('stroke-dasharray')).toBe('25.00 100');
+    expect(svg.querySelector('.ring-label')!.textContent).toBe('25%');
+    expect(el.querySelector('.viz-ring p')!.textContent).toBe('of every minute');
+    const tiny = renderSlide({
+      ...base,
+      visual: { type: 'ring', share: 0, label: '0%', caption: '' },
+    });
+    expect(tiny.querySelector('.ring-arc')!.getAttribute('stroke-dasharray')).toBe('1.50 100');
+  });
+
+  it('draws a month calendar with the big day ringed', () => {
+    const el = renderSlide({
+      ...base,
+      visual: {
+        type: 'calendar',
+        title: 'May 2026',
+        offset: 4,
+        counts: [0, 4, 1, 2],
+        highlight: 1,
+      },
+    });
+    const cal = el.querySelector('.viz-cal')!;
+    expect(cal.getAttribute('aria-label')).toBe('May 2026: activity per day, busiest on day 2');
+    expect(cal.querySelector('.cal-title')!.textContent).toBe('May 2026');
+    expect(cal.querySelectorAll('.cal-grid b')).toHaveLength(7);
+    expect(cal.querySelectorAll('.cal-grid i')).toHaveLength(4);
+    const days = [...cal.querySelectorAll<HTMLElement>('.cal-grid span')];
+    expect(days.map((d) => d.textContent)).toEqual(['1', '2', '3', '4']);
+    expect(days.map((d) => d.dataset.l)).toEqual(['0', '4', '1', '2']);
+    expect(days[1]!.className).toBe('is-top');
+    expect(days[0]!.style.getPropertyValue('--i')).toBe('4');
+  });
+
+  it('draws a year of dots with the streak lit', () => {
+    const el = renderSlide({
+      ...base,
+      visual: {
+        type: 'year',
+        months: [
+          { label: 'J', counts: [0, 2], hot: [false, true] },
+          { label: 'F', counts: [1], hot: [false] },
+        ],
+      },
+    });
+    const rows = el.querySelectorAll<HTMLElement>('.viz-year .yr-row');
+    expect(rows).toHaveLength(2);
+    expect(rows[1]!.style.getPropertyValue('--r')).toBe('1');
+    expect(rows[0]!.querySelector('small')!.textContent).toBe('J');
+    const dots = [...el.querySelectorAll<HTMLElement>('.yr-row i')];
+    expect(dots.map((d) => [d.className, d.dataset.l])).toEqual([
+      ['', '0'],
+      ['hot', '4'],
+      ['', '2'],
+    ]);
   });
 
   it('renders every visual type', () => {

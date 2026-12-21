@@ -108,6 +108,8 @@ describe('computeStats', () => {
     expect(s.topMonth).toBe(2);
     expect(s.peakDay).toEqual({ date: startOfDay(at(2025, 3, 1)), count: 3 });
     expect(s.longestStreak.days).toBe(3);
+    expect(s.daily.map((d) => d.date)).toEqual([1, 2, 3].map((d) => startOfDay(at(2025, 3, d))));
+    expect(s.daily.reduce((a, d) => a + d.count, 0)).toBe(5);
     expect(s.nightOwlShare).toBeCloseTo(3 / 5);
     expect(s.topCreators).toEqual([
       { label: 'reel.maker', count: 3 },

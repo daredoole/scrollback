@@ -40,6 +40,8 @@ export interface WrappedStats {
   topWeekday: number;
   topMonth: number;
   peakDay: { date: number; count: number } | null;
+  /** Activity per local day, oldest first. */
+  daily: Array<{ date: number; count: number }>;
   longestStreak: { days: number; start: number; end: number };
   nightOwlShare: number;
   topCreators: Ranked[];
@@ -266,6 +268,7 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     topWeekday: argmax(byWeekday),
     topMonth: argmax(byMonth),
     peakDay,
+    daily: [...perDay].map(([date, count]) => ({ date, count })).sort((a, b) => a.date - b.date),
     longestStreak: longestStreak([...perDay.keys()]),
     nightOwlShare,
     topCreators,
