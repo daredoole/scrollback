@@ -105,16 +105,16 @@ Requires Node 20+ (CI uses the version in `.nvmrc`).
 npm install
 npm run dev            # http://localhost:5173 (no CSP in dev, for hot reload)
 npm run check          # lint + typecheck + unit tests with 100% coverage + build
-npm run test:e2e       # Playwright against the production build (desktop + mobile)
+npm run test:e2e       # Playwright against the production build (Chrome, Firefox, WebKit; desktop + mobile)
 npm run build          # static site in dist/
 ```
 
-The first time you run e2e tests locally: `npx playwright install --with-deps chromium`.
+The first time you run e2e tests locally: `npx playwright install --with-deps chromium firefox webkit`.
 
 ### Testing
 
 - **Unit and integration** (Vitest + jsdom): 300+ tests with a **100% statements / branches / functions / lines** threshold enforced in CI. Covers the ZIP reader (including hand-built ZIP64 archives), both parsers with realistic fixtures, stats, slides, rendering, the story player (timers, keyboard, tap, hold, swipe), the share card (mock canvas), and the whole app flow against the real `index.html`.
-- **End-to-end** (Playwright, desktop and mobile Chrome): the CSP is present, blocks `fetch` and HTML injection, no CSP violation occurs, the demo plays through to a downloadable PNG, a real ZIP upload works, the HTML-export error appears, controls work, and no request ever leaves the origin.
+- **End-to-end** (Playwright in Chrome, Pixel 7, Firefox, Safari/WebKit and iPhone 15): the CSP is present, blocks `fetch` and HTML injection, no CSP violation occurs, the demo plays through to a downloadable PNG, a real ZIP upload works, the HTML-export error appears, controls work, and no request ever leaves the origin, plus language switching and the share studio.
 
 ### Project structure
 
