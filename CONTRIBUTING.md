@@ -11,8 +11,13 @@ Thanks for helping! A few ground rules keep Scrollback private and reliable.
 
 ## Workflow
 
+Use the Node version in `.nvmrc` (currently 22). Before your first commit, run
+`git var GIT_AUTHOR_IDENT` in this checkout. Check that the email matches a verified
+address on your GitHub account or your GitHub-provided private commit address.
+If it differs, set `git config --local user.email "YOUR_COMMIT_EMAIL"` here.
+
 ```bash
-npm install
+npm ci
 npm run dev
 npm run check      # must pass before you open a PR
 npm run test:e2e   # for UI changes
