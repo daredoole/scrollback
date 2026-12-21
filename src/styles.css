@@ -1501,3 +1501,24 @@ code {
     width: auto;
   }
 }
+.window-warning:not(:empty) {
+  max-width: 32rem;
+  margin: 16px auto;
+  border: 1px solid #ffd36255;
+  border-radius: 16px;
+  padding: 12px;
+  background: #ffd36210;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.window-warning b {
+  display: block;
+  color: #ffe6a8;
+}
+.window-warning p {
+  margin: 4px 0 0;
+  color: var(--fg);
+}
+.window-warning:not(:empty) ~ .ready-actions {
+  margin-top: 12px;
+}

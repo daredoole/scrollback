@@ -63,6 +63,26 @@ export const en = {
   'qa.rejected': 'Unusable activity rows',
   'qa.context':
     'Total views changed by {total}% across {a} → {b} active days. The daily rate counts only days with a recorded view.',
+  'signal.recorded': 'Recorded views',
+  'signal.window': 'Partial history · {days}',
+  'signal.partial': 'Partial watch history',
+  'signal.warning': 'These numbers cover exported views only. Other activity may go back further.',
+  'signal.timing': 'Limited timing data',
+  'signal.reason':
+    'Shared timestamps or rapid repeats make this estimate less reliable. Playback duration is unknown.',
+  'signal.details': 'View history and repeats',
+  'signal.linked': 'Views with a video link',
+  'signal.unique': 'Distinct linked videos',
+  'signal.fast': 'Same video again within 5 s',
+  'signal.soon': 'Again after 5 s to under 30 min',
+  'signal.later': 'Again after 30 min or more',
+  'signal.ties': 'Extra views at the same timestamp',
+  'signal.rule':
+    'Gaps compare consecutive records for each linked video. Rapid repeats may be logging duplicates or real replays. All records count. Shared timestamps receive one time interval per app.',
+  'signal.limit':
+    'Timing warning per app at 20+ views with at least 20% extra same-time records, or 20+ linked views with at least 10% rapid repeats. These are screening rules.',
+  'signal.visits': 'recorded visits to one video',
+  'signal.visitRule': 'Each visit starts at least 30 minutes after the previous visit began.',
   'est.record': 'Most views in 60 min · start',
   'est.preview': 'Check for names or searches before saving. This is the image you’ll download.',
   'unit.seconds': 'seconds',

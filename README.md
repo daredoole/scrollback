@@ -107,6 +107,14 @@ Scrollback counts exactly what your export contains, and tells you what it doesn
 | Times of day      | Exports are in UTC; Scrollback shows them in your browser's time zone.                                                                                 |
 | Personality       | Ordered rules over night/early/lunch/weekend share, longest session, and save/social/search rates. See [`src/stats/persona.ts`](src/stats/persona.ts). |
 
+### Watch history and timing warnings
+
+Scrollback marks watch history as partial when an app’s first and last recorded views span fewer than 300 calendar days in the recap. The span includes days without views. Longer spans can also contain gaps. We never project a short history across a full year.
+
+Explore → Watch sessions → View history and repeats compares each linked view with the preceding record for that video in the same app. It separates repeat gaps of up to five seconds, more than five seconds but less than 30 minutes, and 30 minutes or more. The story ranks visits using 30-minute windows anchored to the start of each visit. Neither measure proves that someone intentionally replayed a video.
+
+A timing warning appears for an app with at least 20 views when at least 20% are additional records at identical timestamps, or at least 20 linked views when at least 10% repeat within five seconds. These thresholds are heuristics. Unlinked views are excluded from repeat counts. Rapid repeats stay in the totals and the time estimator still assigns one interval per app per timestamp.
+
 ### Watch time in 1.1.1
 
 [Viewing model](src/stats/viewing.ts) uses each app’s full imported history before applying date filters. At 20 or more positive gaps of up to 180 seconds, the typical final view uses the lower median (2–60 seconds), and the cap uses three times the lower 75th percentile (30–180 seconds). With less data these default to 20 and 180 seconds. A new session starts after a gap exceeding four times the cap, bounded to 3–10 minutes.

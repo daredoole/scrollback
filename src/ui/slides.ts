@@ -87,8 +87,10 @@ export function coverageNote(s: WrappedStats): string {
   return t('coverage.partial', { from: formatDate(c.first), to: formatDate(c.last) });
 }
 
-export const scopeLabel = (s: WrappedStats): string =>
-  s.scope === 'all' ? t('scope.all') : String(s.scope);
+export function scopeLabel(s: WrappedStats): string {
+  const label = s.scope === 'all' ? t('scope.all') : String(s.scope);
+  return s.watchSignals.some((p) => p.days < 300) ? label + ' · ' + t('signal.partial') : label;
+}
 
 type Draft = Omit<Slide, 'theme'>;
 
@@ -161,6 +163,12 @@ export function buildSlides(s: WrappedStats): Slide[] {
   const slides: Draft[] = [];
   const perDay = new Map(s.daily.map((d) => [d.date, d.count]));
   const hasWatches = s.counts.watch > 0;
+  const limited = s.watchSignals.some((p) => p.limited);
+  const partial = s.watchSignals.some((p) => p.days < 300);
+  const windowLabel =
+    s.watchSignals.length === 1 && partial
+      ? t('signal.window', { days: t('unit.day', { count: s.watchSignals[0]!.days }) })
+      : t('signal.partial');
 
   slides.push({
     id: 'intro',
@@ -177,19 +185,30 @@ export function buildSlides(s: WrappedStats): Slide[] {
   if (hasWatches) {
     slides.push({
       id: 'watched',
-      eyebrow: t('watched.eyebrow'),
+      eyebrow: partial ? windowLabel : t('watched.eyebrow'),
       big: { value: s.counts.watch },
-      title: t('watched.title', { count: s.counts.watch }),
+      title: limited ? t('signal.recorded') : t('watched.title', { count: s.counts.watch }),
       body:
-        t('watched.body', {
-          avg: formatInt(s.avgPerActiveDay),
-          days: t('unit.day', { count: s.activeDays }),
-        }) + coverageNote(s),
+        partial && s.watchSignals.length > 1
+          ? s.watchSignals
+              .map(
+                (p) =>
+                  t(p.platform === 'tiktok' ? 'platform.tiktok' : 'platform.instagramShort') +
+                  ' · ' +
+                  formatDate(p.first, true) +
+                  ' – ' +
+                  formatDate(p.last, true),
+              )
+              .join(' / ')
+          : t('watched.body', {
+              avg: formatInt(s.avgPerActiveDay),
+              days: t('unit.day', { count: s.activeDays }),
+            }) + coverageNote(s),
     });
     const time = watchTime(s.watchMinutes);
     const timeSlide: Draft = {
       id: 'time',
-      eyebrow: t('time.eyebrow'),
+      eyebrow: limited ? t('signal.timing') : partial ? windowLabel : t('time.eyebrow'),
       big: { value: time.value },
       title: t('time.title', {
         unit: t(
@@ -202,7 +221,9 @@ export function buildSlides(s: WrappedStats): Slide[] {
       }),
       body: s.groupedViews
         ? t('est.batch')
-        : t('time.body', { comparison: watchComparison(s.watchMinutes) }),
+        : limited
+          ? t('signal.reason')
+          : t('time.body', { comparison: watchComparison(s.watchMinutes) }),
     };
     slides.push(timeSlide);
     if (s.watchCoverage) {
@@ -366,8 +387,8 @@ export function buildSlides(s: WrappedStats): Slide[] {
       id: 'rewatched',
       eyebrow: t('rewatched.eyebrow'),
       big: { value: s.mostRewatched.count, suffix: '×' },
-      title: t('rewatched.title'),
-      body: t('rewatched.body'),
+      title: t('signal.visits'),
+      body: t('signal.visitRule'),
       visual: { type: 'link', url: s.mostRewatched.url, label: hostLabel(s.mostRewatched.url) },
     });
   }
@@ -469,6 +490,7 @@ export function buildSlides(s: WrappedStats): Slide[] {
   slides.push({ id: 'summary', eyebrow: t('intro.eyebrow', { scope: scopeLabel(s) }) });
 
   for (const slide of slides) {
+    if (limited && ['time', 'watched', 'rewatched'].includes(slide.id)) continue;
     const roast = slide.quip ?? roastFor(slide.id, s);
     if (roast) slide.quip = roast;
   }

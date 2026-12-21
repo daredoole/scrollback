@@ -61,6 +61,27 @@ const fr: Catalog = {
   'qa.rejected': 'Activités inutilisables',
   'qa.context':
     'Variation du total des vues de {total}% pour {a} → {b} jours actifs. La moyenne ne compte que les jours avec des vues.',
+  'signal.recorded': 'Vues enregistrées',
+  'signal.window': 'Historique partiel · {days}',
+  'signal.partial': 'Historique de vues partiel',
+  'signal.warning':
+    'Ces chiffres couvrent uniquement les vues exportées. D’autres activités peuvent être plus anciennes.',
+  'signal.timing': 'Durées incertaines',
+  'signal.reason':
+    'Les horodatages identiques ou répétitions rapides réduisent la fiabilité. La durée réelle est inconnue.',
+  'signal.details': 'Historique et répétitions',
+  'signal.linked': 'Vues avec lien',
+  'signal.unique': 'Vidéos distinctes avec lien',
+  'signal.fast': 'Même vidéo sous 5 s',
+  'signal.soon': 'Après 5 s et avant 30 min',
+  'signal.later': 'Après 30 min ou plus',
+  'signal.ties': 'Vues supplémentaires au même instant',
+  'signal.rule':
+    'Chaque vue est comparée à la précédente de la même vidéo. Une répétition rapide peut être un doublon ou une relecture. Toutes les vues comptent. Un seul intervalle par horodatage et appli.',
+  'signal.limit':
+    'Alerte indicative par appli dès 20 vues avec au moins 20 % de vues simultanées supplémentaires ou 20 vues avec lien dont 10 % de répétitions rapides.',
+  'signal.visits': 'visites enregistrées pour une vidéo',
+  'signal.visitRule': 'Chaque visite commence au moins 30 minutes après le début de la précédente.',
   'est.record': 'Record de vues en 60 min · début',
   'est.preview': 'Vérifie les noms et recherches avant d’enregistrer cette image.',
   'unit.seconds': 'secondes',

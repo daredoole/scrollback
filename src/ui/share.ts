@@ -115,7 +115,7 @@ export function statCatalog(s: WrappedStats): SummaryItem[] {
   const items: SummaryItem[] = [];
   if (s.counts.watch > 0) {
     const time = watchTime(s.watchMinutes);
-    items.push({ id: 'watched', label: t('stat.watched'), value: formatInt(s.counts.watch) });
+    items.push({ id: 'watched', label: t('signal.recorded'), value: formatInt(s.counts.watch) });
     items.push({
       id: 'time',
       label: t(
@@ -261,7 +261,7 @@ export function drawSummary(
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = th.muted;
   ctx.font = `700 36px ${font}`;
-  ctx.fillText(t('card.header', { scope: scopeLabel(s).toUpperCase() }), pad, 170);
+  ctx.fillText(t('card.header', { scope: scopeLabel(s).toUpperCase() }), pad, 170, W - 2 * pad);
 
   ctx.fillStyle = th.ink;
   ctx.font = `800 64px ${font}`;
@@ -354,14 +354,9 @@ function compact(ctx: CanvasRenderingContext2D, s: WrappedStats, o: ShareOptions
   const top = summaryTop(s, o.list, o.mask);
   const wide = w > 1080;
   const large = wide && !top;
-  line(
-    t('card.header', { scope: scopeLabel(s).toUpperCase() }),
-    72,
-    100,
-    w - 144,
-    wide ? 46 : 36,
-    th.muted,
-  );
+  ctx.fillStyle = th.muted;
+  ctx.font = '800 ' + (wide ? 46 : 36) + 'px ' + font;
+  ctx.fillText(t('card.header', { scope: scopeLabel(s).toUpperCase() }), 72, 100, w - 144);
   line(
     o.showUsername && s.username ? '@' + s.username : t('summary.anon'),
     72,

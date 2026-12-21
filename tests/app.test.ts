@@ -188,7 +188,9 @@ describe('app', () => {
       ],
     };
     await app.handleFiles([file('a/videos_watched.json', JSON.stringify(watched))]);
-    expect(document.querySelector('.ready-note')).not.toBeNull();
+    expect(document.querySelector('.window-warning')!.textContent).toContain(
+      'Partial history · 4 days',
+    );
   });
 
   it('ignores an empty file selection', () => {

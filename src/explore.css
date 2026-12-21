@@ -927,3 +927,26 @@
   max-width: 100%;
   font-size: 14px;
 }
+.estimate .time-flag {
+  margin: 0 0 14px;
+  color: #ffe4a6;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.time-flag p {
+  font-weight: 400;
+  margin-bottom: 0;
+}
+.watch-signals article {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #0c081c99;
+}
+.watch-signals dd {
+  white-space: nowrap;
+}
+.watch-signals article p {
+  font-size: 13px;
+  margin: 4px 0 10px;
+}

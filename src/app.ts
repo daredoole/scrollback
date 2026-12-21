@@ -8,6 +8,7 @@ import {
   availableYears,
   computeStats,
   coverageByPlatform,
+  calendarSpan,
   type Scope,
   type WrappedStats,
 } from './stats/compute';
@@ -187,9 +188,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
       ),
     );
     const igPartial = coverage.some(
-      (c) =>
-        c.platform === 'instagram' &&
-        (c.watchFirst === undefined || (c.watchLast as number) - c.watchFirst < 60 * 86_400_000),
+      (c) => c.platform === 'instagram' && c.watchFirst === undefined,
     );
     const scopes: Scope[] = [...years, 'all'];
 
@@ -212,6 +211,36 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         );
       }),
     );
+    const warning = h('div', { class: 'window-warning', 'aria-live': 'polite' });
+    const showWindow = () => {
+      const value = choices.querySelector<HTMLInputElement>('input:checked')!.value;
+      const selected =
+        value === 'all'
+          ? coverage
+          : coverageByPlatform(
+              data.activities.filter((a) => new Date(a.at).getFullYear() === Number(value)),
+            );
+      warning.replaceChildren();
+      for (const c of selected) {
+        if (c.watchFirst === undefined) continue;
+        const days = calendarSpan(c.watchFirst, c.watchLast!);
+        if (days < 300)
+          warning.append(
+            h(
+              'b',
+              {},
+              platformName(c.platform) +
+                ' · ' +
+                t('signal.window', { days: t('unit.day', { count: days }) }),
+            ),
+          );
+      }
+      if (warning.childElementCount) warning.append(h('p', {}, t('signal.warning')));
+      else if (!selected.some((c) => c.watchFirst !== undefined))
+        warning.append(h('b', {}, t('ready.noWatch')));
+    };
+    choices.onchange = showWindow;
+    showWindow();
     const playBtn = h(
       'button',
       { class: 'btn btn-primary btn-lg', type: 'button', 'data-action': 'play' },
@@ -273,6 +302,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
       igPartial ? h('p', { class: 'ready-note' }, t('ready.igNote')) : null,
       h('p', { class: 'ready-label', id: 'scope-label' }, t('ready.pick')),
       choices,
+      warning,
       h('div', { class: 'ready-actions' }, playBtn, exploreBtn, resetBtn),
     );
     els.ready.replaceChildren(card);

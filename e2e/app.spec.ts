@@ -380,3 +380,40 @@ test.describe('Local screen time checks', () => {
     await expect(page.locator('.days-check article')).toHaveCount(0);
   });
 });
+
+test('partial watch history and rapid repeats stay visible through the recap', async ({ page }) => {
+  await page.goto('./');
+  const rows = Array.from({ length: 20 }, (_, i) => ({
+    timestamp: Date.UTC(2025, 8, 1, 12) / 1000 + i * 3,
+    label_values: [
+      { label: 'URL', value: 'https://www.instagram.com/reel/' + Math.max(2, i) + '/' },
+    ],
+  }));
+  await page.locator('#file-input').setInputFiles({
+    name: 'videos_watched.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(rows)),
+  });
+  await expect(page.locator('.window-warning')).toContainText('Partial history · 1 day');
+  await page.locator('[data-action=explore]').click();
+  await page.locator('.lab-nav button').nth(2).click();
+  await expect(page.locator('.estimate')).toContainText('Limited timing data');
+  await page.locator('.watch-signals summary').click();
+  await expect(page.locator('.watch-signals dd')).toHaveText([
+    '20',
+    '20',
+    '18',
+    '2',
+    '0',
+    '0',
+    '0',
+  ]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator('.x-controls button').first().click();
+  await page.locator('[data-action=play]').click();
+  await page.locator('[data-action=pause]').click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.slide:not(.is-leaving)')).toContainText('Recorded views');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.slide:not(.is-leaving)')).toContainText('Limited timing data');
+});

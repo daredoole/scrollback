@@ -30,6 +30,7 @@ export interface WrappedStats {
   total: number;
   watchMinutes: number;
   groupedViews: boolean;
+  watchSignals: WatchSignal[];
   scrollMeters: number;
   sessions: number;
   longestSession: Session | null;
@@ -181,6 +182,90 @@ function videoKey(url: string): string {
   return /\/video\/(\d+)/.exec(url)?.[1] ?? /\/(?:reel|p)\/([\w-]+)/.exec(url)?.[1] ?? url;
 }
 
+export interface WatchSignal {
+  platform: Platform;
+  first: number;
+  last: number;
+  days: number;
+  records: number;
+  linked: number;
+  distinct: number;
+  rapid: number;
+  nearby: number;
+  later: number;
+  tied: number;
+  limited: boolean;
+  top: { url: string; count: number } | null;
+}
+
+export function calendarSpan(first: number, last: number) {
+  return Math.round((startOfDay(last) - startOfDay(first)) / DAY_MS) + 1;
+}
+
+// Records within five seconds are ambiguous, not grounds for deleting a view.
+// Keep one index per video. Allocate visit counters only for actual repeats.
+export function analyzeWatches(watches: readonly Activity[]): WatchSignal[] {
+  const signals: WatchSignal[] = [];
+  for (const platform of ['tiktok', 'instagram'] as const) {
+    const rows = watches.filter((a) => a.platform === platform).sort((a, b) => a.at - b.at);
+    if (!rows.length) continue;
+    const lastSeen = new Map<string, number>();
+    const visits = new Map<string, { start: number; url: string; count: number }>();
+    let linked = 0,
+      rapid = 0,
+      nearby = 0,
+      later = 0,
+      tied = 0;
+    let top: WatchSignal['top'] = null;
+    for (let i = 0; i < rows.length; i++) {
+      const current = rows[i]!;
+      if (rows[i - 1]?.at === current.at) tied++;
+      if (!current.url) continue;
+      linked++;
+      const key = videoKey(current.url);
+      const prev = lastSeen.get(key);
+      lastSeen.set(key, i);
+      if (prev === undefined) continue;
+      const previous = rows[prev]!;
+      const gap = current.at - previous.at;
+      if (gap <= 5000) rapid++;
+      else if (gap < REWATCH_GAP_MS) nearby++;
+      else later++;
+      // The existing ranking groups visits from the start of each 30-minute window.
+      let visit = visits.get(key);
+      if (!visit) {
+        visit = { start: previous.at, url: previous.url!, count: 1 };
+        visits.set(key, visit);
+      }
+      if (current.at - visit.start >= REWATCH_GAP_MS) {
+        visit.start = current.at;
+        visit.count++;
+        if (!top || visit.count > top.count) top = { url: visit.url, count: visit.count };
+      }
+    }
+    const first = rows[0]!.at,
+      last = rows.at(-1)!.at;
+    const limited =
+      (rows.length >= 20 && 5 * tied >= rows.length) || (linked >= 20 && 10 * rapid >= linked);
+    signals.push({
+      platform,
+      first,
+      last,
+      days: calendarSpan(first, last),
+      records: rows.length,
+      linked,
+      distinct: lastSeen.size,
+      rapid,
+      nearby,
+      later,
+      tied,
+      limited,
+      top,
+    });
+  }
+  return signals;
+}
+
 export function creatorRanks(rows: readonly Activity[], users: Dataset['usernames']) {
   const names: string[] = [];
   const mixed = new Set(rows.map((a) => a.platform)).size > 1;
@@ -283,24 +368,12 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     5,
   ).map(({ value, count }) => ({ label: value, count }));
 
-  // Apps log a new entry when you scroll back to a video; only count visits 30+ minutes apart.
-  const urls = new Map<string, string>();
-  const lastSeen = new Map<string, number>();
-  const visits: string[] = [];
-  for (const w of [...watches].filter((x) => x.url).sort((a, b) => a.at - b.at)) {
-    const key = videoKey(w.url as string);
-    if (!urls.has(key)) urls.set(key, w.url as string);
-    const prev = lastSeen.get(key);
-    if (prev === undefined || w.at - prev >= REWATCH_GAP_MS) {
-      visits.push(key);
-      lastSeen.set(key, w.at);
-    }
+  const watchSignals = analyzeWatches(watches);
+  let mostRewatched: WrappedStats['mostRewatched'] = null;
+  for (const signal of watchSignals) {
+    if (signal.top && (!mostRewatched || signal.top.count > mostRewatched.count))
+      mostRewatched = signal.top;
   }
-  const rewatch = topCounts(visits, 1)[0];
-  const mostRewatched =
-    rewatch && rewatch.count > 1
-      ? { url: urls.get(rewatch.value) as string, count: rewatch.count }
-      : null;
 
   const streak = longestStreak([...perDay.keys()]);
   const { persona, reason: personaReason } = choosePersona({
@@ -327,7 +400,7 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
   const watchSpan = span(watches);
   const watchCoverage = watchSpan && {
     ...watchSpan,
-    days: Math.round((startOfDay(watchSpan.last) - startOfDay(watchSpan.first)) / DAY_MS) + 1,
+    days: calendarSpan(watchSpan.first, watchSpan.last),
   };
 
   const stats: WrappedStats = {
@@ -338,6 +411,7 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     counts,
     total: acts.length,
     watchMinutes,
+    watchSignals,
     groupedViews: profiles.some((p) => p.batched),
     scrollMeters: counts.watch * SWIPE_METERS,
     sessions: sessions.length,

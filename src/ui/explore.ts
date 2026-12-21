@@ -12,7 +12,15 @@ import {
   iso,
 } from './lab';
 import { intlLocale, t, formatInt, formatDecimal } from '../i18n';
-import { availableYears, ENGAGED, span, startOfDay, type Scope } from '../stats/compute';
+import {
+  analyzeWatches,
+  calendarSpan,
+  availableYears,
+  ENGAGED,
+  span,
+  startOfDay,
+  type Scope,
+} from '../stats/compute';
 import type { Activity, Dataset, Platform } from '../types';
 import { prepareViewing } from '../stats/viewing';
 import { h } from './dom';
@@ -357,6 +365,32 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     for (const grid of plots.querySelectorAll('.matrix')) {
       grid.querySelector<HTMLButtonElement>('button:enabled')!.tabIndex = 0;
     }
+    const signals = analyzeWatches(watches);
+    const limited = signals.some((s) => s.limited);
+    const details = h(
+      'details',
+      { class: 'watch-signals' },
+      h('summary', {}, t('signal.details')),
+      ...signals.map((s) =>
+        h(
+          'article',
+          {},
+          h('b', {}, appName(s.platform), s.limited && ' · ' + t('signal.timing')),
+          h('p', {}, formatDate(s.first, true) + ' – ' + formatDate(s.last, true)),
+          numbers([
+            [t('signal.recorded'), formatInt(s.records)],
+            [t('signal.linked'), formatInt(s.linked)],
+            [t('signal.unique'), formatInt(s.distinct)],
+            [t('signal.fast'), formatInt(s.rapid)],
+            [t('signal.soon'), formatInt(s.nearby)],
+            [t('signal.later'), formatInt(s.later)],
+            [t('signal.ties'), formatInt(s.tied)],
+          ]),
+        ),
+      ),
+      h('p', {}, t('signal.rule')),
+      h('p', {}, t('signal.limit')),
+    );
     const grouped = summary.profiles.some((p) => p.batched);
     const model = h(
       'details',
@@ -445,6 +479,24 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
           ? h(
               'div',
               { class: 'estimate' },
+              ...signals
+                .filter((s) => s.days < calendarSpan(+firstDate, +lastDate) && s.days < 300)
+                .map((s) =>
+                  h(
+                    'p',
+                    { class: 'time-flag' },
+                    appName(s.platform) +
+                      ' · ' +
+                      t('signal.window', { days: t('unit.day', { count: s.days }) }),
+                  ),
+                ),
+              limited &&
+                h(
+                  'div',
+                  { class: 'time-flag' },
+                  h('b', {}, t('signal.timing')),
+                  h('p', {}, t('signal.reason')),
+                ),
               h('b', {}, t('est.range')),
               h('span', {}, minutes(summary.low) + ' – ' + minutes(summary.high)),
               h(
@@ -458,6 +510,7 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
                       : 'est.basis',
                 ),
               ),
+              details,
               calibration,
               checkDays(from.value, to.value, intervals),
             )

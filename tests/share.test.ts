@@ -36,7 +36,7 @@ describe('summary content', () => {
   it('prefers watch metrics and likes', () => {
     const items = summaryItems(demoStats());
     expect(items.map((i) => i.label)).toEqual([
-      'Videos watched',
+      'Recorded views',
       'Hours scrolled',
       'Golden hour',
       'Longest streak',

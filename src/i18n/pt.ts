@@ -61,6 +61,27 @@ const pt: Catalog = {
   'qa.rejected': 'Registros de atividade inválidos',
   'qa.context':
     'As visualizações totais variaram {total}% com {a} → {b} dias ativos. A média diária considera apenas dias com visualizações.',
+  'signal.recorded': 'Visualizações registradas',
+  'signal.window': 'Histórico parcial · {days}',
+  'signal.partial': 'Histórico de visualizações parcial',
+  'signal.warning':
+    'Os números incluem apenas as visualizações exportadas. Outras atividades podem ser anteriores.',
+  'signal.timing': 'Dados de tempo limitados',
+  'signal.reason':
+    'Horários iguais ou repetições rápidas reduzem a precisão. A duração real é desconhecida.',
+  'signal.details': 'Histórico e repetições',
+  'signal.linked': 'Visualizações com link',
+  'signal.unique': 'Vídeos distintos com link',
+  'signal.fast': 'Mesmo vídeo em até 5 s',
+  'signal.soon': 'Após 5 s e antes de 30 min',
+  'signal.later': 'Após 30 min ou mais',
+  'signal.ties': 'Visualizações extras no mesmo instante',
+  'signal.rule':
+    'Cada registro é comparado ao anterior do mesmo vídeo. Repetições rápidas podem ser duplicatas ou replays reais. Todos os registros contam. Cada horário recebe um intervalo por app.',
+  'signal.limit':
+    'Alerta por app com 20+ visualizações e pelo menos 20% de registros simultâneos extras, ou 20+ com link e 10% de repetições rápidas. São critérios indicativos.',
+  'signal.visits': 'visitas registradas a um vídeo',
+  'signal.visitRule': 'Cada visita começa pelo menos 30 minutos após o início da anterior.',
   'est.record': 'Mais visualizações em 60 min · início',
   'est.preview': 'Confira nomes e pesquisas antes de salvar esta imagem.',
   'unit.seconds': 'segundos',

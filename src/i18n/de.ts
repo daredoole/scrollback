@@ -61,6 +61,27 @@ const de: Catalog = {
   'qa.rejected': 'Unbrauchbare Aktivitätseinträge',
   'qa.context':
     'Aufrufe insgesamt {total}% bei {a} → {b} aktiven Tagen. Der Tagesdurchschnitt zählt nur Tage mit Aufrufen.',
+  'signal.recorded': 'Erfasste Aufrufe',
+  'signal.window': 'Teilzeitraum · {days}',
+  'signal.partial': 'Unvollständiger Wiedergabeverlauf',
+  'signal.warning':
+    'Diese Zahlen umfassen nur exportierte Aufrufe. Andere Aktivitäten können weiter zurückreichen.',
+  'signal.timing': 'Begrenzte Zeitdaten',
+  'signal.reason':
+    'Gleiche Zeitstempel oder schnelle Wiederholungen machen die Schätzung unsicherer. Die Wiedergabedauer ist unbekannt.',
+  'signal.details': 'Aufrufe und Wiederholungen',
+  'signal.linked': 'Aufrufe mit Videolink',
+  'signal.unique': 'Verschiedene verlinkte Videos',
+  'signal.fast': 'Erneut innerhalb von 5 s',
+  'signal.soon': 'Nach 5 s bis unter 30 Min.',
+  'signal.later': 'Erneut nach mindestens 30 Min.',
+  'signal.ties': 'Weitere Aufrufe mit gleichem Zeitstempel',
+  'signal.rule':
+    'Verglichen werden aufeinanderfolgende Einträge pro Video. Schnelle Wiederholungen können doppelte Einträge oder echte Aufrufe sein. Alle zählen. Pro App und Zeitstempel wird ein Zeitintervall angesetzt.',
+  'signal.limit':
+    'Hinweis pro App ab 20 Aufrufen mit mindestens 20 % zusätzlichen zeitgleichen Einträgen oder 20 verlinkten Aufrufen mit mindestens 10 % schnellen Wiederholungen. Dies sind Richtwerte.',
+  'signal.visits': 'erfasste Besuche eines Videos',
+  'signal.visitRule': 'Jeder Besuch beginnt mindestens 30 Minuten nach Beginn des vorherigen.',
   'est.record': 'Meiste Aufrufe in 60 Min. · Beginn',
   'est.preview': 'Prüfe Namen und Suchanfragen, bevor du dieses Bild speicherst.',
   'unit.seconds': 'Sekunden',

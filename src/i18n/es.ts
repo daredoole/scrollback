@@ -61,6 +61,27 @@ const es: Catalog = {
   'qa.rejected': 'Registros de actividad no válidos',
   'qa.context':
     'Las vistas totales variaron un {total}% con {a} → {b} días activos. La media diaria solo cuenta días con vistas.',
+  'signal.recorded': 'Vistas registradas',
+  'signal.window': 'Historial parcial · {days}',
+  'signal.partial': 'Historial de vistas parcial',
+  'signal.warning':
+    'Estas cifras solo incluyen vistas exportadas. Otras actividades pueden ser anteriores.',
+  'signal.timing': 'Datos de tiempo limitados',
+  'signal.reason':
+    'Las marcas de tiempo compartidas o repeticiones rápidas reducen la fiabilidad. Se desconoce la duración real.',
+  'signal.details': 'Historial y repeticiones',
+  'signal.linked': 'Vistas con enlace',
+  'signal.unique': 'Videos distintos con enlace',
+  'signal.fast': 'Mismo video en 5 s o menos',
+  'signal.soon': 'Después de 5 s y antes de 30 min',
+  'signal.later': 'Después de 30 min o más',
+  'signal.ties': 'Vistas adicionales con la misma hora',
+  'signal.rule':
+    'Se compara cada registro con el anterior del mismo video. Las repeticiones rápidas pueden ser duplicados o reproducciones reales. Se cuentan todos los registros. Cada instante recibe un solo intervalo por app.',
+  'signal.limit':
+    'Aviso por app con 20+ vistas y al menos 20% de registros simultáneos extra, o 20+ vistas con enlace y 10% de repeticiones rápidas. Son criterios orientativos.',
+  'signal.visits': 'visitas registradas a un video',
+  'signal.visitRule': 'Cada visita empieza al menos 30 minutos después del inicio de la anterior.',
   'est.record': 'Más vistas en 60 min · inicio',
   'est.preview': 'Revisa los nombres y búsquedas antes de guardar esta imagen.',
   'unit.seconds': 'segundos',

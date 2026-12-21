@@ -28,6 +28,7 @@ export function bareStats(overrides: Partial<WrappedStats> = {}): WrappedStats {
     total: 1,
     watchMinutes: 0,
     groupedViews: false,
+    watchSignals: [],
     scrollMeters: 0,
     sessions: 0,
     longestSession: null,
