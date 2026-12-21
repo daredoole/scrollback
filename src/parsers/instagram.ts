@@ -3,7 +3,7 @@ import { safeHttpUrl } from '../lib/url';
 import type { Activity, Kind } from '../types';
 
 /**
- * Instagram "Download your information" (JSON format). Each file is classified
+ * Instagram "Export your information" (formerly "Download your information"; JSON format). Each file is classified
  * by name; records are extracted generically so both the classic
  * `string_map_data` shape and the newer `label_values` shape work.
  */

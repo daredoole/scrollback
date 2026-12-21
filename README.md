@@ -60,12 +60,17 @@ See the full **[security and privacy audit](docs/SECURITY_AUDIT.md)**.
 
 ## Get your data
 
-| App           | Where                                                                                                                                                                                                                 | Format                          |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| **TikTok**    | Profile → ☰ → Settings and privacy → Account → Download your data → _All data_                                                                                                                                       | **JSON** (TXT also works)       |
-| **Instagram** | Accounts Center → Your information and permissions → Download your information → Download or transfer information → _Some of your information_: Your activity, Connections, Personal information → Download to device | **JSON**, date range _All time_ |
+| App           | Where                                                                                                                                                                                                                    | Format                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| **TikTok**    | Profile → ☰ → Settings and privacy → Account → Download your data → select all → _Request data_ ([web](https://www.tiktok.com/setting/download-your-data))                                                              | **JSON** (TXT also works)                            |
+| **Instagram** | Settings → Meta Account (older: Accounts Center) → Your information and permissions → Export your information → Create export → Export to device ([web](https://accountscenter.instagram.com/info_and_permissions/dyi/)) | **JSON**, _All time_, all information, media _Lower_ |
 
-Exports can take minutes to a few days to be ready. Upload the `.zip` exactly as downloaded.
+|           | Usually ready          | Can take                                   | Download within |
+| --------- | ---------------------- | ------------------------------------------ | --------------- |
+| TikTok    | Minutes to a few hours | A few days for big accounts                | About 4 days    |
+| Instagram | Minutes to a day       | Up to 30 days (Instagram’s stated maximum) | 4 days          |
+
+Upload the `.zip` exactly as downloaded. If Instagram splits your export into several parts, drop them all in together. Menu names were checked in December 2026; both apps rename them often.
 See [docs/DATA_FORMATS.md](docs/DATA_FORMATS.md) for the files Scrollback reads.
 
 ## How accurate is it?

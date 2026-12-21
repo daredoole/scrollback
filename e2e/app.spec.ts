@@ -161,3 +161,18 @@ test('sponsor and source links are on the landing page', async ({ page }) => {
     'https://github.com/daredoole/scrollback',
   );
 });
+
+test('data guides link to each app’s official export page, safely', async ({ page }) => {
+  await page.goto('./');
+  const links = page.locator('#get-data .guide-web');
+  await expect(links).toHaveCount(2);
+  expect(
+    await links.evaluateAll((as) => as.map((a) => [a.getAttribute('href'), a.getAttribute('rel')])),
+  ).toEqual([
+    ['https://www.tiktok.com/setting/download-your-data', 'noopener noreferrer'],
+    ['https://accountscenter.instagram.com/info_and_permissions/dyi/', 'noopener noreferrer'],
+  ]);
+  await expect(page.locator('#get-data')).toContainText('Export your information');
+  const box = await page.locator('#get-data .guide').first().boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
