@@ -82,7 +82,7 @@ export const TAIL_MS = 20_000;
 /** Revisits of the same video closer together than this count as one watch. */
 export const REWATCH_GAP_MS = 30 * 60_000;
 /** Kinds that reflect time in the feed (follows and your own posts don't). */
-const ENGAGED: ReadonlySet<Kind> = new Set([
+export const ENGAGED: ReadonlySet<Kind> = new Set([
   'watch',
   'like',
   'save',

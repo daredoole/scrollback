@@ -5,6 +5,29 @@
  */
 export const en = {
   // Page
+  'x.skipped': 'Incomplete import. Files skipped because of invalid JSON or size limits: {n}.',
+  'x.title': 'Explore',
+  'x.platform': 'Platform',
+  'x.both': 'Both apps',
+  'x.back': 'Back',
+  'x.month': 'Month',
+  'x.events': 'Recorded actions',
+  'x.activity': 'Daily activity',
+  'x.legend': 'Brighter days have more actions. Select a day for exact counts.',
+  'x.days': 'Days with views',
+  'x.time': 'Estimated time',
+  'x.sessions': 'Watch sessions',
+  'x.binges': 'Sessions ≥ 60 min',
+  'x.trend': 'Year over year',
+  'x.delta':
+    'Recorded views and change from the prior year. Different coverage can skew comparisons.',
+  'x.single': 'Import a second year to compare.',
+  'x.compare': 'Watch coverage by app',
+  'x.coverage':
+    'Dates show the first and last recorded views. Gaps and zeros can mean missing data. Both apps are shown regardless of filter.',
+  'x.method': 'How we calculate this',
+  'x.math':
+    'Days use your local time. The calendar counts views, likes, saves, shares, comments, searches and hashtags. Sessions group views in each app with gaps of at most 10 minutes. We count up to 3 minutes per gap plus 20 seconds for the last view. Overlapping apps can double-count time. The five longest sessions show start time, views and estimated minutes.',
   'doc.title': 'Scrollback · Your year in scroll, for TikTok & Instagram Reels',
   'doc.description':
     'A private, open-source Wrapped for your TikTok and Instagram Reels data. Upload your export, get your year in scroll. Everything happens in your browser. Nothing is uploaded.',
@@ -27,9 +50,9 @@ export const en = {
   'drop.formats': '· .zip, .json or .txt · add both apps at once',
   'drop.folderLead': 'Already unzipped?',
   'drop.folder': 'Choose the folder',
-  'drop.dmTitle': 'Find my video bestie.',
+  'drop.dmTitle': 'Find my video bestie',
   'drop.dmBody':
-    'Also reads who you traded video links with in one-to-one DMs. Only names, dates and links are used; message text never leaves the parser, and nothing leaves your device.',
+    'See who you swap the most videos with in one-on-one DMs. Message text stays private and isn’t saved.',
   'drop.demoLead': 'No export yet?',
   'drop.demo': 'Try the demo',
   'phone.eyebrow': 'You watched',
@@ -405,7 +428,7 @@ export const en = {
     'TikTok’s legacy TXT export works. HTML exports don’t contain the data in a readable form, so request your data again and choose JSON.',
   'faq.dm.q': 'Does the video bestie read my messages?',
   'faq.dm.a':
-    'Only if you tick the box, and even then only one-to-one chats, and only who sent a video link and when. Message text is never stored, shown or sent anywhere.',
+    'Only if you turn this on, and even then only one-to-one chats, and only who sent a video link and when. Message text is never stored, shown or sent anywhere.',
   'faq.missing.q': 'Why do some slides not appear?',
   'faq.missing.a':
     'Slides only show when your export has the data behind them. For example, TikTok watch history doesn’t include creator names, so top creators come from your likes, saves and Instagram activity.',

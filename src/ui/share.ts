@@ -118,12 +118,14 @@ export function statCatalog(s: WrappedStats): SummaryItem[] {
   } else {
     items.push({ id: 'interactions', label: t('stat.interactions'), value: formatInt(s.total) });
   }
-  items.push({ id: 'hour', label: t('stat.hour'), value: formatHour(s.topHour) });
-  items.push({
-    id: 'streak',
-    label: t('stat.streak'),
-    value: t('stat.streakValue', { n: s.longestStreak.days }),
-  });
+  if (s.activeDays) {
+    items.push({ id: 'hour', label: t('stat.hour'), value: formatHour(s.topHour) });
+    items.push({
+      id: 'streak',
+      label: t('stat.streak'),
+      value: t('stat.streakValue', { n: s.longestStreak.days }),
+    });
+  }
   if (s.counts.like > 0)
     items.push({ id: 'likes', label: t('stat.likes'), value: formatInt(s.counts.like) });
   if (s.scrollMeters >= 1000) {
@@ -158,8 +160,8 @@ export function defaultShareOptions(s: WrappedStats): ShareOptions {
     stats: statCatalog(s)
       .slice(0, 4)
       .map((i) => i.id),
-    showUsername: true,
-    list: availableLists(s)[0] ?? 'none',
+    showUsername: false,
+    list: 'none',
   };
 }
 

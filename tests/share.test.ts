@@ -94,7 +94,12 @@ describe('summary content', () => {
 describe('drawSummary', () => {
   it('draws persona, stats and top list', () => {
     const { ctx, texts } = mockCtx();
-    drawSummary(ctx, demoStats());
+    const stats = demoStats();
+    drawSummary(ctx, stats, {
+      ...defaultShareOptions(stats),
+      showUsername: true,
+      list: 'creators',
+    });
     expect(ctx.fillRect).toHaveBeenCalledWith(0, 0, CARD_WIDTH, CARD_HEIGHT);
     expect(texts).toContain('@demo.scroller');
     expect(texts).toContain('TOP CREATORS');
@@ -254,12 +259,12 @@ describe('share studio options', () => {
     ).toHaveLength(4);
   });
 
-  it('defaults to the first four stats and best list', () => {
+  it('defaults to the first four stats without personal details', () => {
     expect(defaultShareOptions(demoStats())).toEqual({
       theme: 'aurora',
       stats: ['watched', 'time', 'hour', 'streak'],
-      showUsername: true,
-      list: 'creators',
+      showUsername: false,
+      list: 'none',
     });
     expect(defaultShareOptions(bareStats()).list).toBe('none');
     expect(availableLists(rich())).toEqual(['searches', 'hashtags']);

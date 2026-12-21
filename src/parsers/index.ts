@@ -41,6 +41,7 @@ interface Sink {
   usernames: Partial<Record<Platform, string>>;
   topics: string[];
   threads: DmThread[];
+  skippedFiles: number;
   sawHtml: boolean;
   bytesRead: number;
   limits: IngestLimits;
@@ -75,14 +76,15 @@ function isRelevant(path: string, options: IngestOptions): boolean {
 function absorb(path: string, text: string, sink: Sink): void {
   const txtKind = tiktokTxtKind(path);
   if (txtKind) {
-    sink.activities.push(...parseTikTokTxt(txtKind, text));
+    for (const row of parseTikTokTxt(txtKind, text)) sink.activities.push(row);
     return;
   }
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch {
-    return; // Not JSON we understand; ignore rather than fail the whole upload.
+    sink.skippedFiles++;
+    return;
   }
   if (isInstagramThread(path)) {
     const thread = sink.options.includeDms ? parseInstagramThread(json) : undefined;
@@ -100,12 +102,12 @@ function absorb(path: string, text: string, sink: Sink): void {
   }
   const igKind = instagramKind(path);
   if (igKind) {
-    sink.activities.push(...parseInstagramFile(igKind, json));
+    for (const row of parseInstagramFile(igKind, json)) sink.activities.push(row);
     return;
   }
   if (looksLikeTikTok(json)) {
     const { activities, username } = parseTikTokJson(json, sink.options);
-    sink.activities.push(...activities);
+    for (const row of activities) sink.activities.push(row);
     if (username) sink.usernames.tiktok = username;
   }
 }
@@ -120,12 +122,14 @@ async function ingestOne(file: InputFile, sink: Sink): Promise<void> {
     const entries = await listEntries(file);
     if (entries.some((e) => /\.html?$/i.test(e.name))) sink.sawHtml = true;
     for (const entry of entries) {
+      if (!isRelevant(entry.name, sink.options)) continue;
       if (
-        !isRelevant(entry.name, sink.options) ||
-        entry.uncompressedSize > sink.limits.maxEntryBytes
-      )
+        entry.uncompressedSize > sink.limits.maxEntryBytes ||
+        sink.bytesRead + entry.uncompressedSize > sink.limits.maxTotalBytes
+      ) {
+        sink.skippedFiles++;
         continue;
-      if (sink.bytesRead + entry.uncompressedSize > sink.limits.maxTotalBytes) continue;
+      }
       sink.bytesRead += entry.uncompressedSize;
       absorb(entry.name, decoder.decode(await readEntry(file, entry)), sink);
     }
@@ -168,6 +172,7 @@ export async function ingestFiles(
     topics: [],
     threads: [],
     sawHtml: false,
+    skippedFiles: 0,
     bytesRead: 0,
     limits,
     options,
@@ -189,6 +194,7 @@ export async function ingestFiles(
     throw new IngestError(sink.sawHtml ? t('error.html') : t('error.nothing'));
   }
   const data: Dataset = { activities, usernames: sink.usernames };
+  if (sink.skippedFiles) data.skippedFiles = sink.skippedFiles;
   if (sink.topics.length > 0) data.topics = sink.topics;
   return data;
 }

@@ -61,12 +61,10 @@ describe('scenes', () => {
       'time',
       'hour',
       'streak',
-      'creators',
-      'bestie',
       'rewatched',
       'persona',
     ]);
-    expect(videoLength(scenes.length)).toBe(8 * SCENE_MS + SUMMARY_MS);
+    expect(videoLength(scenes.length)).toBe(6 * SCENE_MS + SUMMARY_MS);
     expect(videoExtension(new Blob([], { type: 'video/mp4' }))).toBe('mp4');
     expect(videoExtension(new Blob([], { type: 'video/webm' }))).toBe('webm');
   });

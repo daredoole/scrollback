@@ -188,9 +188,9 @@ describe('story player', () => {
   it('wires the summary actions', () => {
     const story = mountStory(root, opts);
     story.go(2);
-    expect($('.summary-user').textContent).toBe('@demo.scroller');
+    expect($('.summary-user').textContent).toBe('My year in scroll');
     expect(root.querySelectorAll('.summary-grid dd')).toHaveLength(4);
-    expect(root.querySelectorAll('.summary-top li')).toHaveLength(3);
+    expect(root.querySelectorAll('.summary-top li')).toHaveLength(0);
     const sponsor = root.querySelector<HTMLAnchorElement>('.sponsor-link')!;
     expect(sponsor.href).toBe('https://github.com/sponsors/daredoole');
     expect(sponsor.rel).toBe('noopener noreferrer');
@@ -249,6 +249,8 @@ describe('story player', () => {
     expect(root.querySelector('.summary-top')).toBeNull();
 
     const user = root.querySelector<HTMLInputElement>('.studio fieldset:nth-of-type(4) input')!;
+    change(user, true);
+    expect($('.summary-user').textContent).toBe('@demo.scroller');
     change(user, false);
     expect($('.summary-user').textContent).toBe('My year in scroll');
 

@@ -44,6 +44,7 @@ export interface Activity {
 }
 
 export interface Dataset {
+  skippedFiles?: number;
   activities: Activity[];
   usernames: Partial<Record<Platform, string>>;
   /** Interest topics the app inferred about you (Instagram), with no dates. */

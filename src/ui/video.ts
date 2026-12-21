@@ -19,16 +19,7 @@ export const SCENE_MS = 2600;
 export const SUMMARY_MS = 4000;
 export const FPS = 30;
 /** Highlights, in story order. The video stays short enough to post. */
-const HIGHLIGHTS = [
-  'watched',
-  'time',
-  'hour',
-  'streak',
-  'creators',
-  'bestie',
-  'rewatched',
-  'persona',
-];
+const HIGHLIGHTS = ['watched', 'time', 'hour', 'streak', 'rewatched', 'persona'];
 const FONT = 'Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const THEME_ORDER: CardTheme[] = ['aurora', 'sunset', 'ocean', 'mono'];
 

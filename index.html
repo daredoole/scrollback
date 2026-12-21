@@ -90,57 +90,91 @@
           </p>
 
           <div id="upload" class="upload">
-            <label id="dropzone" class="dropzone" for="file-input">
-              <input
-                id="file-input"
-                class="sr-only"
-                type="file"
-                multiple
-                accept=".zip,.json,.txt,application/zip,application/json,text/plain"
-              />
-              <span class="dz-icon" aria-hidden="true">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="28"
-                  height="28"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
+            <div id="dropzone" class="dropzone">
+              <label class="file-pick" for="file-input">
+                <input
+                  id="file-input"
+                  class="sr-only"
+                  type="file"
+                  multiple
+                  accept=".zip,.json,.txt,application/zip,application/json,text/plain"
+                />
+                <span class="dz-icon" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="28"
+                    height="28"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 16V4m0 0-5 5m5-5 5 5" />
+                    <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                  </svg>
+                </span>
+                <span class="dz-title" data-i18n="drop.title"
+                  >Drop your TikTok or Instagram export</span
                 >
-                  <path d="M12 16V4m0 0-5 5m5-5 5 5" />
-                  <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                </svg>
-              </span>
-              <span class="dz-title" data-i18n="drop.title"
-                >Drop your TikTok or Instagram export</span
-              >
-              <span class="dz-sub"
-                ><span data-i18n="drop.or">or</span> <u data-i18n="drop.browse">browse files</u>
-                <span data-i18n="drop.formats"
-                  >· .zip, .json or .txt · add both apps at once</span
-                ></span
-              >
-              <span class="dz-spinner" aria-hidden="true"></span>
-            </label>
-            <div class="upload-options">
-              <label class="folder-pick" for="folder-input">
-                <input id="folder-input" class="sr-only" type="file" webkitdirectory multiple />
-                <span data-i18n="drop.folderLead">Already unzipped?</span>
-                <u data-i18n="drop.folder">Choose the folder</u>
-              </label>
-              <label class="dm-opt">
-                <input id="dm-opt-in" type="checkbox" />
-                <span
-                  ><strong data-i18n="drop.dmTitle">Find my video bestie.</strong>
-                  <span data-i18n="drop.dmBody"
-                    >Also reads who you traded video links with in one-to-one DMs. Only names, dates
-                    and links are used; message text never leaves the parser, and nothing leaves
-                    your device.</span
+                <span class="dz-sub"
+                  ><span data-i18n="drop.or">or</span> <u data-i18n="drop.browse">browse files</u>
+                  <span data-i18n="drop.formats"
+                    >· .zip, .json or .txt · add both apps at once</span
                   ></span
                 >
+                <span class="dz-spinner" aria-hidden="true"></span>
               </label>
+              <div class="upload-options">
+                <label class="folder-pick" for="folder-input">
+                  <input id="folder-input" class="sr-only" type="file" webkitdirectory multiple />
+                  <span data-i18n="drop.folderLead">Already unzipped?</span>
+                  <u data-i18n="drop.folder">Choose the folder</u>
+                </label>
+                <label class="dm-opt" for="dm-opt-in">
+                  <input
+                    id="dm-opt-in"
+                    class="sr-only"
+                    type="checkbox"
+                    role="switch"
+                    aria-labelledby="dm-title"
+                    aria-describedby="dm-description"
+                  />
+                  <svg class="dm-art" width="56" height="52" viewBox="0 0 56 52" aria-hidden="true">
+                    <g transform="rotate(-12 20 20)">
+                      <path
+                        d="M12 5h16a9 9 0 0 1 9 9v9a9 9 0 0 1-9 9H16l-9 6v-8a9 9 0 0 1-4-7v-9a9 9 0 0 1 9-9Z"
+                        fill="#afa0ff"
+                      />
+                      <path
+                        d="M16 12.5a1 1 0 0 1 1.5-.86l10 6a1 1 0 0 1 0 1.72l-10 6a1 1 0 0 1-1.5-.86Z"
+                        fill="#241841"
+                      />
+                    </g>
+                    <g transform="rotate(10 38 34)">
+                      <path
+                        d="M31 19h13a9 9 0 0 1 9 9v7a9 9 0 0 1-4 7v7l-9-5h-9a9 9 0 0 1-9-9v-7a9 9 0 0 1 9-9Z"
+                        fill="#ff72a9"
+                        stroke="#21172e"
+                        stroke-width="2"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M37.5 38c-2-1.6-8-5.5-7-9.5.8-3.4 5.2-3.6 7-.6 1.8-3 6.2-2.8 7 .6 1 4-5 7.9-7 9.5Z"
+                        fill="#441335"
+                      />
+                    </g>
+                  </svg>
+                  <span class="dm-copy">
+                    <strong id="dm-title" data-i18n="drop.dmTitle">Find my video bestie</strong>
+                    <span id="dm-description" data-i18n="drop.dmBody"
+                      >See who you swap the most videos with in one-on-one DMs. Message text stays
+                      private and isn’t saved.</span
+                    >
+                  </span>
+                  <span class="dm-switch" aria-hidden="true"></span>
+                </label>
+              </div>
             </div>
             <p id="status" class="status" role="status" aria-live="polite"></p>
             <button class="btn btn-ghost demo-btn" type="button" data-action="demo">
@@ -446,7 +480,7 @@
         <details>
           <summary data-i18n="faq.dm.q">Does the video bestie read my messages?</summary>
           <p data-i18n="faq.dm.a">
-            Only if you tick the box, and even then only one-to-one chats, and only who sent a video
+            Only if you turn this on, and even then only one-to-one chats, and only who sent a video
             link and when. Message text is never stored, shown or sent anywhere.
           </p>
         </details>

@@ -1,6 +1,29 @@
 import type { Catalog } from '.';
 
 const de: Catalog = {
+  'x.skipped':
+    'Import unvollständig. Übersprungene Dateien wegen ungültigem JSON oder Größenlimit: {n}.',
+  'x.title': 'Erkunden',
+  'x.platform': 'Plattform',
+  'x.both': 'Beide Apps',
+  'x.back': 'Zurück',
+  'x.month': 'Monat',
+  'x.events': 'Erfasste Aktionen',
+  'x.activity': 'Tägliche Aktivität',
+  'x.legend': 'Heller bedeutet mehr Aktionen. Wähle einen Tag für genaue Zahlen.',
+  'x.days': 'Tage mit Aufrufen',
+  'x.time': 'Geschätzte Zeit',
+  'x.sessions': 'Sitzungen',
+  'x.binges': 'Sitzungen ≥ 60 Min.',
+  'x.trend': 'Jahresvergleich',
+  'x.delta': 'Aufrufe und Veränderung zum Vorjahr. Datenlücken können den Vergleich verzerren.',
+  'x.single': 'Importiere ein weiteres Jahr zum Vergleich.',
+  'x.compare': 'Datenabdeckung je App',
+  'x.coverage':
+    'Erster und letzter Aufruf. Lücken und Nullen können auf fehlende Daten hinweisen. Beide Apps werden ohne Filter angezeigt.',
+  'x.method': 'So rechnen wir',
+  'x.math':
+    'Wir zählen Aufrufe, Likes, gespeicherte und geteilte Inhalte, Kommentare, Suchen und Hashtags in Ortszeit. Je App bilden Aufrufe mit höchstens 10 Minuten Abstand eine Sitzung. Wir zählen bis zu 3 Minuten je Abstand und 20 Sekunden für den letzten Aufruf. Gleichzeitige Nutzung kann doppelt zählen. Die fünf längsten Sitzungen zeigen Startzeit, Aufrufe und geschätzte Minuten.',
   'doc.title': 'Scrollback · Dein Jahr im Scroll, für TikTok & Instagram Reels',
   'doc.description':
     'Ein privates Open-Source-Wrapped für deine TikTok- und Instagram-Reels-Daten. Export hochladen, Jahr im Scroll erleben. Alles passiert in deinem Browser. Nichts wird hochgeladen.',
@@ -23,9 +46,9 @@ const de: Catalog = {
   'drop.formats': '· .zip, .json oder .txt · beide Apps gleichzeitig möglich',
   'drop.folderLead': 'Schon entpackt?',
   'drop.folder': 'Ordner auswählen',
-  'drop.dmTitle': 'Meinen Video-Bestie finden.',
+  'drop.dmTitle': 'Meinen Video-Bestie finden',
   'drop.dmBody':
-    'Liest auch, mit wem du in Einzelchats Videolinks ausgetauscht hast. Verwendet werden nur Namen, Daten und Links; Nachrichtentext verlässt nie den Parser, und nichts verlässt dein Gerät.',
+    'Mit wem teilst du die meisten Videos im Einzelchat? Nachrichtentexte bleiben privat und werden nicht gespeichert.',
   'drop.demoLead': 'Noch kein Export?',
   'drop.demo': 'Demo ausprobieren',
   'phone.eyebrow': 'Du hast geschaut',
@@ -412,7 +435,7 @@ const de: Catalog = {
     'TikToks alter TXT-Export funktioniert. HTML-Exporte enthalten die Daten nicht in lesbarer Form, fordere deine Daten deshalb erneut als JSON an.',
   'faq.dm.q': 'Liest der Video-Bestie meine Nachrichten?',
   'faq.dm.a':
-    'Nur wenn du das Häkchen setzt, und selbst dann nur Einzelchats und nur, wer wann einen Videolink geschickt hat. Nachrichtentext wird nie gespeichert, angezeigt oder irgendwohin gesendet.',
+    'Nur wenn du die Option aktivierst, und selbst dann nur Einzelchats und nur, wer wann einen Videolink geschickt hat. Nachrichtentext wird nie gespeichert, angezeigt oder irgendwohin gesendet.',
   'faq.missing.q': 'Warum erscheinen manche Folien nicht?',
   'faq.missing.a':
     'Folien erscheinen nur, wenn dein Export die nötigen Daten enthält. Der TikTok-Wiedergabeverlauf enthält zum Beispiel keine Creator-Namen, daher stammen die Top-Creator aus deinen Likes, Gespeichertem und deiner Instagram-Aktivität.',

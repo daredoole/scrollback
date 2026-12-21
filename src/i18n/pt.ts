@@ -1,6 +1,29 @@
 import type { Catalog } from '.';
 
 const pt: Catalog = {
+  'x.skipped':
+    'Importação incompleta. Arquivos ignorados por JSON inválido ou tamanho excessivo: {n}.',
+  'x.title': 'Explorar',
+  'x.platform': 'Plataforma',
+  'x.both': 'Ambos os apps',
+  'x.back': 'Voltar',
+  'x.month': 'Mês',
+  'x.events': 'Ações registradas',
+  'x.activity': 'Atividade diária',
+  'x.legend': 'Mais brilho indica mais ações. Escolha um dia para ver os números.',
+  'x.days': 'Dias com visualizações',
+  'x.time': 'Tempo estimado',
+  'x.sessions': 'Sessões',
+  'x.binges': 'Sessões ≥ 60 min',
+  'x.trend': 'Evolução anual',
+  'x.delta': 'Visualizações e variação sobre o ano anterior. A cobertura pode afetar a comparação.',
+  'x.single': 'Importe outro ano para comparar.',
+  'x.compare': 'Cobertura por app',
+  'x.coverage':
+    'Datas da primeira e última visualização. Lacunas e zeros podem indicar dados ausentes. Ambos os apps aparecem sem filtro.',
+  'x.method': 'Como calculamos',
+  'x.math':
+    'Usamos a hora local e contamos visualizações, curtidas, itens salvos, compartilhamentos, comentários, buscas e hashtags. Cada app agrupa visualizações com intervalos de até 10 minutos. Contamos até 3 minutos por intervalo e 20 segundos pela última visualização. O uso simultâneo pode duplicar o tempo. As cinco sessões mais longas mostram início, visualizações e minutos estimados.',
   'doc.title': 'Scrollback · Seu ano em scroll, para TikTok e Instagram Reels',
   'doc.description':
     'Um Wrapped privado e de código aberto para seus dados do TikTok e do Instagram Reels. Envie sua exportação e reviva seu ano em scroll. Tudo acontece no seu navegador. Nada é enviado.',
@@ -23,9 +46,9 @@ const pt: Catalog = {
   'drop.formats': '· .zip, .json ou .txt · dá para juntar os dois apps',
   'drop.folderLead': 'Já descompactou?',
   'drop.folder': 'Escolha a pasta',
-  'drop.dmTitle': 'Encontrar meu parça de vídeos.',
+  'drop.dmTitle': 'Encontrar meu parça de vídeos',
   'drop.dmBody':
-    'Também vê com quem você trocou links de vídeos em DMs individuais. Só nomes, datas e links são usados; o texto das mensagens nunca sai do leitor, e nada sai do seu aparelho.',
+    'Veja com quem você mais troca vídeos em conversas individuais. O texto das mensagens é privado e não é salvo.',
   'drop.demoLead': 'Ainda sem exportação?',
   'drop.demo': 'Teste a demo',
   'phone.eyebrow': 'Você assistiu',
@@ -397,7 +420,7 @@ const pt: Catalog = {
     'A antiga exportação TXT do TikTok funciona. Exportações HTML não trazem os dados de forma legível, então peça seus dados de novo em JSON.',
   'faq.dm.q': 'O parça de vídeos lê minhas mensagens?',
   'faq.dm.a':
-    'Só se você marcar a opção, e mesmo assim só conversas individuais, e só quem mandou um link de vídeo e quando. O texto das mensagens nunca é guardado, mostrado nem enviado a lugar nenhum.',
+    'Só se você ativar a opção, e mesmo assim só conversas individuais, e só quem mandou um link de vídeo e quando. O texto das mensagens nunca é guardado, mostrado nem enviado a lugar nenhum.',
   'faq.missing.q': 'Por que alguns slides não aparecem?',
   'faq.missing.a':
     'Os slides só aparecem quando sua exportação tem os dados por trás deles. Por exemplo, o histórico do TikTok não inclui nomes de criadores, então os criadores top vêm das suas curtidas, salvos e atividade no Instagram.',

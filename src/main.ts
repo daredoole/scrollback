@@ -1,4 +1,5 @@
 import './styles.css';
+import './explore.css';
 import './story.css';
 import { findElements, LANG_KEY, mountApp } from './app';
 import { detectLocale } from './i18n';

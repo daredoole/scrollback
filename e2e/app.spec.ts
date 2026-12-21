@@ -201,9 +201,47 @@ test('the share studio restyles the card and records nothing off-device', async 
   await page.getByRole('button', { name: 'Customize' }).click();
   await page.getByText('Ocean', { exact: true }).click();
   await expect(page.locator('.summary-card')).toHaveClass(/card-ocean/);
-  await page.getByText('Show @demo.scroller').click();
   await expect(page.locator('.summary-user')).toHaveText('My year in scroll');
+  await expect(page.locator('.summary-top')).toHaveCount(0);
+  await page.getByText('Show @demo.scroller').click();
+  await expect(page.locator('.summary-user')).toHaveText('@demo.scroller');
   await page.keyboard.press('Escape');
   await expect(page.locator('.studio')).toBeHidden();
   await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('explore a day and return to the story picker', async ({ page }) => {
+  const external = await guardNetwork(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /Try the demo/ }).click();
+  await page.getByRole('button', { name: 'Explore' }).click();
+  await page.getByLabel('Platform', { exact: true }).selectOption({ label: 'Instagram' });
+  await page.locator('.x-grid button').first().click();
+  await expect(page.locator('.x-grid button').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.explore aside dd')).toHaveCount(7);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: /Back$/ }).click();
+  await expect(page.getByRole('button', { name: 'Play my Scrollback' })).toBeVisible();
+  expect(external).toEqual([]);
+});
+
+test('video bestie is optional and keyboard accessible', async ({ page }) => {
+  await page.goto('/');
+  const toggle = page.getByRole('switch', { name: 'Find my video bestie' });
+  await expect(toggle).not.toBeChecked();
+  await expect(toggle).toHaveAccessibleDescription(/one-on-one DMs/);
+  const chooser = () => {
+    opened = true;
+  };
+  let opened = false;
+  page.on('filechooser', chooser);
+  await page.locator('#dropzone #dm-title').click();
+  await expect(toggle).toBeChecked();
+  await toggle.press('Space');
+  expect(opened).toBe(false);
+  page.off('filechooser', chooser);
+  const picker = page.waitForEvent('filechooser');
+  await page.locator('.dz-title').click();
+  expect(await (await picker).element().getAttribute('id')).toBe('file-input');
+  await expect(toggle).not.toBeChecked();
 });

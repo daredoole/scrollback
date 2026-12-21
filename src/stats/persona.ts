@@ -94,17 +94,17 @@ export function choosePersona(s: PersonaSignals): { persona: Persona; reason: st
       () => t('p.speedSwiper.reason', { n: s.secondsPerVideo }),
     ],
     [
-      s.saves / watches >= 0.04 && s.saves >= 20,
+      s.saves <= s.watches && s.saves / watches >= 0.04 && s.saves >= 20,
       'curator',
       () => t('p.curator.reason', { saves: s.saves, pct: pct(s.saves / watches) }),
     ],
     [
-      s.social / watches >= 0.03 && s.social >= 20,
+      s.social <= s.watches && s.social / watches >= 0.03 && s.social >= 20,
       'connector',
       () => t('p.connector.reason', { n: s.social }),
     ],
     [
-      s.likes / watches >= 0.15 && s.likes >= 50,
+      s.likes <= s.watches && s.likes / watches >= 0.15 && s.likes >= 50,
       'hypeMachine',
       () => t('p.hypeMachine.reason', { pct: pct(s.likes / watches) }),
     ],
@@ -138,6 +138,6 @@ export function choosePersona(s: PersonaSignals): { persona: Persona; reason: st
   }
   return {
     persona: PERSONAS.connoisseur as Persona,
-    reason: 'No single habit dominated your year.',
+    reason: t('p.connoisseur.reason'),
   };
 }

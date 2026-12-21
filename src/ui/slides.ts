@@ -215,43 +215,46 @@ export function buildSlides(s: WrappedStats): Slide[] {
     });
   }
 
-  slides.push({
-    id: 'hour',
-    eyebrow: t('hour.eyebrow'),
-    bigText: formatHour(s.topHour),
-    title: t(hasWatches ? 'hour.titleWatch' : 'hour.titleActive'),
-    body:
-      s.nightOwlShare >= 0.1
-        ? t(hasWatches ? 'hour.nightWatch' : 'hour.nightActive', { pct: percent(s.nightOwlShare) })
-        : t(hasWatches ? 'hour.dayWatch' : 'hour.dayActive'),
-    visual: {
-      type: 'clock',
-      values: s.byHour,
-      highlight: s.topHour,
-      label: percent(
-        (s.byHour[s.topHour] as number) /
-          Math.max(
-            1,
-            s.byHour.reduce((a, b) => a + b, 0),
-          ),
-      ),
-      sub: t('hour.sub', { hour: formatHour(s.topHour) }),
-    },
-  });
+  if (s.activeDays) {
+    slides.push({
+      id: 'hour',
+      eyebrow: t('hour.eyebrow'),
+      bigText: formatHour(s.topHour),
+      title: t(hasWatches ? 'hour.titleWatch' : 'hour.titleActive'),
+      body:
+        s.nightOwlShare >= 0.1
+          ? t(hasWatches ? 'hour.nightWatch' : 'hour.nightActive', {
+              pct: percent(s.nightOwlShare),
+            })
+          : t(hasWatches ? 'hour.dayWatch' : 'hour.dayActive'),
+      visual: {
+        type: 'clock',
+        values: s.byHour,
+        highlight: s.topHour,
+        label: percent(
+          (s.byHour[s.topHour] as number) /
+            Math.max(
+              1,
+              s.byHour.reduce((a, b) => a + b, 0),
+            ),
+        ),
+        sub: t('hour.sub', { hour: formatHour(s.topHour) }),
+      },
+    });
 
-  slides.push({
-    id: 'weekday',
-    eyebrow: t('weekday.eyebrow'),
-    bigText: t('weekday.big', { day: weekdays()[s.topWeekday] as string }),
-    title: t('weekday.title'),
-    visual: {
-      type: 'bars',
-      values: s.byWeekday,
-      labels: weekdaysShort(),
-      highlight: s.topWeekday,
-    },
-  });
-
+    slides.push({
+      id: 'weekday',
+      eyebrow: t('weekday.eyebrow'),
+      bigText: t('weekday.big', { day: weekdays()[s.topWeekday] as string }),
+      title: t('weekday.title'),
+      visual: {
+        type: 'bars',
+        values: s.byWeekday,
+        labels: weekdaysShort(),
+        highlight: s.topWeekday,
+      },
+    });
+  }
   if (s.byMonth.filter((v) => v > 0).length > 1) {
     slides.push({
       id: 'month',
@@ -392,7 +395,7 @@ export function buildSlides(s: WrappedStats): Slide[] {
     });
   }
 
-  if (s.platforms.length === 2) {
+  if (s.platforms.length === 2 && s.platformSplit.tiktok + s.platformSplit.instagram > 0) {
     const total = s.platformSplit.tiktok + s.platformSplit.instagram;
     slides.push({
       id: 'split',

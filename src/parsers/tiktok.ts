@@ -179,7 +179,7 @@ export function parseTikTokJson(
     for (const [key, value] of Object.entries(node)) {
       if (/^direct messages?$/i.test(key.trim())) {
         // Private conversations: only ever read with explicit consent, and only video links.
-        if (opts.includeDms) activities.push(...parseTikTokChats(value));
+        if (opts.includeDms) for (const row of parseTikTokChats(value)) activities.push(row);
         continue;
       }
       const kind = sectionKind(key);

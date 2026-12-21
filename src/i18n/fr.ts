@@ -1,6 +1,29 @@
 import type { Catalog } from '.';
 
 const fr: Catalog = {
+  'x.skipped':
+    'Importation incomplète. Fichiers ignorés pour JSON invalide ou taille excessive : {n}.',
+  'x.title': 'Explorer',
+  'x.platform': 'Plateforme',
+  'x.both': 'Les deux applis',
+  'x.back': 'Retour',
+  'x.month': 'Mois',
+  'x.events': 'Actions enregistrées',
+  'x.activity': 'Activité quotidienne',
+  'x.legend': 'Plus la case est claire, plus il y a d’actions. Choisissez un jour pour le détail.',
+  'x.days': 'Jours avec vues',
+  'x.time': 'Durée estimée',
+  'x.sessions': 'Sessions',
+  'x.binges': 'Sessions ≥ 60 min',
+  'x.trend': 'Évolution annuelle',
+  'x.delta': 'Vues et variation sur un an. La couverture peut fausser la comparaison.',
+  'x.single': 'Importez une autre année pour comparer.',
+  'x.compare': 'Couverture par appli',
+  'x.coverage':
+    'Dates de la première et dernière vue. Les vides et zéros peuvent indiquer des données manquantes. Les deux applis sont affichées sans filtre.',
+  'x.method': 'Méthode de calcul',
+  'x.math':
+    'En heure locale, nous comptons vues, mentions J’aime, enregistrements, partages, commentaires, recherches et hashtags. Chaque appli regroupe les vues espacées de 10 minutes maximum. Nous comptons jusqu’à 3 minutes par intervalle et 20 secondes pour la dernière vue. Les durées simultanées peuvent être comptées deux fois. Les cinq sessions les plus longues indiquent début, vues et minutes estimées.',
   'doc.title': 'Scrollback · Ton année en scroll, pour TikTok et Instagram Reels',
   'doc.description':
     'Un Wrapped privé et open source pour tes données TikTok et Instagram Reels. Dépose ton export et revis ton année en scroll. Tout se passe dans ton navigateur. Rien n’est envoyé.',
@@ -23,9 +46,9 @@ const fr: Catalog = {
   'drop.formats': '· .zip, .json ou .txt · les deux applis d’un coup, c’est possible',
   'drop.folderLead': 'Déjà décompressé ?',
   'drop.folder': 'Choisis le dossier',
-  'drop.dmTitle': 'Trouver mon binôme vidéo.',
+  'drop.dmTitle': 'Trouver mon binôme vidéo',
   'drop.dmBody':
-    'Regarde aussi avec qui tu as échangé des liens de vidéos en messages privés en tête-à-tête. Seuls les noms, dates et liens servent ; le texte des messages ne sort jamais du lecteur, et rien ne quitte ton appareil.',
+    'Découvre avec qui tu échanges le plus de vidéos en privé. Le texte des messages reste privé et n’est pas enregistré.',
   'drop.demoLead': 'Pas encore d’export ?',
   'drop.demo': 'Essaie la démo',
   'phone.eyebrow': 'Tu as regardé',
@@ -410,7 +433,7 @@ const fr: Catalog = {
     'L’ancien export TXT de TikTok fonctionne. Les exports HTML ne contiennent pas les données sous une forme lisible : redemande tes données en JSON.',
   'faq.dm.q': 'Le binôme vidéo lit-il mes messages ?',
   'faq.dm.a':
-    'Seulement si tu coches la case, et même alors uniquement les conversations en tête-à-tête, et seulement qui a envoyé un lien de vidéo et quand. Le texte des messages n’est jamais conservé, affiché ni envoyé nulle part.',
+    'Seulement si tu actives cette option, et même alors uniquement les conversations en tête-à-tête, et seulement qui a envoyé un lien de vidéo et quand. Le texte des messages n’est jamais conservé, affiché ni envoyé nulle part.',
   'faq.missing.q': 'Pourquoi certaines diapositives n’apparaissent-elles pas ?',
   'faq.missing.a':
     'Une diapositive n’apparaît que si ton export contient les données nécessaires. Par exemple, l’historique TikTok n’inclut pas le nom des créateurs : les créateurs préférés viennent donc de tes j’aime, enregistrements et de ton activité Instagram.',

@@ -470,3 +470,23 @@ describe('app', () => {
     expect(els().story.hidden).toBe(true);
   });
 });
+
+it('opens Explore and returns to the same year choice', () => {
+  app.loadDemo();
+  const ready = els().ready;
+  ready.querySelector<HTMLButtonElement>('[data-action=explore]')!.click();
+  expect(ready.querySelector('.x-calendar')).toBeTruthy();
+  ready.querySelector<HTMLButtonElement>('.x-controls button')!.click();
+  expect(ready.querySelector('.explore')).toBeNull();
+  expect(document.activeElement?.getAttribute('data-action')).toBe('explore');
+  ready.querySelector<HTMLInputElement>('#scope-all')!.click();
+  ready.querySelector<HTMLButtonElement>('[data-action=explore]')!.click();
+  expect(ready.querySelectorAll('.x-trend div')).toHaveLength(2);
+});
+
+it('flags partial imports in the picker and dashboard', async () => {
+  await app.handleFiles([tiktokFile(), file('liked_posts.json', '{')]);
+  expect(els().ready.textContent).toContain('Incomplete import');
+  els().ready.querySelector<HTMLButtonElement>('[data-action=explore]')!.click();
+  expect(els().ready.querySelector('.explore')!.textContent).toContain('Incomplete import');
+});

@@ -39,10 +39,11 @@ your top creators, your rewatched videos, your scroll personality, and a share c
 - **Story player:** full-screen slides with progress bars, tap or swipe to navigate, hold to pause, and full keyboard support (`←` `→` `Space` `Esc`).
 - **Up to 21 slides:** videos watched, estimated watch time, distance scrolled, golden hour, favorite weekday, peak month, biggest day and longest session, streaks, likes/saves/shares/comments, top creators, your video bestie (opt-in), the video you rewatched most, top searches, hashtags, comment emoji vibe, platform split, the topics the algorithm thinks you like, a follow-back report, and your **scroll personality** (16 archetypes, each with the exact number that decided it).
 - **Roasts:** a cheeky one-liner on most slides, chosen only from that slide's own number.
-- **Share studio:** pick colors, choose up to four of ten stats and which top list to show, hide your username, then save, share or copy a 1080×1920 PNG.
+- **Share studio:** pick colors, choose up to four of ten stats and which top list to show, opt in to showing your username (names and lists start hidden), then save, share or copy a 1080×1920 PNG.
 - **Video export:** a 25-second story video (MP4 where the browser supports it, else WebM) recorded on your device with canvas and MediaRecorder.
 - **Five languages:** English, Español, Português, Français and Deutsch, with numbers, dates and hours in local formats. Everything is translated except the step-by-step export guides, which quote the apps' English menu names; a translated note says so.
 - **Folders too:** drop or pick an already-unzipped export folder.
+- **Explore** opens an untimed calendar with daily counts, annual view trends, session estimates and watch coverage for each app. Select a year and platform to investigate a peak. The demo includes two years.
 - **Year picker:** relive any year in your export, or all time.
 - **Handles huge exports:** a custom lazy ZIP reader (with ZIP64) reads only the JSON it needs, so multi-gigabyte Instagram exports full of media are fine.
 - **Robust parsing:** old and new TikTok key names, the legacy TikTok TXT export, both Instagram JSON shapes (`string_map_data` and `label_values`), and repair of Instagram's broken emoji encoding.

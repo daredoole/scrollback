@@ -1,3 +1,4 @@
+import { explore } from './ui/explore';
 import { generateDemo } from './demo';
 import { IngestError, ingestFiles, type InputFile } from './parsers';
 import {
@@ -201,6 +202,23 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
       { class: 'btn btn-primary btn-lg', type: 'button', 'data-action': 'play' },
       t('ready.play'),
     );
+    const exploreBtn = h(
+      'button',
+      { type: 'button', class: 'btn btn-ghost', 'data-action': 'explore' },
+      t('x.title'),
+    );
+    exploreBtn.onclick = () => {
+      const value = choices.querySelector<HTMLInputElement>('input:checked')!.value;
+      const panel = explore(data, value === 'all' ? 'all' : Number(value), () => {
+        panel.remove();
+        card.hidden = false;
+        exploreBtn.focus();
+      });
+      card.hidden = true;
+      els.ready.append(panel);
+      window.scrollTo({ top: 0 });
+      panel.querySelector('button')!.focus();
+    };
     const resetBtn = h(
       'button',
       { class: 'btn btn-ghost', type: 'button', 'data-action': 'reset' },
@@ -212,31 +230,33 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
     });
     resetBtn.addEventListener('click', () => app.reset());
 
-    els.ready.replaceChildren(
+    const card = h(
+      'div',
+      { class: 'ready-card' },
+      h('p', { class: 'eyebrow' }, t('ready.eyebrow')),
+      h('h2', {}, t('ready.title')),
       h(
-        'div',
-        { class: 'ready-card' },
-        h('p', { class: 'eyebrow' }, t('ready.eyebrow')),
-        h('h2', {}, t('ready.title')),
-        h(
-          'p',
-          { class: 'ready-meta' },
-          t('ready.summary', {
-            platforms,
-            moments: t('ready.moments', { count: data.activities.length }),
-            from: formatDate(first, true),
-            to: formatDate(lastAt, true),
-          }),
-        ),
-        coverageList,
-        igPartial ? h('p', { class: 'ready-note' }, t('ready.igNote')) : null,
-        h('p', { class: 'ready-label', id: 'scope-label' }, t('ready.pick')),
-        choices,
-        h('div', { class: 'ready-actions' }, playBtn, resetBtn),
+        'p',
+        { class: 'ready-meta' },
+        t('ready.summary', {
+          platforms,
+          moments: t('ready.moments', { count: data.activities.length }),
+          from: formatDate(first, true),
+          to: formatDate(lastAt, true),
+        }),
       ),
+      coverageList,
+      data.skippedFiles
+        ? h('p', { class: 'ready-note' }, t('x.skipped', { n: data.skippedFiles }))
+        : null,
+      igPartial ? h('p', { class: 'ready-note' }, t('ready.igNote')) : null,
+      h('p', { class: 'ready-label', id: 'scope-label' }, t('ready.pick')),
+      choices,
+      h('div', { class: 'ready-actions' }, playBtn, exploreBtn, resetBtn),
     );
+    els.ready.replaceChildren(card);
     show('ready');
-    playBtn.focus();
+    playBtn.focus({ preventScroll: true });
   };
 
   const app: App = {
@@ -284,7 +304,11 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
       generation++;
       els.dropzone.classList.remove('is-busy');
       els.input.disabled = false;
-      dataset = generateDemo(now().getFullYear() - (now().getMonth() < 11 ? 1 : 0));
+      const year = now().getFullYear() - (now().getMonth() < 11 ? 1 : 0);
+      dataset = generateDemo(year);
+      dataset.activities = generateDemo(year - 1, 2024)
+        .activities.concat(dataset.activities)
+        .sort((a, b) => a.at - b.at);
       setStatus('');
       renderReady(dataset);
     },
