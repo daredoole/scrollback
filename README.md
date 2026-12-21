@@ -37,13 +37,17 @@ your top creators, your rewatched videos, your scroll personality, and a share c
 
 - **TikTok + Instagram Reels:** upload either export, or both at once for a combined story with a platform split.
 - **Story player:** full-screen slides with progress bars, tap or swipe to navigate, hold to pause, and full keyboard support (`←` `→` `Space` `Esc`).
-- **Up to 17 slides:** videos watched, estimated watch time, distance scrolled, golden hour, favorite weekday, peak month, biggest day and longest session, streaks, likes/saves/shares/comments, top creators, the video you rewatched most, top searches, comment emoji vibe, platform split, and your **scroll personality** (9 archetypes).
-- **Share card:** a 1080×1920 PNG drawn on canvas, shared with the native share sheet or downloaded.
+- **Up to 21 slides:** videos watched, estimated watch time, distance scrolled, golden hour, favorite weekday, peak month, biggest day and longest session, streaks, likes/saves/shares/comments, top creators, your video bestie (opt-in), the video you rewatched most, top searches, hashtags, comment emoji vibe, platform split, the topics the algorithm thinks you like, a follow-back report, and your **scroll personality** (16 archetypes, each with the exact number that decided it).
+- **Roasts:** a cheeky one-liner on most slides, chosen only from that slide's own number.
+- **Share studio:** pick colors, choose up to four of ten stats and which top list to show, hide your username, then save, share or copy a 1080×1920 PNG.
+- **Video export:** a 25-second story video (MP4 where the browser supports it, else WebM) recorded on your device with canvas and MediaRecorder.
+- **Five languages:** English, Español, Português, Français and Deutsch, with numbers, dates and hours in local formats. The step-by-step export guides and FAQ stay in English for now, because the menu names they quote are English.
+- **Folders too:** drop or pick an already-unzipped export folder.
 - **Year picker:** relive any year in your export, or all time.
 - **Handles huge exports:** a custom lazy ZIP reader (with ZIP64) reads only the JSON it needs, so multi-gigabyte Instagram exports full of media are fine.
 - **Robust parsing:** old and new TikTok key names, the legacy TikTok TXT export, both Instagram JSON shapes (`string_map_data` and `label_values`), and repair of Instagram's broken emoji encoding.
 - **Accessible:** semantic HTML, a dialog role for the story, a pause control, visible focus, a screen-reader slide counter, and `prefers-reduced-motion` support.
-- **Tiny:** around 16 KB of gzipped JavaScript, with no framework, no web fonts and one runtime dependency ([fflate](https://github.com/101arrowz/fflate)).
+- **Small:** around 32 KB of gzipped JavaScript (each extra language is a ~7 KB chunk loaded on demand), no framework, one self-hosted font and one runtime dependency ([fflate](https://github.com/101arrowz/fflate)).
 
 ## Privacy
 
@@ -109,7 +113,7 @@ The first time you run e2e tests locally: `npx playwright install --with-deps ch
 
 ### Testing
 
-- **Unit and integration** (Vitest + jsdom): 180+ tests with a **100% statements / branches / functions / lines** threshold enforced in CI. Covers the ZIP reader (including hand-built ZIP64 archives), both parsers with realistic fixtures, stats, slides, rendering, the story player (timers, keyboard, tap, hold, swipe), the share card (mock canvas), and the whole app flow against the real `index.html`.
+- **Unit and integration** (Vitest + jsdom): 300+ tests with a **100% statements / branches / functions / lines** threshold enforced in CI. Covers the ZIP reader (including hand-built ZIP64 archives), both parsers with realistic fixtures, stats, slides, rendering, the story player (timers, keyboard, tap, hold, swipe), the share card (mock canvas), and the whole app flow against the real `index.html`.
 - **End-to-end** (Playwright, desktop and mobile Chrome): the CSP is present, blocks `fetch` and HTML injection, no CSP violation occurs, the demo plays through to a downloadable PNG, a real ZIP upload works, the HTML-export error appears, controls work, and no request ever leaves the origin.
 
 ### Project structure
@@ -122,11 +126,14 @@ src/
   parsers/instagram.ts   Instagram JSON (both shapes)
   parsers/index.ts       file routing, dedupe, friendly errors
   stats/compute.ts       sessions, streaks, distributions, rankings
-  stats/persona.ts       scroll personality rules
+  stats/persona.ts       16 scroll personalities and why each was picked
+  i18n/                  typed message catalogs (en is the source; others must match)
   ui/slides.ts           stats → slide descriptors (pure data)
   ui/render.ts           slide descriptors → DOM
   ui/story.ts            story player
-  ui/share.ts            1080×1920 share card (canvas)
+  ui/share.ts            1080×1920 share card and studio options (canvas)
+  ui/video.ts            story video export (canvas + MediaRecorder)
+  ui/roasts.ts           one-liners keyed to each slide's number
   app.ts                 landing → ready → story controller
   demo.ts                seeded demo data generator
 ```

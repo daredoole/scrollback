@@ -1,6 +1,8 @@
 import type { WrappedStats } from '../stats/compute';
 import { SPONSOR_URL } from '../config';
+import { t } from '../i18n';
 import { h, prefersReducedMotion } from './dom';
+import { percent } from './format';
 import { renderSlide } from './render';
 import {
   availableLists,
@@ -53,13 +55,13 @@ function summaryCard(s: WrappedStats, o: ShareOptions): HTMLElement {
     'div',
     { class: `summary-card card-${o.theme}` },
     h('span', { class: 'sheen' }),
-    h('p', { class: 'eyebrow' }, `Scrollback · ${scopeLabel(s)}`),
+    h('p', { class: 'eyebrow' }, t('intro.eyebrow', { scope: scopeLabel(s) })),
     h(
       'p',
       { class: 'summary-user' },
-      o.showUsername && s.username ? `@${s.username}` : 'My year in scroll',
+      o.showUsername && s.username ? `@${s.username}` : t('summary.anon'),
     ),
-    h('p', { class: 'summary-kicker' }, 'Scroll personality'),
+    h('p', { class: 'summary-kicker' }, t('summary.persona')),
     h('h2', { class: 'summary-persona' }, s.persona.title),
     h(
       'dl',
@@ -101,7 +103,7 @@ function renderStudio(
       id,
       o.theme === id,
       h('span', { class: `swatch card-${id}`, 'aria-hidden': 'true' }),
-      h('span', {}, CARD_THEMES[id].label),
+      h('span', {}, t(`theme.${id}`)),
     ),
   );
   for (const t of themes) {
@@ -130,14 +132,8 @@ function renderStudio(
   }
   limitStats();
 
-  const listNames: Record<TopList, string> = {
-    creators: 'Top creators',
-    searches: 'Top searches',
-    hashtags: 'Top hashtags',
-    none: 'None',
-  };
   const lists = [...availableLists(s), 'none' as const].map((id) =>
-    radio('list', id, o.list === id, h('span', {}, listNames[id])),
+    radio('list', id, o.list === id, h('span', {}, t(`list.${id}`))),
   );
   for (const l of lists) {
     l.input.addEventListener('change', () =>
@@ -155,22 +151,22 @@ function renderStudio(
     h(
       'fieldset',
       { class: 'studio-themes' },
-      h('legend', {}, 'Colors'),
+      h('legend', {}, t('studio.colors')),
       ...themes.map((t) => t.label),
     ),
     h(
       'fieldset',
       { class: 'studio-stats' },
-      h('legend', {}, 'Stats (up to 4)'),
+      h('legend', {}, t('studio.stats')),
       ...stats.map((c) => c.label),
     ),
-    h('fieldset', {}, h('legend', {}, 'List'), ...lists.map((l) => l.label)),
+    h('fieldset', {}, h('legend', {}, t('studio.list')), ...lists.map((l) => l.label)),
     s.username
       ? h(
           'fieldset',
           {},
-          h('legend', {}, 'Privacy'),
-          h('label', {}, user, h('span', {}, `Show @${s.username}`)),
+          h('legend', {}, t('studio.privacy')),
+          h('label', {}, user, h('span', {}, t('studio.showUser', { user: s.username }))),
         )
       : null,
   );
@@ -218,20 +214,20 @@ function renderSummary(
       },
       label,
     ) as HTMLButtonElement;
-  const save = button('save', 'Save image', true);
-  const share = button('share', 'Share');
-  const customize = button('customize', 'Customize');
+  const save = button('save', t('summary.save'), true);
+  const share = button('share', t('summary.share'));
+  const customize = button('customize', t('summary.customize'));
   customize.setAttribute('aria-expanded', 'false');
   customize.setAttribute('aria-controls', studio.id);
-  const copy = opts.onCopy ? button('copy', 'Copy') : null;
-  const video = opts.onVideo ? button('video', 'Video') : null;
-  const replay = button('replay', 'Replay');
-  const done = button('done', 'Done');
+  const copy = opts.onCopy ? button('copy', t('summary.copy')) : null;
+  const video = opts.onVideo ? button('video', t('summary.video')) : null;
+  const replay = button('replay', t('summary.replay'));
+  const done = button('done', t('summary.done'));
 
   const toggleStudio = (open = studio.hidden): void => {
     studio.hidden = !open;
     customize.setAttribute('aria-expanded', String(open));
-    customize.textContent = open ? 'Close' : 'Customize';
+    customize.textContent = t(open ? 'summary.closeStudio' : 'summary.customize');
   };
 
   save.addEventListener('click', () => void opts.onSave(options));
@@ -239,26 +235,22 @@ function renderSummary(
   customize.addEventListener('click', () => toggleStudio());
   copy?.addEventListener('click', () => {
     void (opts.onCopy as NonNullable<StoryOptions['onCopy']>)(options).then((ok) =>
-      say(
-        ok
-          ? 'Copied. Paste it anywhere.'
-          : 'Your browser blocked copying, so it was saved instead.',
-      ),
+      say(t(ok ? 'summary.copied' : 'summary.copyFallback')),
     );
   });
   video?.addEventListener('click', () => {
     video.disabled = true;
-    say('Recording your video. Keep this tab open…');
+    say(t('summary.recording'));
     void (opts.onVideo as NonNullable<StoryOptions['onVideo']>)(options, (f) => {
-      video.textContent = `${Math.round(f * 100)}%`;
+      video.textContent = percent(Math.round(f * 100) / 100);
     })
       .then(
-        () => say('Video saved.'),
+        () => say(t('summary.videoSaved')),
         (err: unknown) => say((err as Error).message),
       )
       .finally(() => {
         video.disabled = false;
-        video.textContent = 'Video';
+        video.textContent = t('summary.video');
       });
   });
   replay.addEventListener('click', () => story().go(0));
@@ -288,7 +280,7 @@ function renderSummary(
     h(
       'a',
       { class: 'sponsor-link', href: SPONSOR_URL, target: '_blank', rel: 'noopener noreferrer' },
-      '♥ Enjoyed this? Sponsor Scrollback',
+      t('summary.sponsor'),
     ),
   );
 }
@@ -309,23 +301,23 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
   const progress = h('div', { class: 'progress', 'aria-hidden': 'true' }, ...segments);
   const pauseBtn = h(
     'button',
-    { class: 'icon-btn', type: 'button', 'aria-label': 'Pause', 'data-action': 'pause' },
+    { class: 'icon-btn', type: 'button', 'aria-label': t('story.pause'), 'data-action': 'pause' },
     '❚❚',
   );
   const closeBtn = h(
     'button',
-    { class: 'icon-btn', type: 'button', 'aria-label': 'Close', 'data-action': 'close' },
+    { class: 'icon-btn', type: 'button', 'aria-label': t('story.close'), 'data-action': 'close' },
     '✕',
   );
   const prevBtn = h('button', {
     class: 'tap tap-prev',
     type: 'button',
-    'aria-label': 'Previous slide',
+    'aria-label': t('story.prev'),
   });
   const nextBtn = h('button', {
     class: 'tap tap-next',
     type: 'button',
-    'aria-label': 'Next slide',
+    'aria-label': t('story.next'),
   });
   const stage = h('div', { class: 'stage' });
   // Announce a short line per slide, not the whole slide and its counting numbers.
@@ -343,7 +335,7 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
   );
   const shell = h(
     'section',
-    { class: 'story', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Your Scrollback story' },
+    { class: 'story', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('story.label') },
     frame,
   );
   root.replaceChildren(shell);
@@ -384,7 +376,11 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
       stage.replaceChildren(next);
     }
     shell.dataset.theme = slide.theme;
-    counter.textContent = `Slide ${index + 1} of ${opts.slides.length}: ${slide.eyebrow}`;
+    counter.textContent = t('story.counter', {
+      n: index + 1,
+      total: opts.slides.length,
+      eyebrow: slide.eyebrow,
+    });
     segments.forEach((seg, i) => {
       seg.className = i < index ? 'segment is-done' : i === index ? 'segment is-active' : 'segment';
       seg.style.setProperty('--dur', `${duration}ms`);
@@ -399,7 +395,7 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
     if (paused === value) return;
     paused = value;
     shell.classList.toggle('is-paused', paused);
-    pauseBtn.setAttribute('aria-label', paused ? 'Play' : 'Pause');
+    pauseBtn.setAttribute('aria-label', t(paused ? 'story.play' : 'story.pause'));
     pauseBtn.textContent = paused ? '▶' : '❚❚';
     if (paused) {
       clear();

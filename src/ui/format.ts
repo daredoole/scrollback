@@ -1,58 +1,54 @@
-const intFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const oneDecimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+import { formatDecimal, formatInt, intlLocale, t } from '../i18n';
 
-export const WEEKDAYS = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
-export const WEEKDAYS_SHORT = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-export const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
+export { formatDecimal, formatInt } from '../i18n';
 
-export const formatInt = (n: number): string => intFmt.format(Math.round(n));
-export const formatDecimal = (n: number): string => oneDecimal.format(n);
+const dtf = (o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat =>
+  new Intl.DateTimeFormat(intlLocale(), o);
+/** A Monday in January, used to name days and months. */
+const day = (i: number): Date => new Date(2024, 0, 1 + i, 12);
+const month = (i: number): Date => new Date(2024, i, 1, 12);
+const capitalize = (x: string): string => x.charAt(0).toLocaleUpperCase(intlLocale()) + x.slice(1);
 
-export function plural(n: number, one: string, many = `${one}s`): string {
-  return `${formatInt(n)} ${Math.round(n) === 1 ? one : many}`;
-}
+/** Monday-first weekday names in the current language, capitalized for headings. */
+export const weekdays = (): string[] =>
+  Array.from({ length: 7 }, (_, i) => capitalize(dtf({ weekday: 'long' }).format(day(i))));
+export const weekdaysShort = (): string[] =>
+  Array.from({ length: 7 }, (_, i) =>
+    dtf({ weekday: 'narrow' }).format(day(i)).toLocaleUpperCase(intlLocale()),
+  );
+export const months = (): string[] =>
+  Array.from({ length: 12 }, (_, i) => capitalize(dtf({ month: 'long' }).format(month(i))));
+export const monthsShort = (): string[] =>
+  Array.from({ length: 12 }, (_, i) =>
+    dtf({ month: 'narrow' }).format(month(i)).toLocaleUpperCase(intlLocale()),
+  );
 
+/** "9 PM" in English, "21 Uhr" in German, "21 h" in French. */
 export function formatHour(h: number): string {
-  const suffix = h < 12 ? 'AM' : 'PM';
-  return `${h % 12 === 0 ? 12 : h % 12} ${suffix}`;
+  const text = dtf({ hour: 'numeric' }).format(new Date(2024, 0, 1, h));
+  // Some locales print a bare "21"; make it read as a time.
+  return /^\d+$/.test(text) ? `${text}:00` : text;
 }
 
 export function formatDate(ms: number, withYear = false): string {
-  const d = new Date(ms);
-  const base = `${MONTHS[d.getMonth()]} ${d.getDate()}`;
-  return withYear ? `${base}, ${d.getFullYear()}` : base;
+  return dtf({ month: 'long', day: 'numeric', ...(withYear && { year: 'numeric' }) }).format(
+    new Date(ms),
+  );
+}
+
+export function formatMonthYear(ms: number): string {
+  return capitalize(dtf({ month: 'long', year: 'numeric' }).format(new Date(ms)));
 }
 
 export function formatDuration(minutes: number): string {
-  if (minutes < 60) return plural(Math.max(1, Math.round(minutes)), 'minute');
+  if (minutes < 60) return t('unit.minute', { count: Math.max(1, Math.round(minutes)) });
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+  return m === 0 ? t('duration.h', { h }) : t('duration.hm', { h, m });
 }
 
 /** Big-number representation of watch time: value plus unit. */
-export function watchTime(minutes: number): { value: number; unit: string } {
+export function watchTime(minutes: number): { value: number; unit: 'hours' | 'minutes' } {
   if (minutes >= 120) return { value: Math.round(minutes / 60), unit: 'hours' };
   return { value: Math.max(1, Math.round(minutes)), unit: 'minutes' };
 }
@@ -60,27 +56,26 @@ export function watchTime(minutes: number): { value: number; unit: string } {
 export function watchComparison(minutes: number): string {
   const hours = minutes / 60;
   if (hours >= 48)
-    return `That’s ${formatDecimal(hours / 24)} full days. Or ${formatInt(hours / 2)} movies back to back.`;
-  if (hours >= 4) return `That’s ${formatInt(hours / 2)} feature films back to back.`;
-  if (minutes >= 44) return `That’s ${formatInt(minutes / 22)} sitcom episodes’ worth.`;
-  return 'Short, sweet, and suspiciously disciplined.';
+    return t('cmp.days', { days: formatDecimal(hours / 24), movies: formatInt(hours / 2) });
+  if (hours >= 4) return t('cmp.films', { movies: formatInt(hours / 2) });
+  if (minutes >= 44) return t('cmp.sitcoms', { episodes: formatInt(minutes / 22) });
+  return t('cmp.short');
 }
 
 export function distance(meters: number): { value: number; unit: string; decimals: number } {
-  if (meters >= 1000) return { value: meters / 1000, unit: 'km', decimals: 1 };
-  return { value: Math.round(meters), unit: 'meters', decimals: 0 };
+  if (meters >= 1000) return { value: meters / 1000, unit: t('unit.km'), decimals: 1 };
+  return { value: Math.round(meters), unit: t('unit.meters'), decimals: 0 };
 }
 
 export function distanceComparison(meters: number): string {
-  if (meters >= 42_195)
-    return `That’s ${formatDecimal(meters / 42_195)} marathons. Your thumb deserves a medal.`;
-  if (meters >= 828)
-    return `That’s ${formatDecimal(meters / 828)}× the height of the world’s tallest skyscraper.`;
-  if (meters >= 100) return `That’s ${formatDecimal(meters / 100)} football fields of pure swipe.`;
-  return 'A light warm-up for your thumb.';
+  if (meters >= 42_195) return t('dist.marathon', { n: formatDecimal(meters / 42_195) });
+  if (meters >= 828) return t('dist.tower', { n: formatDecimal(meters / 828) });
+  if (meters >= 100) return t('dist.field', { n: formatDecimal(meters / 100) });
+  return t('dist.warmup');
 }
 
-export const percent = (x: number): string => `${Math.round(x * 100)}%`;
+export const percent = (x: number): string =>
+  new Intl.NumberFormat(intlLocale(), { style: 'percent', maximumFractionDigits: 0 }).format(x);
 
 export function hostLabel(url: string): string {
   try {

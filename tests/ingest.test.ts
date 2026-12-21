@@ -122,7 +122,7 @@ describe('ingestFiles', () => {
   it('wraps unreadable archives', async () => {
     await expect(
       ingestFiles([file('broken.zip', 'definitely not a zip at all, sorry')]),
-    ).rejects.toThrow(/Couldn't read “broken.zip”: Not a ZIP/);
+    ).rejects.toThrow(/Couldn’t read “broken.zip”: Not a ZIP/);
   });
 });
 

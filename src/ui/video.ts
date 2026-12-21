@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { WrappedStats } from '../stats/compute';
 import { formatBig } from './render';
 import {
@@ -90,7 +91,7 @@ function drawProgress(ctx: Ctx, ink: string, at: number, count: number, frac: nu
 
 /** One frame of one highlight scene. Pure canvas: the same inputs draw the same frame. */
 export function drawScene(ctx: Ctx, slide: Slide, ms: number, theme: CardTheme): void {
-  const t = CARD_THEMES[theme];
+  const th = CARD_THEMES[theme];
   const pad = 96;
   const width = CARD_WIDTH - pad * 2;
   drawBackdrop(ctx, theme);
@@ -123,11 +124,11 @@ export function drawScene(ctx: Ctx, slide: Slide, ms: number, theme: CardTheme):
 
   let y = (CARD_HEIGHT - blockH) / 2 + 30 + (1 - enter) * 50;
   ctx.globalAlpha = enter;
-  ctx.fillStyle = t.muted;
+  ctx.fillStyle = th.muted;
   ctx.font = `700 42px ${FONT}`;
-  ctx.fillText(fitText(ctx, slide.eyebrow.toUpperCase(), width), pad, y);
+  ctx.fillText(fitText(ctx, slide.eyebrow.toLocaleUpperCase(), width), pad, y);
 
-  ctx.fillStyle = t.ink;
+  ctx.fillStyle = th.ink;
   ctx.font = `900 ${bigSize}px ${FONT}`;
   if (slide.big) {
     const value = slide.big.value * easeOut(ms / 1100);
@@ -154,16 +155,16 @@ export function drawScene(ctx: Ctx, slide: Slide, ms: number, theme: CardTheme):
     ctx.globalAlpha = pop;
     ctx.font = `800 42px ${FONT}`;
     const top = y + 60 + (1 - pop) * 24;
-    ctx.fillStyle = t.ink;
+    ctx.fillStyle = th.ink;
     ctx.beginPath();
     ctx.roundRect(pad, top, width, quipH, 30);
     ctx.fill();
-    ctx.fillStyle = t.stops[2];
+    ctx.fillStyle = th.stops[2];
     quipLines.forEach((line, i) => ctx.fillText(line, pad + 32, top + 68 + i * 54));
   }
 
   ctx.globalAlpha = 0.7;
-  ctx.fillStyle = t.ink;
+  ctx.fillStyle = th.ink;
   ctx.font = `700 34px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.fillText('scrollback', CARD_WIDTH / 2, CARD_HEIGHT - 90);
@@ -211,13 +212,13 @@ export async function recordVideo(
   onProgress: (fraction: number) => void = () => {},
 ): Promise<Blob> {
   const mime = videoMimeType();
-  if (!mime) throw new Error('This browser can’t record video. Try Chrome, Edge or Safari.');
+  if (!mime) throw new Error(t('error.video'));
   const scale = 2 / 3; // 720×1280: sharp on phones, light enough to encode live.
   const canvas = document.createElement('canvas');
   canvas.width = CARD_WIDTH * scale;
   canvas.height = CARD_HEIGHT * scale;
   const ctx = canvas.getContext('2d') as VideoCtx | null;
-  if (!ctx) throw new Error('Canvas is not available in this browser.');
+  if (!ctx) throw new Error(t('error.canvas'));
   ctx.scale(scale, scale);
   await document.fonts?.load(`900 96px Archivo`).catch(() => []);
 

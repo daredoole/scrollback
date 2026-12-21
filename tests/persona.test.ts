@@ -40,7 +40,7 @@ describe('choosePersona', () => {
     ['commuter', { commuteShare: 0.45 }, /45% of your activity was in commute hours/],
     ['lunchBreak', { lunchShare: 0.35 }, /35% .* 11 AM and 2 PM/],
     ['weekendWarrior', { weekendShare: 0.45 }, /45% of your activity was on weekends/],
-    ['silentObserver', { watches: 3000, total: 3000, likes: 5 }, /3000 videos/],
+    ['silentObserver', { watches: 3000, total: 3000, likes: 5 }, /3,000 videos/],
     ['connoisseur', {}, /No single habit/],
   ])('%s', (id, signals, reason) => {
     const picked = choosePersona({ ...base, ...signals });

@@ -1,6 +1,7 @@
 import { mulberry32, hashString } from '../lib/random';
 import { safeHttpUrl } from '../lib/url';
-import { WEEKDAYS_SHORT, formatDecimal, formatHour, formatInt } from './format';
+import { t as tr } from '../i18n';
+import { formatDecimal, formatHour, formatInt, weekdaysShort } from './format';
 import { animateNumber, h } from './dom';
 import { MEASURE_MAX, type BigNumber, type Slide, type Visual } from './slides';
 
@@ -90,7 +91,7 @@ function renderClock(v: Extract<Visual, { type: 'clock' }>): SVGElement {
       class: 'viz-clock',
       viewBox: '-180 -180 360 360',
       role: 'img',
-      'aria-label': `Activity by hour of day, peaking at ${formatHour(v.highlight)}`,
+      'aria-label': tr('hour.aria', { hour: formatHour(v.highlight) }),
     },
     svg('circle', { class: 'dial', r: inner - 10 }),
     svg('circle', { class: 'dial-ring', r: inner + reach + 4 }),
@@ -223,13 +224,13 @@ function renderCalendar(v: Extract<Visual, { type: 'calendar' }>): Element {
     {
       class: 'viz-cal',
       role: 'img',
-      'aria-label': `${v.title}: activity per day, busiest on day ${v.highlight + 1}`,
+      'aria-label': tr('calendar.aria', { title: v.title, day: v.highlight + 1 }),
     },
     h('p', { class: 'cal-title' }, v.title),
     h(
       'div',
       { class: 'cal-grid' },
-      ...WEEKDAYS_SHORT.map((d) => h('b', {}, d)),
+      ...weekdaysShort().map((d) => h('b', {}, d)),
       ...Array.from({ length: v.offset }, () => h('i', {})),
       ...v.counts.map((count, i) =>
         setVars(
@@ -253,7 +254,7 @@ function renderYear(v: Extract<Visual, { type: 'year' }>): Element {
     {
       class: 'viz-year',
       role: 'img',
-      'aria-label': 'Every day of the year, longest streak highlighted',
+      'aria-label': tr('year.aria'),
     },
     ...v.months.map((m, row) =>
       setVars(
@@ -277,7 +278,7 @@ function renderVisual(v: Visual): Element {
       const max = Math.max(...v.values, 1);
       return h(
         'div',
-        { class: 'viz-bars', role: 'img', 'aria-label': 'Activity chart' },
+        { class: 'viz-bars', role: 'img', 'aria-label': tr('bars.aria') },
         ...v.values.map((value, i) => {
           const top = i === v.highlight;
           const bar = setVars(
@@ -376,7 +377,7 @@ function renderVisual(v: Visual): Element {
         ? h(
             'a',
             { class: 'viz-link', href, target: '_blank', rel: 'noopener noreferrer' },
-            `Watch it again: ${v.label}`,
+            tr('rewatched.link', { label: v.label }),
           )
         : h('p', { class: 'viz-link' }, v.label);
     }

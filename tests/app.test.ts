@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { filesFromDrop, findElements, mountApp, withPath, type App } from '../src/app';
+import { filesFromDrop, findElements, LANG_KEY, mountApp, withPath, type App } from '../src/app';
 import { loadIndexHtml } from './dom-fixture';
 import { file, makeZip } from './helpers';
 import { tiktokNew } from './fixtures/tiktok';
@@ -419,6 +419,40 @@ describe('app', () => {
     document.querySelector<HTMLElement>('[data-action="share"]')!.click();
     await vi.waitFor(() => expect(alert).toHaveBeenCalledTimes(2));
     expect(alert).toHaveBeenCalledWith('Canvas is not available in this browser.');
+  });
+
+  it('switches language, re-renders the ready screen and remembers the choice', async () => {
+    app.loadDemo();
+    const select = els().language;
+    expect(select.value).toBe('en');
+    select.value = 'es';
+    select.dispatchEvent(new Event('change'));
+    await vi.waitFor(() =>
+      expect(els().ready.querySelector('h2')!.textContent).toBe('Tu Scrollback está listo.'),
+    );
+    expect(document.documentElement.lang).toBe('es');
+    expect(localStorage.getItem(LANG_KEY)).toBe('es');
+
+    // Not remembered unless chosen, and storage failures are harmless.
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('private mode');
+    });
+    await app.setLanguage('de', true);
+    await app.setLanguage('fr');
+    expect(setItem).toHaveBeenCalledTimes(1);
+    expect(select.value).toBe('fr');
+    setItem.mockRestore();
+    await app.setLanguage('klingon');
+    expect(select.value).toBe('fr');
+
+    // The landing page also switches, without a ready screen to redraw.
+    app.reset();
+    await app.setLanguage('en');
+    expect(els().ready.children).toHaveLength(0);
+    expect(document.querySelector('.dz-title')!.textContent).toBe(
+      'Drop your TikTok or Instagram export',
+    );
+    localStorage.clear();
   });
 
   it('starts over from the ready screen or a running story', () => {

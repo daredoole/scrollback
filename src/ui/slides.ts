@@ -1,9 +1,7 @@
 import type { Ranked, WrappedStats } from '../stats/compute';
 import { roastFor } from './roasts';
+import { t } from '../i18n';
 import {
-  MONTHS,
-  WEEKDAYS,
-  WEEKDAYS_SHORT,
   distance,
   distanceComparison,
   formatDate,
@@ -11,10 +9,14 @@ import {
   formatDuration,
   formatHour,
   formatInt,
+  formatMonthYear,
   hostLabel,
+  months,
+  monthsShort,
   percent,
-  plural,
   watchComparison,
+  weekdays,
+  weekdaysShort,
   watchTime,
 } from './format';
 
@@ -71,20 +73,21 @@ export interface Slide {
   celebrate?: boolean;
 }
 
-const PLATFORM_LABEL = { tiktok: 'TikTok', instagram: 'Instagram Reels' } as const;
+const platformLabel = (p: 'tiktok' | 'instagram'): string =>
+  t(p === 'tiktok' ? 'platform.tiktok' : 'platform.instagram');
 
 /** Apps often export only part of your watch history; say so instead of under-counting silently. */
 export function coverageNote(s: WrappedStats): string {
   const c = s.watchCoverage;
   if (!c) return '';
   if (s.scope === 'all')
-    return ` Counted from the watch history in your export: ${formatDate(c.first, true)} to ${formatDate(c.last, true)}.`;
+    return t('coverage.all', { from: formatDate(c.first, true), to: formatDate(c.last, true) });
   if (c.days >= 300) return '';
-  return ` Your export’s watch history only covers ${formatDate(c.first)} to ${formatDate(c.last)}, so the real number is likely higher.`;
+  return t('coverage.partial', { from: formatDate(c.first), to: formatDate(c.last) });
 }
 
 export const scopeLabel = (s: WrappedStats): string =>
-  s.scope === 'all' ? 'All time' : String(s.scope);
+  s.scope === 'all' ? t('scope.all') : String(s.scope);
 
 type Draft = Omit<Slide, 'theme'>;
 
@@ -95,11 +98,11 @@ export const MEASURE_MAX = { tower: 8, field: 9, medal: 12 } as const;
 export function distanceVisual(meters: number): Visual | undefined {
   const [kind, size, unit] =
     meters >= 42_195
-      ? (['medal', 42_195, '1 medal = 1 marathon, 42.2 km'] as const)
+      ? (['medal', 42_195, t('measure.medal')] as const)
       : meters >= 828
-        ? (['tower', 828, '1 tower = the world’s tallest, 828 m'] as const)
+        ? (['tower', 828, t('measure.tower')] as const)
         : meters >= 100
-          ? (['field', 100, '1 field = 100 m'] as const)
+          ? (['field', 100, t('measure.field')] as const)
           : [];
   if (!kind) return undefined;
   const count = meters / size;
@@ -107,7 +110,10 @@ export function distanceVisual(meters: number): Visual | undefined {
     type: 'measure',
     kind,
     count,
-    caption: count > MEASURE_MAX[kind] ? `${unit} · first ${MEASURE_MAX[kind]} shown` : unit,
+    caption:
+      count > MEASURE_MAX[kind]
+        ? t('measure.firstShown', { caption: unit, n: MEASURE_MAX[kind] })
+        : unit,
   };
 }
 
@@ -121,7 +127,7 @@ export function monthCalendar(date: number, perDay: ReadonlyMap<number, number>)
   const m = d.getMonth();
   return {
     type: 'calendar',
-    title: `${MONTHS[m]} ${y}`,
+    title: formatMonthYear(new Date(y, m, 1).getTime()),
     offset: (new Date(y, m, 1).getDay() + 6) % 7,
     counts: Array.from({ length: daysIn(y, m) }, (_, i) => perDay.get(dayKey(y, m, i + 1)) ?? 0),
     highlight: d.getDate() - 1,
@@ -133,6 +139,7 @@ export function yearInDots(s: WrappedStats, perDay: ReadonlyMap<number, number>)
   const end =
     typeof s.scope === 'number' ? new Date(s.scope, 11, 1) : new Date(s.longestStreak.end);
   const { start, end: last } = s.longestStreak;
+  const initials = monthsShort();
   return {
     type: 'year',
     months: Array.from({ length: 12 }, (_, k) => {
@@ -141,7 +148,7 @@ export function yearInDots(s: WrappedStats, perDay: ReadonlyMap<number, number>)
       const m = first.getMonth();
       const keys = Array.from({ length: daysIn(y, m) }, (_, i) => dayKey(y, m, i + 1));
       return {
-        label: (MONTHS[m] as string).charAt(0),
+        label: initials[m] as string,
         counts: keys.map((t) => perDay.get(t) ?? 0),
         hot: keys.map((t) => t >= start && t <= last),
       };
@@ -153,32 +160,38 @@ export function buildSlides(s: WrappedStats): Slide[] {
   const slides: Draft[] = [];
   const perDay = new Map(s.daily.map((d) => [d.date, d.count]));
   const hasWatches = s.counts.watch > 0;
-  const noun = hasWatches ? 'video' : 'interaction';
 
   slides.push({
     id: 'intro',
-    eyebrow: `Scrollback · ${scopeLabel(s)}`,
-    bigText: s.username ? `Hey @${s.username}` : 'Hey you.',
+    eyebrow: t('intro.eyebrow', { scope: scopeLabel(s) }),
+    bigText: s.username ? t('intro.hey', { user: s.username }) : t('intro.heyYou'),
     title:
-      s.scope === 'all' ? 'Ready to relive it all?' : `Ready to relive your ${s.scope} in scroll?`,
-    body: `${s.platforms.map((p) => PLATFORM_LABEL[p]).join(' + ')} · ${plural(s.total, 'moment')} analyzed`,
+      s.scope === 'all' ? t('intro.titleAll') : t('intro.titleYear', { year: String(s.scope) }),
+    body: t('intro.body', {
+      platforms: s.platforms.map(platformLabel).join(' + '),
+      moments: t('ready.moments', { count: s.total }),
+    }),
   });
 
   if (hasWatches) {
     slides.push({
       id: 'watched',
-      eyebrow: 'You watched',
+      eyebrow: t('watched.eyebrow'),
       big: { value: s.counts.watch },
-      title: s.counts.watch === 1 ? 'video' : 'videos',
-      body: `About ${formatInt(s.avgPerActiveDay)} a day on the ${plural(s.activeDays, 'day')} you showed up.${coverageNote(s)}`,
+      title: t('watched.title', { count: s.counts.watch }),
+      body:
+        t('watched.body', {
+          avg: formatInt(s.avgPerActiveDay),
+          days: t('unit.day', { count: s.activeDays }),
+        }) + coverageNote(s),
     });
-    const t = watchTime(s.watchMinutes);
+    const time = watchTime(s.watchMinutes);
     const timeSlide: Draft = {
       id: 'time',
-      eyebrow: 'Time in the feed',
-      big: { value: t.value },
-      title: `${t.unit} of scrolling`,
-      body: `${watchComparison(s.watchMinutes)} (Estimated from the gaps between videos.)`,
+      eyebrow: t('time.eyebrow'),
+      big: { value: time.value },
+      title: t('time.title', { unit: t(time.unit === 'hours' ? 'unit.hours' : 'unit.minutes') }),
+      body: t('time.body', { comparison: watchComparison(s.watchMinutes) }),
     };
     slides.push(timeSlide);
     if (s.watchCoverage) {
@@ -188,13 +201,13 @@ export function buildSlides(s: WrappedStats): Slide[] {
         type: 'ring',
         share,
         label: share < 0.1 ? `${formatDecimal(share * 100)}%` : percent(share),
-        caption: `of every minute, day and night, from ${formatDate(c.first)} to ${formatDate(c.last)}`,
+        caption: t('time.ring', { from: formatDate(c.first), to: formatDate(c.last) }),
       };
     }
     const d = distance(s.scrollMeters);
     slides.push({
       id: 'distance',
-      eyebrow: 'Your thumb traveled',
+      eyebrow: t('distance.eyebrow'),
       big: { value: d.value, decimals: d.decimals },
       title: d.unit,
       body: distanceComparison(s.scrollMeters),
@@ -204,13 +217,13 @@ export function buildSlides(s: WrappedStats): Slide[] {
 
   slides.push({
     id: 'hour',
-    eyebrow: 'Your golden hour',
+    eyebrow: t('hour.eyebrow'),
     bigText: formatHour(s.topHour),
-    title: hasWatches ? 'is when you scrolled the most' : 'is when you were most active',
+    title: t(hasWatches ? 'hour.titleWatch' : 'hour.titleActive'),
     body:
       s.nightOwlShare >= 0.1
-        ? `${percent(s.nightOwlShare)} of your ${hasWatches ? 'scrolling' : 'activity'} happened between midnight and 5 AM. We see you.`
-        : `You mostly kept your ${hasWatches ? 'scrolling' : 'activity'} to waking hours. Respect.`,
+        ? t(hasWatches ? 'hour.nightWatch' : 'hour.nightActive', { pct: percent(s.nightOwlShare) })
+        : t(hasWatches ? 'hour.dayWatch' : 'hour.dayActive'),
     visual: {
       type: 'clock',
       values: s.byHour,
@@ -222,28 +235,33 @@ export function buildSlides(s: WrappedStats): Slide[] {
             s.byHour.reduce((a, b) => a + b, 0),
           ),
       ),
-      sub: `at ${formatHour(s.topHour)}`,
+      sub: t('hour.sub', { hour: formatHour(s.topHour) }),
     },
   });
 
   slides.push({
     id: 'weekday',
-    eyebrow: 'Favorite day',
-    bigText: `${WEEKDAYS[s.topWeekday]}s`,
-    title: 'just hit different',
-    visual: { type: 'bars', values: s.byWeekday, labels: WEEKDAYS_SHORT, highlight: s.topWeekday },
+    eyebrow: t('weekday.eyebrow'),
+    bigText: t('weekday.big', { day: weekdays()[s.topWeekday] as string }),
+    title: t('weekday.title'),
+    visual: {
+      type: 'bars',
+      values: s.byWeekday,
+      labels: weekdaysShort(),
+      highlight: s.topWeekday,
+    },
   });
 
   if (s.byMonth.filter((v) => v > 0).length > 1) {
     slides.push({
       id: 'month',
-      eyebrow: 'Peak season',
-      bigText: MONTHS[s.topMonth] as string,
-      title: 'was your biggest month',
+      eyebrow: t('month.eyebrow'),
+      bigText: months()[s.topMonth] as string,
+      title: t('month.title'),
       visual: {
         type: 'bars',
         values: s.byMonth,
-        labels: MONTHS.map((m) => m.charAt(0)),
+        labels: monthsShort(),
         highlight: s.topMonth,
       },
     });
@@ -253,13 +271,16 @@ export function buildSlides(s: WrappedStats): Slide[] {
     const session = s.peakDaySession;
     slides.push({
       id: 'peak-day',
-      eyebrow: 'Your biggest day',
+      eyebrow: t('peak.eyebrow'),
       bigText: formatDate(s.peakDay.date),
-      title: `${plural(s.peakDay.count, noun)} in a single day`,
+      title: t(hasWatches ? 'peak.titleVideo' : 'peak.titleOther', { count: s.peakDay.count }),
       body:
         session && session.videos > 1
-          ? `Your longest run that day lasted ${formatDuration(session.minutes)}: ${plural(session.videos, 'video')} with no break longer than 10 minutes.`
-          : 'What happened that day? Only you know.',
+          ? t('peak.body', {
+              duration: formatDuration(session.minutes),
+              videos: t('unit.video', { count: session.videos }),
+            })
+          : t('peak.mystery'),
       visual: monthCalendar(s.peakDay.date, perDay),
     });
   }
@@ -267,29 +288,35 @@ export function buildSlides(s: WrappedStats): Slide[] {
   if (s.longestStreak.days >= 3) {
     slides.push({
       id: 'streak',
-      eyebrow: 'Showing up',
+      eyebrow: t('streak.eyebrow'),
       big: { value: s.longestStreak.days },
-      title: 'day streak',
-      body: `From ${formatDate(s.longestStreak.start)} to ${formatDate(s.longestStreak.end)}, you never missed a day.`,
+      title: t('streak.title'),
+      body: t('streak.body', {
+        from: formatDate(s.longestStreak.start),
+        to: formatDate(s.longestStreak.end),
+      }),
       visual: yearInDots(s, perDay),
     });
   }
 
   const engagement = [
-    { label: 'Liked', value: s.counts.like },
-    { label: 'Saved', value: s.counts.save },
-    { label: 'Shared', value: s.counts.share },
-    { label: 'Commented', value: s.counts.comment },
+    { label: t('engagement.liked'), value: s.counts.like },
+    { label: t('engagement.saved'), value: s.counts.save },
+    { label: t('engagement.shared'), value: s.counts.share },
+    { label: t('engagement.commented'), value: s.counts.comment },
   ];
   if (engagement.some((e) => e.value > 0)) {
     slides.push({
       id: 'engagement',
-      eyebrow: 'Beyond the scroll',
-      bigText: 'You didn’t just watch.',
+      eyebrow: t('engagement.eyebrow'),
+      bigText: t('engagement.big'),
       body:
         s.likeRatio && s.likeRatio.likes > 0
-          ? `${s.platforms.length > 1 ? `On ${PLATFORM_LABEL[s.likeRatio.platform]}, you` : 'You'} liked 1 in every ${formatInt(Math.max(1, s.likeRatio.watches / s.likeRatio.likes))} videos you watched.`
-          : 'You made your mark.',
+          ? t(s.platforms.length > 1 ? 'engagement.ratioOn' : 'engagement.ratio', {
+              platform: platformLabel(s.likeRatio.platform),
+              n: Math.max(1, s.likeRatio.watches / s.likeRatio.likes),
+            })
+          : t('engagement.mark'),
       visual: { type: 'grid', items: engagement },
     });
   }
@@ -297,10 +324,13 @@ export function buildSlides(s: WrappedStats): Slide[] {
   if (s.topCreators.length > 0) {
     slides.push({
       id: 'creators',
-      eyebrow: 'Your top creators',
+      eyebrow: t('creators.eyebrow'),
       bigText: `@${(s.topCreators[0] as Ranked).label}`,
-      title: s.scope === 'all' ? 'had your heart, all time' : `had your heart in ${s.scope}`,
-      body: 'Ranked by how often you liked, saved, commented on or watched their posts.',
+      title:
+        s.scope === 'all'
+          ? t('creators.titleAll')
+          : t('creators.titleYear', { year: String(s.scope) }),
+      body: t('creators.body'),
       visual: { type: 'ranked', items: s.topCreators },
     });
   }
@@ -309,10 +339,10 @@ export function buildSlides(s: WrappedStats): Slide[] {
     const top = s.besties[0] as Ranked;
     slides.push({
       id: 'bestie',
-      eyebrow: 'Your video bestie',
+      eyebrow: t('bestie.eyebrow'),
       bigText: top.label,
-      title: `${plural(top.count, 'video')} traded in DMs`,
-      body: 'Counted from the video links in your one-to-one chats. Message text was never read into the story.',
+      title: t('bestie.title', { count: top.count }),
+      body: t('bestie.body'),
       visual: { type: 'ranked', items: s.besties },
     });
   }
@@ -320,10 +350,10 @@ export function buildSlides(s: WrappedStats): Slide[] {
   if (s.mostRewatched) {
     slides.push({
       id: 'rewatched',
-      eyebrow: 'On repeat',
+      eyebrow: t('rewatched.eyebrow'),
       big: { value: s.mostRewatched.count, suffix: '×' },
-      title: 'you watched the very same video',
-      body: 'Some things are just that good.',
+      title: t('rewatched.title'),
+      body: t('rewatched.body'),
       visual: { type: 'link', url: s.mostRewatched.url, label: hostLabel(s.mostRewatched.url) },
     });
   }
@@ -331,12 +361,9 @@ export function buildSlides(s: WrappedStats): Slide[] {
   if (s.topSearches.length > 0) {
     slides.push({
       id: 'searches',
-      eyebrow: 'You went looking for',
-      bigText: `“${(s.topSearches[0] as Ranked).label}”`,
-      title:
-        s.counts.search > 1
-          ? `and ${plural(s.counts.search - 1, 'other search', 'other searches')}`
-          : undefined,
+      eyebrow: t('searches.eyebrow'),
+      bigText: t('searches.big', { query: (s.topSearches[0] as Ranked).label }),
+      title: s.counts.search > 1 ? t('searches.more', { count: s.counts.search - 1 }) : undefined,
       visual: { type: 'ranked', items: s.topSearches },
     });
   }
@@ -345,9 +372,9 @@ export function buildSlides(s: WrappedStats): Slide[] {
     const top = s.topHashtags[0] as Ranked;
     slides.push({
       id: 'hashtags',
-      eyebrow: 'Your hashtags',
+      eyebrow: t('hashtags.eyebrow'),
       bigText: `#${top.label}`,
-      title: 'was the tag you kept coming back to',
+      title: t('hashtags.title'),
       visual: {
         type: 'ranked',
         items: s.topHashtags.map((h) => ({ label: `#${h.label}`, count: h.count })),
@@ -358,9 +385,9 @@ export function buildSlides(s: WrappedStats): Slide[] {
   if (s.topEmojis.length > 0) {
     slides.push({
       id: 'emojis',
-      eyebrow: 'Your comment vibe',
+      eyebrow: t('emojis.eyebrow'),
       bigText: (s.topEmojis[0] as Ranked).label,
-      title: `used ${plural((s.topEmojis[0] as Ranked).count, 'time')} in your comments`,
+      title: t('emojis.title', { count: (s.topEmojis[0] as Ranked).count }),
       visual: { type: 'emojis', items: s.topEmojis.map((e) => e.label) },
     });
   }
@@ -369,14 +396,16 @@ export function buildSlides(s: WrappedStats): Slide[] {
     const total = s.platformSplit.tiktok + s.platformSplit.instagram;
     slides.push({
       id: 'split',
-      eyebrow: 'Platform split',
-      bigText: s.platformSplit.tiktok >= s.platformSplit.instagram ? 'Team TikTok' : 'Team Reels',
-      title: 'but you kept a foot in both worlds',
-      body: 'Share of everything you watched, liked, saved, shared, searched and commented.',
+      eyebrow: t('split.eyebrow'),
+      bigText: t(
+        s.platformSplit.tiktok >= s.platformSplit.instagram ? 'split.tiktok' : 'split.reels',
+      ),
+      title: t('split.title'),
+      body: t('split.body'),
       visual: {
         type: 'split',
         items: (['tiktok', 'instagram'] as const).map((p) => ({
-          label: PLATFORM_LABEL[p],
+          label: platformLabel(p),
           value: s.platformSplit[p],
           share: s.platformSplit[p] / total,
         })),
@@ -387,10 +416,10 @@ export function buildSlides(s: WrappedStats): Slide[] {
   if (s.topics.length > 0) {
     slides.push({
       id: 'topics',
-      eyebrow: 'The algorithm thinks you’re into',
+      eyebrow: t('topics.eyebrow'),
       bigText: s.topics[0] as string,
-      title: s.topics.length > 1 ? `and ${plural(s.topics.length - 1, 'other topic')}` : undefined,
-      body: 'Straight from the interest topics in your Instagram export. Agree?',
+      title: s.topics.length > 1 ? t('topics.more', { count: s.topics.length - 1 }) : undefined,
+      body: t('topics.body'),
       visual: { type: 'chips', items: s.topics.slice(1, 10) },
     });
   }
@@ -399,28 +428,30 @@ export function buildSlides(s: WrappedStats): Slide[] {
     const f = s.followBack;
     slides.push({
       id: 'follow-back',
-      eyebrow: 'The follow-back report',
+      eyebrow: t('follow.eyebrow'),
       big: { value: f.notBack },
-      title:
-        f.notBack === 1
-          ? 'account you follow doesn’t follow you back'
-          : 'accounts you follow don’t follow you back',
-      body: `On ${PLATFORM_LABEL[f.platform].replace(' Reels', '')} you follow ${formatInt(f.following)} and ${formatInt(f.mutual)} follow you back. Most recent: ${f.examples.map((e) => `@${e}`).join(', ')}.`,
+      title: t('follow.title', { count: f.notBack }),
+      body: t('follow.body', {
+        platform: t(f.platform === 'tiktok' ? 'platform.tiktok' : 'platform.instagramShort'),
+        following: f.following,
+        mutual: f.mutual,
+        examples: f.examples.map((e) => `@${e}`).join(', '),
+      }),
     });
   }
 
   slides.push({
     id: 'persona',
-    eyebrow: 'Your scroll personality',
+    eyebrow: t('persona.eyebrow'),
     bigText: s.persona.title,
     title: s.persona.tagline,
     body: s.persona.description,
-    quip: `Why: ${s.personaReason}`,
+    quip: t('persona.why', { reason: s.personaReason }),
     variant: 'reveal',
     celebrate: true,
   });
 
-  slides.push({ id: 'summary', eyebrow: `Scrollback · ${scopeLabel(s)}` });
+  slides.push({ id: 'summary', eyebrow: t('intro.eyebrow', { scope: scopeLabel(s) }) });
 
   for (const slide of slides) {
     const roast = slide.quip ?? roastFor(slide.id, s);

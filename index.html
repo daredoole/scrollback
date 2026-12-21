@@ -10,6 +10,7 @@
     <title>Scrollback · Your year in scroll, for TikTok &amp; Instagram Reels</title>
     <meta
       name="description"
+      data-i18n-attr="content: doc.description"
       content="A private, open-source Wrapped for your TikTok and Instagram Reels data. Upload your export, get your year in scroll. Everything happens in your browser. Nothing is uploaded."
     />
     <meta property="og:title" content="Scrollback · Your year in scroll" />
@@ -32,7 +33,7 @@
     <link rel="manifest" href="site.webmanifest" />
   </head>
   <body>
-    <a class="skip-link" href="#upload">Skip to upload</a>
+    <a class="skip-link" href="#upload" data-i18n="nav.skip">Skip to upload</a>
     <div class="backdrop" aria-hidden="true">
       <span class="blob blob-a"></span>
       <span class="blob blob-b"></span>
@@ -40,30 +41,50 @@
     </div>
 
     <header class="site-header">
-      <a class="brand" href="./" aria-label="Scrollback home">
+      <a class="brand" href="./" aria-label="Scrollback home" data-i18n-attr="aria-label: nav.home">
         <img src="favicon.svg" alt="" width="32" height="32" />
         <span>Scrollback</span>
       </a>
-      <nav aria-label="Primary">
-        <a href="#get-data">Get your data</a>
-        <a href="#privacy">Privacy</a>
-        <a href="#faq">FAQ</a>
+      <nav aria-label="Primary" data-i18n-attr="aria-label: nav.primary">
+        <a href="#get-data" data-i18n="nav.getData">Get your data</a>
+        <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
+        <a href="#faq" data-i18n="nav.faq">FAQ</a>
         <a
           class="nav-sponsor"
           href="https://github.com/sponsors/daredoole"
           target="_blank"
           rel="noopener noreferrer"
+          data-i18n="nav.sponsor"
           >♥ Sponsor</a
         >
+        <label class="lang-pick">
+          <span class="sr-only" data-i18n="nav.language">Language</span>
+          <select id="language">
+            <option value="en" lang="en">English</option>
+            <option value="es" lang="es">Español</option>
+            <option value="pt" lang="pt">Português</option>
+            <option value="fr" lang="fr">Français</option>
+            <option value="de" lang="de">Deutsch</option>
+          </select>
+        </label>
       </nav>
     </header>
 
     <main id="landing">
       <section class="hero">
         <div class="hero-copy">
-          <p class="pill"><span class="dot"></span> TikTok + Instagram Reels · 100% private</p>
-          <h1>Your year<br /><span class="gradient-text">in scroll.</span></h1>
-          <p class="lede">
+          <p class="pill">
+            <span class="dot"></span>
+            <span data-i18n="hero.pill">TikTok + Instagram Reels · 100% private</span>
+          </p>
+          <h1>
+            <span data-i18n="hero.title1">Your year</span><br /><span
+              class="gradient-text"
+              data-i18n="hero.title2"
+              >in scroll.</span
+            >
+          </h1>
+          <p class="lede" data-i18n="hero.lede">
             Drop in your data export and get a gorgeous, shareable story of everything you watched,
             liked, and searched. Your data never leaves this device.
           </p>
@@ -92,29 +113,39 @@
                   <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
                 </svg>
               </span>
-              <span class="dz-title">Drop your TikTok or Instagram export</span>
+              <span class="dz-title" data-i18n="drop.title"
+                >Drop your TikTok or Instagram export</span
+              >
               <span class="dz-sub"
-                >or <u>browse files</u> · .zip, .json or .txt · add both apps at once</span
+                ><span data-i18n="drop.or">or</span> <u data-i18n="drop.browse">browse files</u>
+                <span data-i18n="drop.formats"
+                  >· .zip, .json or .txt · add both apps at once</span
+                ></span
               >
               <span class="dz-spinner" aria-hidden="true"></span>
             </label>
             <div class="upload-options">
               <label class="folder-pick" for="folder-input">
                 <input id="folder-input" class="sr-only" type="file" webkitdirectory multiple />
-                Already unzipped? <u>Choose the folder</u>
+                <span data-i18n="drop.folderLead">Already unzipped?</span>
+                <u data-i18n="drop.folder">Choose the folder</u>
               </label>
               <label class="dm-opt">
                 <input id="dm-opt-in" type="checkbox" />
                 <span
-                  ><strong>Find my video bestie.</strong> Also reads who you traded video links with
-                  in one-to-one DMs. Only names, dates and links are used; message text never leaves
-                  the parser, and nothing leaves your device.</span
+                  ><strong data-i18n="drop.dmTitle">Find my video bestie.</strong>
+                  <span data-i18n="drop.dmBody"
+                    >Also reads who you traded video links with in one-to-one DMs. Only names, dates
+                    and links are used; message text never leaves the parser, and nothing leaves
+                    your device.</span
+                  ></span
                 >
               </label>
             </div>
             <p id="status" class="status" role="status" aria-live="polite"></p>
             <button class="btn btn-ghost demo-btn" type="button" data-action="demo">
-              No export yet? <strong>Try the demo</strong>
+              <span data-i18n="drop.demoLead">No export yet?</span>
+              <strong data-i18n="drop.demo">Try the demo</strong>
             </button>
           </div>
         </div>
@@ -122,50 +153,66 @@
         <div class="hero-visual" aria-hidden="true">
           <div class="phone">
             <div class="phone-progress"><i></i><i></i><i></i><i></i></div>
-            <p class="eyebrow">You watched</p>
+            <p class="eyebrow" data-i18n="phone.eyebrow">You watched</p>
             <p class="phone-big">12,408</p>
-            <p class="phone-title">videos</p>
+            <p class="phone-title" data-i18n="phone.title">videos</p>
             <div class="phone-bars">
               <span></span><span></span><span></span><span></span><span></span><span></span
               ><span></span><span></span><span></span><span></span><span></span><span></span>
             </div>
-            <p class="phone-body">That’s 34 a day. Your thumb traveled 1.9 km.</p>
+            <p class="phone-body" data-i18n="phone.body">
+              That’s 34 a day. Your thumb traveled 1.9 km.
+            </p>
           </div>
-          <div class="float-card float-a"><small>Golden hour</small><strong>11 PM</strong></div>
+          <div class="float-card float-a">
+            <small data-i18n="phone.hour">Golden hour</small><strong>11 PM</strong>
+          </div>
           <div class="float-card float-b">
-            <small>Personality</small><strong>3 AM Philosopher</strong>
+            <small data-i18n="phone.persona">Personality</small
+            ><strong data-i18n="phone.personaValue">3 AM Philosopher</strong>
           </div>
         </div>
       </section>
 
       <section class="steps" aria-labelledby="how-title">
-        <h2 id="how-title" class="section-title">Three steps. Zero uploads.</h2>
+        <h2 id="how-title" class="section-title" data-i18n="steps.title">
+          Three steps. Zero uploads.
+        </h2>
         <ol class="step-list">
           <li>
             <span class="step-num">1</span>
-            <h3>Request your data</h3>
-            <p>Ask TikTok and/or Instagram for your export in <strong>JSON</strong> format.</p>
+            <h3 data-i18n="steps.1.title">Request your data</h3>
+            <p data-i18n="steps.1.body">
+              Ask TikTok and/or Instagram for your export in JSON format.
+            </p>
           </li>
           <li>
             <span class="step-num">2</span>
-            <h3>Drop the file here</h3>
-            <p>Use the .zip exactly as you downloaded it. Large Instagram exports are fine.</p>
+            <h3 data-i18n="steps.2.title">Drop the file here</h3>
+            <p data-i18n="steps.2.body">
+              Use the .zip exactly as you downloaded it. Large Instagram exports are fine.
+            </p>
           </li>
           <li>
             <span class="step-num">3</span>
-            <h3>Relive &amp; share</h3>
-            <p>Tap through your story, then save a story-sized card to post anywhere.</p>
+            <h3 data-i18n="steps.3.title">Relive &amp; share</h3>
+            <p data-i18n="steps.3.body">
+              Tap through your story, then save a story-sized card or video to post anywhere.
+            </p>
           </li>
         </ol>
       </section>
 
       <section id="get-data" class="guides" aria-labelledby="guides-title">
-        <h2 id="guides-title" class="section-title">How to get your data</h2>
-        <p class="guides-lede">
+        <h2 id="guides-title" class="section-title" data-i18n="guides.title">
+          How to get your data
+        </h2>
+        <p class="guides-lede" data-i18n="guides.lede">
           Ask each app for a copy of your data, wait for it to be prepared, then drop the ZIP here.
-          Use <strong>JSON</strong>, not HTML, or there’s nothing to read.
+          Use JSON, not HTML, or there’s nothing to read.
         </p>
-        <div class="guide-grid">
+        <p class="i18n-note" data-i18n="guides.note" data-i18n-hide-empty hidden></p>
+        <div class="guide-grid" lang="en">
           <article class="guide" aria-labelledby="guide-tt">
             <header>
               <h3 id="guide-tt" class="badge badge-tt">TikTok</h3>
@@ -261,7 +308,7 @@
             </dl>
           </article>
         </div>
-        <p class="fineprint">
+        <p class="fineprint" lang="en">
           Steps checked against TikTok and Instagram in December 2026. Both apps rename menus often;
           if yours looks different, search their help center for “download your data”. Instagram
           only keeps a few days of Reels watch history, but your likes, saves, comments and searches
@@ -287,29 +334,43 @@
             </svg>
           </span>
           <div>
-            <h2 id="privacy-title">Private by design, not by promise.</h2>
+            <h2 id="privacy-title" data-i18n="privacy.title">Private by design, not by promise.</h2>
             <ul>
               <li>
-                <strong>No servers.</strong> Scrollback is a static page. Your files are read by
-                your browser and nowhere else.
+                <strong data-i18n="privacy.servers">No servers.</strong>
+                <span data-i18n="privacy.serversBody"
+                  >Scrollback is a static page. Your files are read by your browser and nowhere
+                  else.</span
+                >
               </li>
               <li>
-                <strong>Technically can’t phone home.</strong> A strict Content-Security-Policy
-                (<code>connect-src 'none'</code>) blocks every network request.
+                <strong data-i18n="privacy.phone">Technically can’t phone home.</strong>
+                <span data-i18n="privacy.phoneBody"
+                  >A strict Content-Security-Policy blocks every network request</span
+                >
+                (<code>connect-src 'none'</code>).
               </li>
               <li>
-                <strong>No analytics, cookies, or trackers.</strong> Not even fonts are loaded from
-                elsewhere.
+                <strong data-i18n="privacy.trackers">No analytics, cookies, or trackers.</strong>
+                <span data-i18n="privacy.trackersBody"
+                  >Not even fonts are loaded from elsewhere.</span
+                >
               </li>
-              <li><strong>Open source.</strong> Read every line, or run it offline yourself.</li>
+              <li>
+                <strong data-i18n="privacy.open">Open source.</strong>
+                <span data-i18n="privacy.openBody"
+                  >Read every line, or run it offline yourself.</span
+                >
+              </li>
             </ul>
           </div>
         </div>
       </section>
 
       <section id="faq" class="faq" aria-labelledby="faq-title">
-        <h2 id="faq-title" class="section-title">Questions</h2>
-        <details>
+        <h2 id="faq-title" class="section-title" data-i18n="faq.title">Questions</h2>
+        <p class="i18n-note" data-i18n="faq.note" data-i18n-hide-empty hidden></p>
+        <details lang="en">
           <summary>Does it work with Instagram Reels?</summary>
           <p>
             Yes. Scrollback reads Reels and videos watched, likes, saves, comments, searches,
@@ -317,7 +378,7 @@
             Instagram together for a combined story.
           </p>
         </details>
-        <details>
+        <details lang="en">
           <summary>How is watch time calculated?</summary>
           <p>
             Neither app exports watch duration, so Scrollback estimates it from the gaps between
@@ -325,7 +386,7 @@
             a good one.
           </p>
         </details>
-        <details>
+        <details lang="en">
           <summary>How exactly is everything counted?</summary>
           <ul class="faq-list">
             <li>
@@ -355,14 +416,14 @@
             </li>
           </ul>
         </details>
-        <details>
+        <details lang="en">
           <summary>My export is HTML or TXT. Does that work?</summary>
           <p>
             TikTok’s legacy TXT export works. HTML exports don’t contain the data in a readable
             form, so request your data again and choose JSON.
           </p>
         </details>
-        <details>
+        <details lang="en">
           <summary>Why do some slides not appear?</summary>
           <p>
             Slides only show when your export has the data behind them. For example, TikTok watch
@@ -370,7 +431,7 @@
             Instagram activity.
           </p>
         </details>
-        <details>
+        <details lang="en">
           <summary>Is this affiliated with TikTok or Instagram?</summary>
           <p>
             No. Scrollback is an independent open-source project, not affiliated with or endorsed by
@@ -385,7 +446,11 @@
 
     <footer class="site-footer">
       <p class="footer-links">
-        <a href="https://github.com/daredoole/scrollback" target="_blank" rel="noopener noreferrer"
+        <a
+          href="https://github.com/daredoole/scrollback"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-i18n="footer.source"
           >Source on GitHub</a
         >
         <a
@@ -393,16 +458,18 @@
           href="https://github.com/sponsors/daredoole"
           target="_blank"
           rel="noopener noreferrer"
+          data-i18n="footer.sponsor"
           >♥ Sponsor this project</a
         >
         <a
           href="https://github.com/daredoole/scrollback/security/policy"
           target="_blank"
           rel="noopener noreferrer"
+          data-i18n="footer.security"
           >Security</a
         >
       </p>
-      <p>
+      <p data-i18n="footer.legal">
         Free and open source under the MIT license · Not affiliated with TikTok or Instagram · Your
         data stays on your device.
       </p>

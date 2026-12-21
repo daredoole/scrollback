@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { listEntries, readEntry, type SliceableBlob } from '../lib/zip';
 import type { Activity, Dataset, Platform } from '../types';
 import {
@@ -133,7 +134,7 @@ async function ingestOne(file: InputFile, sink: Sink): Promise<void> {
       file.size > sink.limits.maxEntryBytes ||
       sink.bytesRead + file.size > sink.limits.maxTotalBytes
     )
-      throw new Error('this file is too large to read in a browser tab.');
+      throw new Error(t('error.tooLarge'));
     sink.bytesRead += file.size;
     absorb(file.name, await blobText(file), sink);
   } else if (/\.html?$/.test(lower)) {
@@ -160,7 +161,7 @@ export async function ingestFiles(
   limits: IngestLimits = { maxEntryBytes: MAX_ENTRY_BYTES, maxTotalBytes: MAX_TOTAL_BYTES },
   options: IngestOptions = {},
 ): Promise<Dataset> {
-  if (files.length === 0) throw new IngestError('Choose at least one file to get started.');
+  if (files.length === 0) throw new IngestError(t('error.noFiles'));
   const sink: Sink = {
     activities: [],
     usernames: {},
@@ -176,18 +177,16 @@ export async function ingestFiles(
     try {
       await ingestOne(file, sink);
     } catch (err) {
-      throw new IngestError(`Couldn't read “${file.name}”: ${(err as Error).message}`);
+      throw new IngestError(
+        t('error.unreadable', { file: file.name, reason: (err as Error).message }),
+      );
     }
   }
   onProgress?.({ file: '', done: files.length, total: files.length });
 
   const activities = dedupe([...sink.activities, ...threadsToActivities(sink.threads)]);
   if (activities.length === 0) {
-    throw new IngestError(
-      sink.sawHtml
-        ? 'This export is in HTML format. Request your data again and choose JSON as the file format.'
-        : 'We couldn’t find any TikTok or Instagram activity in those files. Upload the .zip export exactly as you downloaded it.',
-    );
+    throw new IngestError(sink.sawHtml ? t('error.html') : t('error.nothing'));
   }
   const data: Dataset = { activities, usernames: sink.usernames };
   if (sink.topics.length > 0) data.topics = sink.topics;

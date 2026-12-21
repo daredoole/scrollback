@@ -176,3 +176,34 @@ test('data guides link to each app’s official export page, safely', async ({ p
   const box = await page.locator('#get-data .guide').first().boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
+
+test('switches language, loads it under the CSP, and remembers it', async ({ page }) => {
+  const violations = await guardCsp(page);
+  await page.goto('./');
+  await page.getByLabel('Language').selectOption('de');
+  await expect(page.locator('h1')).toContainText('Dein Jahr');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await page.reload();
+  await expect(page.locator('h1')).toContainText('Dein Jahr');
+  await page.getByRole('button', { name: /Demo ausprobieren/ }).click();
+  await expect(page.getByRole('heading', { name: 'Dein Scrollback ist bereit.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mein Scrollback abspielen' }).click();
+  await expect(page.getByRole('dialog', { name: 'Deine Scrollback-Story' })).toBeVisible();
+  expect(violations).toEqual([]);
+});
+
+test('the share studio restyles the card and records nothing off-device', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: /Try the demo/ }).click();
+  await page.getByRole('button', { name: 'Play my Scrollback' }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Customize' }).click();
+  await page.getByText('Ocean', { exact: true }).click();
+  await expect(page.locator('.summary-card')).toHaveClass(/card-ocean/);
+  await page.getByText('Show @demo.scroller').click();
+  await expect(page.locator('.summary-user')).toHaveText('My year in scroll');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.studio')).toBeHidden();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});

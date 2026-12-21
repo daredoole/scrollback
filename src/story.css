@@ -1980,3 +1980,59 @@ a.viz-link::after {
 .summary-note:empty {
   display: none;
 }
+
+/* Summary density: longer languages (German, Spanish) must still fit a phone. */
+.slide-summary {
+  justify-content: safe center;
+  gap: 12px;
+  padding-top: 64px;
+}
+
+.slide-summary .summary-card {
+  flex-shrink: 0;
+  padding: 22px;
+}
+
+.summary-user,
+.summary-persona {
+  margin-bottom: 12px;
+}
+
+.summary-grid div {
+  padding: 12px;
+}
+
+.summary-grid dt {
+  line-height: 1.2;
+}
+
+.summary-top {
+  margin-top: 12px;
+}
+
+.summary-top ol {
+  line-height: 1.35;
+}
+
+.summary-actions .btn {
+  white-space: nowrap;
+}
+
+.summary-more {
+  gap: 0 2px;
+}
+
+.summary-more .btn {
+  padding: 6px 6px;
+  font-size: 0.84rem;
+}
+
+@media (max-height: 760px) {
+  .slide-summary .summary-card {
+    zoom: 0.86;
+  }
+
+  .slide-summary {
+    gap: 10px;
+  }
+}

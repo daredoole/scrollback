@@ -9,7 +9,6 @@ import {
   formatInt,
   hostLabel,
   percent,
-  plural,
   watchComparison,
   watchTime,
 } from '../src/ui/format';
@@ -19,9 +18,6 @@ describe('format', () => {
   it('formats numbers', () => {
     expect(formatInt(12345.6)).toBe('12,346');
     expect(formatDecimal(1.26)).toBe('1.3');
-    expect(plural(1, 'day')).toBe('1 day');
-    expect(plural(2, 'day')).toBe('2 days');
-    expect(plural(3, 'search', 'searches')).toBe('3 searches');
     expect(percent(0.236)).toBe('24%');
   });
 

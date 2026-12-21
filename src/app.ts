@@ -8,7 +8,9 @@ import {
   type WrappedStats,
 } from './stats/compute';
 import { h } from './ui/dom';
-import { formatDate, formatInt, plural } from './ui/format';
+import { getLocale, isLocale, setLocale, t, translatePage } from './i18n';
+import type { Platform } from './types';
+import { formatDate } from './ui/format';
 import { copyBlob, downloadBlob, renderSummaryPng, shareBlob, type ShareOptions } from './ui/share';
 import { recordVideo, videoExtension, videoMimeType } from './ui/video';
 import { buildSlides } from './ui/slides';
@@ -22,6 +24,7 @@ export interface AppElements {
   input: HTMLInputElement;
   folderInput: HTMLInputElement;
   dmOptIn: HTMLInputElement;
+  language: HTMLSelectElement;
   dropzone: HTMLElement;
   status: HTMLElement;
   demoButtons: HTMLElement[];
@@ -41,6 +44,7 @@ export function findElements(root: ParentNode = document): AppElements {
     input: query(root, '#file-input'),
     folderInput: query(root, '#folder-input'),
     dmOptIn: query(root, '#dm-opt-in'),
+    language: query(root, '#language'),
     dropzone: query(root, '#dropzone'),
     status: query(root, '#status'),
     demoButtons: [...root.querySelectorAll<HTMLElement>('[data-action="demo"]')],
@@ -91,6 +95,11 @@ export async function filesFromDrop(dt: DataTransfer | null): Promise<InputFile[
   return [...dt.files];
 }
 
+export const LANG_KEY = 'scrollback.lang';
+
+const platformName = (p: Platform): string =>
+  t(p === 'tiktok' ? 'platform.tiktok' : 'platform.instagramShort');
+
 export interface App {
   readonly dataset: Dataset | null;
   readonly story: StoryHandle | null;
@@ -98,6 +107,8 @@ export interface App {
   loadDemo(): void;
   play(scope: Scope): void;
   reset(): void;
+  /** Switches the page language; remember marks it as the person's own choice. */
+  setLanguage(locale: string, remember?: boolean): Promise<void>;
 }
 
 export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App {
@@ -140,9 +151,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
     const first = data.activities[0]!.at;
     const lastAt = data.activities[data.activities.length - 1]!.at;
     const coverage = coverageByPlatform(data.activities);
-    const platforms = coverage
-      .map((c) => (c.platform === 'tiktok' ? 'TikTok' : 'Instagram'))
-      .join(' + ');
+    const platforms = coverage.map((c) => platformName(c.platform)).join(' + ');
     const coverageList = h(
       'ul',
       { class: 'coverage' },
@@ -150,11 +159,14 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         h(
           'li',
           {},
-          h('strong', {}, c.platform === 'tiktok' ? 'TikTok' : 'Instagram'),
-          ` · ${plural(c.total, 'moment')} · ` +
+          h('strong', {}, platformName(c.platform)),
+          ` · ${t('ready.moments', { count: c.total })} · ` +
             (c.watchFirst !== undefined
-              ? `watch history ${formatDate(c.watchFirst, true)} to ${formatDate(c.watchLast as number, true)}`
-              : 'no watch history in this export'),
+              ? t('ready.watchHistory', {
+                  from: formatDate(c.watchFirst, true),
+                  to: formatDate(c.watchLast as number, true),
+                })
+              : t('ready.noWatch')),
         ),
       ),
     );
@@ -167,7 +179,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
 
     const choices = h(
       'div',
-      { class: 'year-chips', role: 'radiogroup', 'aria-label': 'Choose a year' },
+      { class: 'year-chips', role: 'radiogroup', 'aria-label': t('ready.pickLabel') },
       ...scopes.map((scope, i) => {
         const input = h('input', {
           type: 'radio',
@@ -180,19 +192,19 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
           'label',
           { class: 'chip', for: `scope-${scope}` },
           input,
-          h('span', {}, scope === 'all' ? 'All time' : String(scope)),
+          h('span', {}, scope === 'all' ? t('scope.all') : String(scope)),
         );
       }),
     );
     const playBtn = h(
       'button',
       { class: 'btn btn-primary btn-lg', type: 'button', 'data-action': 'play' },
-      'Play my Scrollback',
+      t('ready.play'),
     );
     const resetBtn = h(
       'button',
       { class: 'btn btn-ghost', type: 'button', 'data-action': 'reset' },
-      'Use different files',
+      t('ready.reset'),
     );
     playBtn.addEventListener('click', () => {
       const value = (choices.querySelector('input:checked') as HTMLInputElement).value;
@@ -204,22 +216,21 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
       h(
         'div',
         { class: 'ready-card' },
-        h('p', { class: 'eyebrow' }, 'All set, processed on your device'),
-        h('h2', {}, 'Your scrollback is ready.'),
+        h('p', { class: 'eyebrow' }, t('ready.eyebrow')),
+        h('h2', {}, t('ready.title')),
         h(
           'p',
           { class: 'ready-meta' },
-          `${platforms} · ${formatInt(data.activities.length)} moments · ${formatDate(first, true)} to ${formatDate(lastAt, true)}`,
+          t('ready.summary', {
+            platforms,
+            moments: t('ready.moments', { count: data.activities.length }),
+            from: formatDate(first, true),
+            to: formatDate(lastAt, true),
+          }),
         ),
         coverageList,
-        igPartial
-          ? h(
-              'p',
-              { class: 'ready-note' },
-              'Instagram only exports a short window of watch history, so Reels watch stats are partial. Likes, saves, comments and searches go back much further.',
-            )
-          : null,
-        h('p', { class: 'ready-label', id: 'scope-label' }, 'Which year do you want to relive?'),
+        igPartial ? h('p', { class: 'ready-note' }, t('ready.igNote')) : null,
+        h('p', { class: 'ready-label', id: 'scope-label' }, t('ready.pick')),
         choices,
         h('div', { class: 'ready-actions' }, playBtn, resetBtn),
       ),
@@ -239,13 +250,16 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
       const mine = ++generation;
       els.dropzone.classList.add('is-busy');
       els.input.disabled = true;
-      setStatus('Reading your export…', 'info');
+      setStatus(t('status.reading'), 'info');
       try {
         const result = await ingestFiles(
           files,
           (p) => {
             if (p.done < p.total && mine === generation)
-              setStatus(`Reading ${p.file} (${p.done + 1} of ${p.total})…`, 'info');
+              setStatus(
+                t('status.readingFile', { file: p.file, n: p.done + 1, total: p.total }),
+                'info',
+              );
           },
           undefined,
           { includeDms: els.dmOptIn.checked },
@@ -256,10 +270,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         renderReady(dataset);
       } catch (err) {
         if (mine !== generation) return;
-        const message =
-          err instanceof IngestError
-            ? err.message
-            : 'Something went wrong while reading your files.';
+        const message = err instanceof IngestError ? err.message : t('status.failed');
         setStatus(message, 'error');
       } finally {
         if (mine === generation) {
@@ -322,6 +333,20 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         },
       });
     },
+    async setLanguage(locale, remember = false) {
+      if (!isLocale(locale)) return;
+      await setLocale(locale);
+      if (remember) {
+        try {
+          localStorage.setItem(LANG_KEY, locale);
+        } catch {
+          // Private mode or storage disabled: the choice lasts until reload.
+        }
+      }
+      els.language.value = locale;
+      translatePage();
+      if (dataset && !els.ready.hidden) renderReady(dataset);
+    },
     reset() {
       story?.destroy();
       story = null;
@@ -357,6 +382,8 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
     });
   });
   for (const btn of els.demoButtons) btn.addEventListener('click', () => app.loadDemo());
+  els.language.value = getLocale();
+  els.language.addEventListener('change', () => void app.setLanguage(els.language.value, true));
 
   return app;
 }
