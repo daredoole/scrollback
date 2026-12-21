@@ -1,3 +1,4 @@
+import { enableOffline } from './background';
 import './styles.css';
 import './explore.css';
 import './story.css';
@@ -13,6 +14,7 @@ function savedLanguage(): string | null {
 }
 
 // The page works in English at once; another language swaps in as soon as it loads.
+enableOffline();
 const app = mountApp(findElements());
 const locale = detectLocale(savedLanguage(), navigator.languages ?? [navigator.language]);
 if (locale !== 'en') void app.setLanguage(locale);

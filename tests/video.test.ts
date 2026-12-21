@@ -12,7 +12,7 @@ import {
   videoScenes,
 } from '../src/ui/video';
 import { defaultShareOptions } from '../src/ui/share';
-import { mockCtx } from './share.test';
+import { mockCtx } from './canvas';
 import { bareStats, demoStats } from './stats-fixture';
 
 /** A context whose text width grows with the font size, like a real one. */
@@ -221,4 +221,18 @@ describe('recordVideo', () => {
     delete (document as { fonts?: unknown }).fonts;
     delete (HTMLCanvasElement.prototype as { captureStream?: unknown }).captureStream;
   });
+});
+
+it('exports a slide as a standalone image', async () => {
+  const { slideImage } = await import('../src/ui/player');
+  const ctx = sizedCtx().ctx;
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => {
+    cb(new Blob());
+    cb(null);
+  });
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:test'), revokeObjectURL: vi.fn() });
+  slideImage(buildSlides(demoStats())[1]!, 'aurora');
+  expect(URL.createObjectURL).toHaveBeenCalledOnce();
 });

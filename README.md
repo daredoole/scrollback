@@ -40,22 +40,25 @@ your top creators, your rewatched videos, your scroll personality, and a share c
 - **Up to 21 slides:** videos watched, estimated watch time, distance scrolled, golden hour, favorite weekday, peak month, biggest day and longest session, streaks, likes/saves/shares/comments, top creators, your video bestie (opt-in), the video you rewatched most, top searches, hashtags, comment emoji vibe, platform split, the topics the algorithm thinks you like, a follow-back report, and your **scroll personality** (16 archetypes, each with the exact number that decided it).
 - **Roasts:** a cheeky one-liner on most slides, chosen only from that slide's own number.
 - **Share studio:** pick colors, choose up to four of ten stats and which top list to show, opt in to showing your username (names and lists start hidden), then save, share or copy a 1080×1920 PNG.
-- **Video export:** a 25-second story video (MP4 where the browser supports it, else WebM) recorded on your device with canvas and MediaRecorder.
+- **Video export:** a customizable highlight video (MP4 where the browser supports it, else WebM) recorded on your device with canvas and MediaRecorder.
 - **Five languages:** English, Español, Português, Français and Deutsch, with numbers, dates and hours in local formats. Everything is translated except the step-by-step export guides, which quote the apps' English menu names; a translated note says so.
 - **Folders too:** drop or pick an already-unzipped export folder.
-- **Explore** opens an untimed calendar with daily counts, annual view trends, session estimates and watch coverage for each app. Select a year and platform to investigate a peak. The demo includes two years.
+- **Explore** provides local date filters, daily and hourly heatmaps, monthly estimates, creator rankings, session history, year comparisons and aggregate CSV downloads. The demo includes two years.
+- **Story controls** let you jump between slides, change speed, enable a locally synthesized soundtrack or save a highlight as a PNG. Individual highlights can show identifying text from the current slide. Summary cards start anonymous.
+- **Offline access** caches the application files after a production visit. Import parsing runs in a cancellable worker on supported browsers.
 - **Year picker:** relive any year in your export, or all time.
 - **Handles huge exports:** a custom lazy ZIP reader (with ZIP64) reads only the JSON it needs, so multi-gigabyte Instagram exports full of media are fine.
 - **Robust parsing:** old and new TikTok key names, the legacy TikTok TXT export, both Instagram JSON shapes (`string_map_data` and `label_values`), and repair of Instagram's broken emoji encoding.
 - **Accessible:** semantic HTML, a dialog role for the story, a pause control, visible focus, a screen-reader slide counter, and `prefers-reduced-motion` support.
-- **Small:** around 32 KB of gzipped JavaScript (each extra language is a ~7 KB chunk loaded on demand), no framework, one self-hosted font and one runtime dependency ([fflate](https://github.com/101arrowz/fflate)).
+- **Small:** a compact JavaScript entry with separate language and import bundles, no framework, one self-hosted font and one runtime dependency ([fflate](https://github.com/101arrowz/fflate)).
 
 ## Privacy
 
 Scrollback is a static site with no backend.
 
 - Your files are read with the browser's File API and processed in memory. They are never uploaded.
-- The production build ships a strict **Content-Security-Policy** with `connect-src 'none'`, so the page _cannot_ make network requests, even if it wanted to. An end-to-end test verifies this on every change.
+- The production build ships a strict **Content-Security-Policy** with `connect-src 'none'`, which blocks page fetches, XHR and WebSocket connections. The offline worker downloads only the static application files listed at build time. An end-to-end test verifies this on every change.
+- Explore → Privacy can save selected dates, app and view totals on this device. Clear my data removes those totals and unloads the current import. The app cache and language preference remain.
 - There are no analytics, cookies, trackers, third-party fonts or CDNs, and no secrets or API keys in the repo.
 - Free-text from your export (comments, searches) is only ever inserted with `textContent`, never as HTML.
 - Trusted Types are enforced, so the browser refuses any HTML injection at all; links from your export are limited to `http(s)`.
@@ -91,16 +94,16 @@ Scrollback counts exactly what your export contains, and tells you what it doesn
 
 ## How the numbers work
 
-| Metric            | Method                                                                                                                                                                              |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Watch time        | Neither app exports durations. Consecutive videos less than 10 minutes apart form a session; time between videos counts, capped at 3 minutes per video, plus 20 s for the last one. |
-| Distance scrolled | One swipe ≈ one phone-screen height (15 cm).                                                                                                                                        |
-| Times of day      | Exports are in UTC; Scrollback shows them in your browser's time zone.                                                                                                              |
-| Personality       | Ordered rules over night/early/lunch/weekend share, longest session, and save/social/search rates. See [`src/stats/persona.ts`](src/stats/persona.ts).                              |
+| Metric            | Method                                                                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Watch time        | Neither app exports durations. Sessions group views up to 10 minutes apart per app. Each interval is capped at 3 minutes, plus 20 seconds for the last view. Combined totals count overlaps once. |
+| Distance scrolled | One swipe ≈ one phone-screen height (15 cm).                                                                                                                                                      |
+| Times of day      | Exports are in UTC; Scrollback shows them in your browser's time zone.                                                                                                                            |
+| Personality       | Ordered rules over night/early/lunch/weekend share, longest session, and save/social/search rates. See [`src/stats/persona.ts`](src/stats/persona.ts).                                            |
 
 ## Development
 
-Requires Node 20+ (CI uses the version in `.nvmrc`).
+Requires Node 22+ (CI uses the version in `.nvmrc`).
 
 ```bash
 npm install

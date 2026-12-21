@@ -3,7 +3,7 @@ import { filesFromDrop, findElements, LANG_KEY, mountApp, withPath, type App } f
 import { loadIndexHtml } from './dom-fixture';
 import { file, makeZip } from './helpers';
 import { tiktokNew } from './fixtures/tiktok';
-import { mockCtx } from './share.test';
+import { mockCtx } from './canvas';
 
 const video = vi.hoisted(() => ({ mime: null as string | null, blob: new Blob() }));
 vi.mock('../src/ui/video', async (importOriginal) => ({
@@ -489,4 +489,15 @@ it('flags partial imports in the picker and dashboard', async () => {
   expect(els().ready.textContent).toContain('Incomplete import');
   els().ready.querySelector<HTMLButtonElement>('[data-action=explore]')!.click();
   expect(els().ready.querySelector('.explore')!.textContent).toContain('Incomplete import');
+});
+it('cancels import and clears in-memory data from Explore', async () => {
+  const pending = app.handleFiles([tiktokFile()]);
+  document.querySelector<HTMLButtonElement>('#status + progress + button')!.click();
+  await pending;
+  expect(app.dataset).toBeNull();
+  app.loadDemo();
+  els().ready.querySelector<HTMLButtonElement>('[data-action=explore]')!.click();
+  const buttons = [...els().ready.querySelectorAll('button')];
+  buttons.find((b) => b.textContent === 'Clear my data')!.click();
+  expect(app.dataset).toBeNull();
 });

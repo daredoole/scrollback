@@ -1,6 +1,7 @@
 import { explore } from './ui/explore';
 import { generateDemo } from './demo';
-import { IngestError, ingestFiles, type InputFile } from './parsers';
+import { loadFiles } from './background';
+import { IngestError, type InputFile } from './parsers';
 import {
   availableYears,
   computeStats,
@@ -119,6 +120,17 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
   let stats: WrappedStats | null = null;
   /** Bumped on every new load so a slow, older parse can't overwrite a newer one. */
   let generation = 0;
+  let job: AbortController | undefined;
+  const cancel = h('button', { class: 'btn btn-ghost', type: 'button', hidden: '' });
+  const progress = h('progress', { hidden: '' });
+  els.status.after(progress, cancel);
+  const stop = () => {
+    job?.abort();
+    cancel.hidden = progress.hidden = true;
+    els.dropzone.classList.remove('is-busy');
+    els.input.disabled = false;
+  };
+  cancel.onclick = () => app.reset();
 
   const setStatus = (message: string, tone: 'info' | 'error' | '' = ''): void => {
     els.status.textContent = message;
@@ -209,11 +221,16 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
     );
     exploreBtn.onclick = () => {
       const value = choices.querySelector<HTMLInputElement>('input:checked')!.value;
-      const panel = explore(data, value === 'all' ? 'all' : Number(value), () => {
-        panel.remove();
-        card.hidden = false;
-        exploreBtn.focus();
-      });
+      const panel = explore(
+        data,
+        value === 'all' ? 'all' : Number(value),
+        () => {
+          panel.remove();
+          card.hidden = false;
+          exploreBtn.focus();
+        },
+        () => app.reset(),
+      );
       card.hidden = true;
       els.ready.append(panel);
       window.scrollTo({ top: 0 });
@@ -246,6 +263,20 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         }),
       ),
       coverageList,
+      data.report
+        ? h(
+            'details',
+            { class: 'import-report' },
+            h('summary', {}, t('lab.report')),
+            h('p', {}, data.report.files + ' × 📄 · ' + data.report.bytes.toLocaleString() + ' B'),
+            h('p', {}, t('lab.duplicates') + ' · ' + data.report.duplicates),
+            h(
+              'p',
+              {},
+              t('drop.dmTitle') + ' · ' + data.activities.filter((a) => a.kind === 'dm').length,
+            ),
+          )
+        : null,
       data.skippedFiles
         ? h('p', { class: 'ready-note' }, t('x.skipped', { n: data.skippedFiles }))
         : null,
@@ -267,22 +298,30 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
       return story;
     },
     async handleFiles(files) {
+      stop();
+      job = new AbortController();
+      cancel.hidden = progress.hidden = false;
+      cancel.textContent = t('lab.cancel');
+      progress.removeAttribute('value');
       const mine = ++generation;
       els.dropzone.classList.add('is-busy');
       els.input.disabled = true;
       setStatus(t('status.reading'), 'info');
       try {
-        const result = await ingestFiles(
+        const result = await loadFiles(
           files,
           (p) => {
-            if (p.done < p.total && mine === generation)
+            if (p.done < p.total && mine === generation) {
+              progress.max = p.total;
+              if (p.total > 1) progress.value = p.done;
               setStatus(
                 t('status.readingFile', { file: p.file, n: p.done + 1, total: p.total }),
                 'info',
               );
+            }
           },
-          undefined,
-          { includeDms: els.dmOptIn.checked },
+          els.dmOptIn.checked,
+          job.signal,
         );
         if (mine !== generation) return;
         dataset = result;
@@ -294,16 +333,15 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         setStatus(message, 'error');
       } finally {
         if (mine === generation) {
-          els.dropzone.classList.remove('is-busy');
-          els.input.disabled = false;
+          stop();
+          els.folderInput.value = '';
           els.input.value = '';
         }
       }
     },
     loadDemo() {
+      stop();
       generation++;
-      els.dropzone.classList.remove('is-busy');
-      els.input.disabled = false;
       const year = now().getFullYear() - (now().getMonth() < 11 ? 1 : 0);
       dataset = generateDemo(year);
       dataset.activities = generateDemo(year - 1, 2024)
@@ -372,10 +410,15 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
       if (dataset && !els.ready.hidden) renderReady(dataset);
     },
     reset() {
+      generation++;
+      stop();
       story?.destroy();
       story = null;
       dataset = null;
       stats = null;
+      els.folderInput.value = '';
+      els.input.value = '';
+      els.dmOptIn.checked = false;
       els.ready.replaceChildren();
       setStatus('');
       show('landing');

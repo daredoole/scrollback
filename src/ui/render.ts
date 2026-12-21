@@ -419,6 +419,41 @@ export function ghostText(slide: Slide): string {
   return slide.bigText ?? slide.eyebrow;
 }
 
+const icons: Record<string, string> = {
+  nightOwl: 'M43 42A22 22 0 0 1 22 9a23 23 0 1 0 21 33ZM41 10v16m-8-8h16',
+  earlyBird: 'M6 42h52M17 42a15 15 0 0 1 30 0M32 8v9M10 18l6 7m38-7-6 7M23 51h18',
+  bingeLegend: 'M8 16h48v33H8ZM25 25l14 8-14 8ZM19 8h26',
+  curator: 'M15 8h34v49L32 44 15 57ZM24 23h16m-8-8v16',
+  connector:
+    'M19 29l23-13M19 35l23 13M20 32a7 7 0 1 0 0 .1M55 13a7 7 0 1 0 0 .1M55 51a7 7 0 1 0 0 .1',
+  explorer: 'M56 32a24 24 0 1 1-48 0 24 24 0 1 1 48 0ZM42 20l-6 16-16 8 7-18Z',
+  lunchBreak:
+    'M8 24h39v10a17 17 0 0 1-17 17h-5A17 17 0 0 1 8 34ZM47 26h4a7 7 0 0 1 0 14h-5M20 16V9m12 7V9',
+  weekendWarrior: 'M8 22l4 18h16l4-16 4 16h16l4-18ZM10 22l5-9m39 9-5-9M21 49q11 9 22 0',
+  mainCharacter: 'M32 5l8 19 19 1-15 13 5 20-17-11-17 11 5-20L5 25l19-1Z',
+  speedSwiper: 'M38 5 12 35h18l-5 24 27-32H34Z',
+  hypeMachine: 'M32 54 11 33C-3 17 19 1 32 19 45 1 67 17 53 33Z',
+  trendHunter: 'M5 46l19-19 10 10 22-22m-17 0h17v17',
+  dailyRitual: 'M9 14h46v40H9ZM9 26h46M20 8v12M44 8v12M22 39l7 6 13-12',
+  commuter: 'M16 44V15q0-7 16-7t16 7v29ZM17 29h30M25 44l-9 12m23-12 9 12M22 36h2m16 0h2',
+  silentObserver: 'M5 32q27-37 54 0-27 37-54 0ZM42 32a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
+  connoisseur: 'M5 23l14-12h26l14 12-27 33ZM5 23h54M19 11l13 45 13-45',
+};
+function emblem(id: string) {
+  return svg(
+    'svg',
+    { class: 'emblem', viewBox: '0 0 64 64', 'aria-hidden': 'true' },
+    svg('path', {
+      d: icons[id]!,
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': 4,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+    }),
+  );
+}
+
 export function renderSlide(slide: Slide): HTMLElement {
   let big: HTMLElement | null = null;
   if (slide.big) {
@@ -438,7 +473,14 @@ export function renderSlide(slide: Slide): HTMLElement {
   const title = slide.title ? h('h2', { class: 'title' }, ...revealWords(slide.title, 3)) : null;
   const hero =
     slide.variant === 'reveal'
-      ? h('div', { class: 'reveal-card' }, h('span', { class: 'sheen' }), big, title)
+      ? h(
+          'div',
+          { class: 'reveal-card' },
+          h('span', { class: 'sheen' }),
+          slide.emblem ? emblem(slide.emblem) : null,
+          big,
+          title,
+        )
       : null;
 
   return h(

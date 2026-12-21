@@ -140,7 +140,7 @@ test('story can be paused and navigated with taps', async ({ page }) => {
   await page.getByRole('button', { name: /Try the demo/ }).click();
   await page.getByRole('button', { name: 'Play my Scrollback' }).click();
   await page.getByRole('button', { name: 'Pause' }).click();
-  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Next slide' }).click();
   await page.getByRole('button', { name: 'Next slide' }).click();
   await page.getByRole('button', { name: 'Previous slide' }).click();
@@ -244,4 +244,41 @@ test('video bestie is optional and keyboard accessible', async ({ page }) => {
   await page.locator('.dz-title').click();
   expect(await (await picker).element().getAttribute('id')).toBe('file-input');
   await expect(toggle).not.toBeChecked();
+});
+
+test('dashboard tabs, calendar, CSV and private summaries work together', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-action=demo]').first().click();
+  await page.locator('[data-action=explore]').click();
+  for (const name of ['Daily activity', 'Watch sessions', 'Creators', 'Insights', 'Privacy']) {
+    await page.locator('.lab-nav').getByText(name, { exact: true }).click();
+    await expect(page.locator('.lab-nav [aria-pressed=true]')).toHaveText(name);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+  await page.getByText('Save totals on this device').click();
+  await expect(page.locator('.explore pre')).toContainText('Both apps');
+  const pending = page.waitForEvent('download');
+  await page.getByText('↓ CSV').click();
+  expect((await pending).suggestedFilename()).toBe('scrollback.csv');
+  await page.getByText('Clear my data').click();
+  await expect(page.locator('#landing')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('scrollback.totals'))).toBeNull();
+});
+
+test('cached shell imports a synthetic export offline', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Check offline emulation in Chromium');
+  await page.goto('/');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator('#file-input').setInputFiles({
+    name: 'user_data.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(tiktokExport)),
+  });
+  await expect(page.locator('[data-action=explore]')).toBeVisible();
 });

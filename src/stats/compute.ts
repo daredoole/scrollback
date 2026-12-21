@@ -204,6 +204,46 @@ function videoKey(url: string): string {
   return /\/video\/(\d+)/.exec(url)?.[1] ?? /\/(?:reel|p)\/([\w-]+)/.exec(url)?.[1] ?? url;
 }
 
+/** Merge individual viewing intervals, leaving capped idle gaps empty. */
+export function watchSummary(watches: readonly Activity[]) {
+  const intervals: Array<[number, number]> = [];
+  const sessions = (['tiktok', 'instagram'] as const).flatMap((platform) => {
+    const times = watches
+      .filter((a) => a.platform === platform)
+      .map((a) => a.at)
+      .sort((a, b) => a - b);
+    times.forEach((start, i) => {
+      const gap = (times[i + 1] ?? Infinity) - start;
+      intervals.push([
+        start,
+        start + (gap <= SESSION_GAP_MS ? Math.min(gap, MAX_VIDEO_MS) : TAIL_MS),
+      ]);
+    });
+    return buildSessions(times).map((s) => ({ ...s, platform }));
+  });
+  const merged: Array<[number, number]> = [];
+  let end = -Infinity,
+    ms = 0;
+  for (const [a, b] of intervals.sort((a, b) => a[0] - b[0])) {
+    if (b > Math.max(end, a)) merged.push([Math.max(end, a), b]);
+    ms += Math.max(0, b - Math.max(end, a));
+    end = Math.max(end, b);
+  }
+  return { sessions, minutes: ms / 60000, intervals: merged };
+}
+
+export function creatorRanks(rows: readonly Activity[], users: Dataset['usernames']) {
+  const names: string[] = [];
+  const mixed = new Set(rows.map((a) => a.platform)).size > 1;
+  for (const a of rows) {
+    if (!a.author || NOT_CREATORS.has(a.kind) || a.kind === 'post') continue;
+    const name = a.author.toLowerCase();
+    if (users[a.platform]?.toLowerCase() === name) continue;
+    names.push(mixed ? name + ' · ' + (a.platform === 'instagram' ? 'IG' : 'TT') : name);
+  }
+  return topCounts(names, Infinity).map(({ value, count }) => ({ label: value, count }));
+}
+
 export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
   const acts =
     scope === 'all'
@@ -240,20 +280,11 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
     if (!peakDay || count > peakDay.count) peakDay = { date, count };
   }
 
-  // Sessions per app: an Instagram view between two TikToks must not stretch a TikTok session.
-  const sessions = (['tiktok', 'instagram'] as const).flatMap((p) =>
-    buildSessions(
-      watches
-        .filter((w) => w.platform === p)
-        .map((w) => w.at)
-        .sort((a, b) => a - b),
-    ),
-  );
+  const { sessions, minutes: watchMinutes } = watchSummary(watches);
   let longestSession: Session | null = null;
   let peakDaySession: Session | null = null;
-  let watchMinutes = 0;
+
   for (const s of sessions) {
-    watchMinutes += s.minutes;
     if (!longestSession || s.minutes > longestSession.minutes) longestSession = s;
     if (
       peakDay &&
@@ -278,15 +309,7 @@ export function computeStats(dataset: Dataset, scope: Scope): WrappedStats {
   const nightOwlShare = share(byHour, 0, 5, n);
   const weekendShare = n === 0 ? 0 : ((byWeekday[5] as number) + (byWeekday[6] as number)) / n;
 
-  // Your own handle shows up as the "owner" of posts you commented on: that's not a favorite creator.
-  const self = new Set(Object.values(dataset.usernames).map((u) => (u as string).toLowerCase()));
-  const creatorSource = acts.filter(
-    (a) => a.author && !NOT_CREATORS.has(a.kind) && !self.has((a.author as string).toLowerCase()),
-  );
-  const topCreators = topCounts(
-    creatorSource.map((a) => a.author as string),
-    5,
-  ).map(({ value, count }) => ({ label: value, count }));
+  const topCreators = creatorRanks(acts, dataset.usernames).slice(0, 5);
 
   const searches = acts.filter((a) => a.kind === 'search' && a.text);
   const topSearches = topCounts(

@@ -68,6 +68,7 @@ export interface Slide {
   /** A cheeky one-liner, or for the persona the plain-words reason it was picked. */
   quip?: string;
   /** Special layouts: a holographic card reveal for the big moment. */
+  emblem?: string;
   variant?: 'reveal';
   /** Confetti! */
   celebrate?: boolean;
@@ -450,6 +451,7 @@ export function buildSlides(s: WrappedStats): Slide[] {
     title: s.persona.tagline,
     body: s.persona.description,
     quip: t('persona.why', { reason: s.personaReason }),
+    emblem: s.persona.id,
     variant: 'reveal',
     celebrate: true,
   });

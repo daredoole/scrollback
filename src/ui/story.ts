@@ -2,6 +2,8 @@ import type { WrappedStats } from '../stats/compute';
 import { SPONSOR_URL } from '../config';
 import { t } from '../i18n';
 import { h, prefersReducedMotion } from './dom';
+import { music, picker, slideImage } from './player';
+import { videoScenes } from './video';
 import { percent } from './format';
 import { renderSlide } from './render';
 import {
@@ -50,7 +52,7 @@ export const LEAVE_MS = 520;
 const SWIPE_PX = 50;
 
 function summaryCard(s: WrappedStats, o: ShareOptions): HTMLElement {
-  const top = summaryTop(s, o.list);
+  const top = summaryTop(s, o.list, o.mask);
   return h(
     'div',
     { class: `summary-card card-${o.theme}` },
@@ -141,6 +143,9 @@ function renderStudio(
     );
   }
 
+  const mask = h('input', { type: 'checkbox' });
+  mask.checked = !!o.mask;
+  mask.onchange = () => update({ ...options(), mask: mask.checked });
   const user = h('input', { type: 'checkbox' }) as HTMLInputElement;
   user.checked = o.showUsername;
   user.addEventListener('change', () => update({ ...options(), showUsername: user.checked }));
@@ -169,6 +174,13 @@ function renderStudio(
           h('label', {}, user, h('span', {}, t('studio.showUser', { user: s.username }))),
         )
       : null,
+    s.topCreators.length > 0 &&
+      h(
+        'fieldset',
+        {},
+        h('legend', {}, t('lab.creators')),
+        h('label', {}, mask, h('span', {}, t('lab.hide'))),
+      ),
   );
 }
 
@@ -204,6 +216,22 @@ function renderSummary(
     }
   });
 
+  const choices = videoScenes(opts.slides).map((scene) => {
+    const input = h('input', { type: 'checkbox', value: scene.id });
+    input.checked = !options.omit?.includes(scene.id);
+    input.onchange = () => {
+      options = {
+        ...options,
+        omit: choices.filter((c) => !c.input.checked).map((c) => c.input.value),
+      };
+      opts.shareOptions = options;
+    };
+    return { input, label: h('label', {}, input, h('span', {}, scene.eyebrow)) };
+  });
+  if (opts.onVideo)
+    studio.append(
+      h('fieldset', {}, h('legend', {}, t('lab.scenes')), ...choices.map((c) => c.label)),
+    );
   const button = (action: string, label: string, primary = false): HTMLButtonElement =>
     h(
       'button',
@@ -286,7 +314,8 @@ function renderSummary(
 }
 
 export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
-  const duration = opts.durationMs ?? DEFAULT_DURATION_MS;
+  const baseDuration = opts.durationMs ?? DEFAULT_DURATION_MS;
+  let duration = baseDuration;
   const last = opts.slides.length - 1;
   let index = 0;
   let direction: 'fwd' | 'back' = 'fwd';
@@ -329,11 +358,65 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
   // Announce a short line per slide, not the whole slide and its counting numbers.
   const counter = h('p', { class: 'sr-only', 'aria-live': 'polite' });
   const leaving = new Set<ReturnType<typeof setTimeout>>();
+  const tool = (name: string, icon: string) =>
+    h('button', { type: 'button', class: 'icon-btn', 'aria-label': name, title: name }, icon);
+  const jump = tool(t('lab.slides'), '▦');
+  const speed = tool(t('lab.speed'), '1×');
+  const sound = tool(t('lab.sound'), '♫');
+  const image = tool(t('summary.save') + ' · PNG', '↓');
+  let stopMusic: (() => void) | undefined;
+  sound.setAttribute('aria-pressed', 'false');
+  sound.onclick = () => {
+    if (stopMusic) {
+      stopMusic();
+      stopMusic = undefined;
+    } else stopMusic = music();
+    sound.setAttribute('aria-pressed', String(!!stopMusic));
+  };
+  let rate = 1;
+  speed.onclick = () => {
+    rate = rate === 1 ? 1.5 : rate === 1.5 ? 2 : rate === 2 ? 0.5 : 1;
+    duration = baseDuration / rate;
+    speed.textContent = rate + '×';
+    handle.go(index);
+  };
+  const tray = picker(opts.slides, (i) => {
+    tray.hidden = true;
+    jump.focus();
+    handle.go(i);
+  });
+  jump.onclick = () => {
+    tray.hidden = !tray.hidden;
+    if (!tray.hidden) {
+      setPaused(true);
+      (tray.children[index] as HTMLElement).focus();
+    }
+  };
+  image.onclick = () => {
+    setPaused(true);
+    slideImage(opts.slides[index]!, opts.shareOptions?.theme ?? 'aurora');
+  };
+  const palettes = h('div', { class: 'palettes' });
+  for (const theme of ['aurora', 'ocean', 'sunset', 'mono'] as const) {
+    const swatch = h('button', {
+      type: 'button',
+      'aria-label': t(`theme.${theme}`),
+      class: 'swatch card-' + theme,
+    });
+    swatch.onclick = () => {
+      shell.dataset.palette = theme;
+      opts.shareOptions = { ...(opts.shareOptions ?? defaultShareOptions(opts.stats)), theme };
+      if (index === last) handle.go(index);
+    };
+    palettes.append(swatch);
+  }
+  tray.append(palettes);
   const frame = h(
     'div',
     { class: 'story-frame' },
     progress,
-    h('div', { class: 'story-controls' }, pauseBtn, closeBtn),
+    h('div', { class: 'story-controls' }, jump, speed, sound, image, pauseBtn, closeBtn),
+    tray,
     stage,
     prevBtn,
     nextBtn,
@@ -391,6 +474,7 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
       seg.className = i < index ? 'segment is-done' : i === index ? 'segment is-active' : 'segment';
       seg.style.setProperty('--dur', `${duration}ms`);
     });
+    image.hidden = speed.hidden = index === last;
     prevBtn.disabled = index === 0;
     nextBtn.disabled = index === last;
     remaining = duration;
@@ -412,6 +496,13 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
   const onKey = (e: KeyboardEvent): void => {
     // Form controls in the card studio use arrows and space themselves.
     if (e.target instanceof HTMLInputElement && e.key !== 'Escape') return;
+    if (!tray.hidden) {
+      if (e.key === 'Escape') {
+        tray.hidden = true;
+        jump.focus();
+      }
+      return;
+    }
     if (e.key === 'ArrowRight') handle.next();
     else if (e.key === 'ArrowLeft') handle.prev();
     else if (e.key === 'Escape') opts.onExit();
@@ -484,6 +575,7 @@ export function mountStory(root: HTMLElement, opts: StoryOptions): StoryHandle {
     pause: () => setPaused(true),
     resume: () => setPaused(false),
     destroy() {
+      stopMusic?.();
       clear();
       for (const t of leaving) clearTimeout(t);
       leaving.clear();

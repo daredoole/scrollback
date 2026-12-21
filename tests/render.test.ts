@@ -370,3 +370,13 @@ describe('renderSlide', () => {
     expect(a.rel).toBe('noopener noreferrer');
   });
 });
+
+it('renders a distinct emblem on each persona', async () => {
+  const { PERSONA_IDS } = await import('../src/stats/persona');
+  const paths = PERSONA_IDS.map((emblem) =>
+    renderSlide({ ...base, variant: 'reveal', emblem })
+      .querySelector('.emblem path')!
+      .getAttribute('d'),
+  );
+  expect(new Set(paths).size).toBe(16);
+});

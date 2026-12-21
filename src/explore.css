@@ -204,3 +204,273 @@
     margin: 0;
   }
 }
+.explore {
+  width: min(1180px, 100%);
+}
+.tools,
+.lab-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tools label {
+  font-size: 14px;
+  color: #d3cce9;
+}
+.explore input,
+.explore button:not(.btn, .x-grid button, .matrix button) {
+  font: 600 14px var(--display);
+  background: #211e31;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--fg);
+  padding: 10px 13px;
+  min-height: 44px;
+  max-width: 100%;
+  cursor: pointer;
+}
+.tools input {
+  margin-left: 8px;
+}
+.tools button {
+  margin-left: auto;
+}
+.lab-nav {
+  margin: 20px 0;
+  gap: 4px;
+  padding: 5px;
+  background: #100e1c;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+}
+.explore .lab-nav button:not(.btn) {
+  flex: auto;
+  background: none;
+  border: 0;
+  color: #cfc9e0;
+}
+.explore .lab-nav button[aria-pressed='true']:not(.btn) {
+  background: #e8ddff;
+  color: #1b1135;
+}
+.explore button:focus-visible,
+.explore input:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 2px;
+}
+.x-body > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.x-body > :nth-child(5) {
+  order: -1;
+}
+.x-body .plots {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1fr 1fr;
+}
+.plot {
+  min-width: 0;
+  overflow: auto;
+  padding: 8px;
+}
+.plot:first-child,
+.plot.expanded {
+  grid-column: 1/-1;
+}
+.plot.expanded .matrix {
+  min-width: 950px;
+}
+.plot button:first-child:not(.matrix button) {
+  float: right;
+}
+.plot output {
+  display: block;
+  min-height: 2.4rem;
+  color: var(--lime);
+  font-size: 15px;
+  padding-top: 6px;
+}
+.matrix {
+  display: grid;
+  gap: 3px;
+  clear: both;
+  margin: 8px 0;
+}
+.annual {
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  min-width: 840px;
+}
+.hours {
+  grid-template-columns: repeat(24, 1fr);
+  min-width: 405px;
+}
+.matrix button {
+  border: none;
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0;
+  background: #312a44;
+}
+.matrix [data-level='1'] {
+  background: #513787;
+}
+.matrix [data-level='2'] {
+  background: #7e53df;
+}
+.matrix [data-level='3'] {
+  background: #b08bff;
+}
+.matrix [data-level='4'] {
+  background: #f784cf;
+}
+.matrix [data-level='5'] {
+  background: var(--lime);
+}
+.matrix button:hover {
+  outline: 2px solid white;
+}
+.bars {
+  grid-template-columns: repeat(12, 1fr);
+  min-width: 360px;
+  height: 158px;
+  align-items: end;
+}
+.matrix.bars button {
+  height: 100%;
+  background: linear-gradient(to top, #9780ff, #48deff) bottom/100% calc(120px * var(--height))
+    no-repeat;
+  background-position: center bottom 24px;
+  aspect-ratio: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 12px;
+  color: white;
+}
+.ranks > div,
+.fact {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.ranks meter,
+.fact b {
+  margin-left: auto;
+  color: var(--lime);
+  max-width: 50%;
+}
+.explore details {
+  padding: 16px;
+  margin-top: 8px;
+}
+.explore details summary {
+  font-size: 17px;
+}
+.explore pre {
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+.explore input[type='search'] {
+  width: min(340px, 100%);
+  margin: 8px 8px 18px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .x-body > section:not([hidden]) {
+    animation: rise 0.3s var(--ease-out) both;
+  }
+}
+@media (max-width: 900px) {
+  .x-body .plots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tools label {
+    display: grid;
+    flex: 1;
+  }
+  .tools input {
+    margin: 4px 0;
+    width: 100%;
+    min-width: 0;
+  }
+  .tools button {
+    align-self: end;
+    margin-bottom: 4px;
+  }
+  .tools {
+    align-items: stretch;
+  }
+  .explore .lab-nav button:not(.btn) {
+    flex: 1 1 29%;
+    padding: 8px;
+  }
+  .x-body .plots {
+    padding: 8px;
+  }
+}
+.axis {
+  display: flex;
+  justify-content: space-around;
+  min-width: 840px;
+  font-size: 13px;
+  color: #ccc1e6;
+}
+.hours-axis {
+  min-width: 405px;
+  justify-content: space-between;
+}
+.plot.expanded .axis {
+  min-width: 950px;
+}
+.explore button:disabled {
+  opacity: 0.24;
+  cursor: default;
+}
+.explore .matrix button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+.plot.expanded {
+  position: fixed;
+  inset: 4vh 3vw;
+  z-index: 30;
+  background: #151023;
+  padding: 24px;
+  border-radius: 24px;
+  box-shadow: 0 0 0 100vmax #07060bd9;
+}
+.x-body .plots:not([hidden]) {
+  animation: none;
+}
+.plot.expanded .bars {
+  height: 55vh;
+}
+.plot.expanded .bars button {
+  background-size: 100% calc(45vh * var(--height));
+}
+.x-body > section:has(.fact) .fact b {
+  font-size: 1.4rem;
+}
+.explore .day-hours {
+  padding: 10px 0;
+}
+.day-hours div {
+  display: grid;
+  grid-template-columns: 60px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.day-hours meter {
+  width: 100%;
+  min-width: 30px;
+}

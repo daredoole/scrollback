@@ -384,3 +384,69 @@ describe('story player', () => {
     story.destroy();
   });
 });
+
+it('picks slides, changes speed and toggles local music', () => {
+  const close = vi.fn();
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      createOscillator() {
+        return { frequency: {}, connect: (g: object) => g, start: vi.fn(), stop: vi.fn() };
+      }
+      createGain() {
+        return {
+          gain: {
+            setValueAtTime: vi.fn(),
+            linearRampToValueAtTime: vi.fn(),
+            exponentialRampToValueAtTime: vi.fn(),
+          },
+          connect: vi.fn(),
+        };
+      }
+      close = close;
+    },
+  );
+  const story = mountStory(root, opts);
+  const jump = $('[aria-label="Slides"]');
+  jump.click();
+  key('ArrowRight');
+  key('Escape');
+  jump.click();
+  jump.click();
+  jump.click();
+  $('.palettes button').click();
+  $('.mini:nth-child(2)').click();
+  expect(story.index).toBe(1);
+  const speed = $('[aria-label="Playback speed"]');
+  for (let i = 0; i < 4; i++) speed.click();
+  const sound = $('[aria-label="Music"]');
+  sound.click();
+  sound.click();
+  expect(close).toHaveBeenCalled();
+  story.go(2);
+  $('.palettes button').click();
+  expect($('.story').dataset.palette).toBe('aurora');
+  story.destroy();
+});
+
+it('edits video scenes and masks names', () => {
+  const story = mountStory(root, { ...opts, slides: buildSlides(opts.stats), onVideo: vi.fn() });
+  story.go(100);
+  $('.studio fieldset:nth-of-type(3) input').click();
+  $('.studio fieldset:nth-of-type(5) input').click();
+  expect($('.summary-top').textContent).not.toContain('@');
+  $('.studio fieldset:last-child input').click();
+  story.destroy();
+});
+
+it('exports a chosen slide in the selected palette', async () => {
+  const player = await import('../src/ui/player');
+  const save = vi.spyOn(player, 'slideImage').mockImplementation(() => {});
+  const story = mountStory(root, opts);
+  $('[aria-label$=PNG]').click();
+  expect(save).toHaveBeenCalledWith(slides[0], 'aurora');
+  opts.shareOptions = { list: 'none', showUsername: false, stats: [], theme: 'mono' };
+  $('[aria-label$=PNG]').click();
+  expect(save).toHaveBeenCalledWith(slides[0], 'mono');
+  story.destroy();
+});

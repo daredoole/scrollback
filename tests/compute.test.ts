@@ -115,8 +115,9 @@ describe('computeStats', () => {
     expect(s.daily.reduce((a, d) => a + d.count, 0)).toBe(5);
     expect(s.nightOwlShare).toBeCloseTo(3 / 5);
     expect(s.topCreators).toEqual([
-      { label: 'reel.maker', count: 3 },
-      { label: 'other', count: 1 },
+      { label: 'reel.maker · IG', count: 2 },
+      { label: 'reel.maker · TT', count: 1 },
+      { label: 'other · TT', count: 1 },
     ]);
     expect(s.topSearches).toEqual([{ label: 'pasta recipes', count: 2 }]);
     expect(s.topWords[0]).toEqual({ label: 'pasta', count: 3 });
@@ -334,4 +335,14 @@ describe('coverageByPlatform', () => {
       { platform: 'instagram', total: 1, first: 5, last: 5 },
     ]);
   });
+});
+
+it('merges overlapping viewing intervals without filling idle gaps', () => {
+  const data = dataset([
+    act({ at: 0 }),
+    act({ at: 600000 }),
+    act({ at: 30000, platform: 'instagram' }),
+    act({ at: 300000, platform: 'instagram' }),
+  ]);
+  expect(computeStats(data, 'all').watchMinutes).toBeCloseTo(250 / 60);
 });

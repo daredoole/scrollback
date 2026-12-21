@@ -1,4 +1,6 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { defineConfig, type Plugin } from 'vite';
 
 /**
@@ -17,12 +19,12 @@ export const CSP = [
   "base-uri 'none'",
   "form-action 'none'",
   "frame-src 'none'",
-  "worker-src 'none'",
+  "worker-src 'self'",
   "media-src 'none'",
   "manifest-src 'self'",
   // No code path builds HTML from strings, so the DOM XSS sinks can be locked off entirely.
   "require-trusted-types-for 'script'",
-  "trusted-types 'none'",
+  'trusted-types scrollback-workers',
 ].join('; ');
 
 function productionHtml(): Plugin {
@@ -31,6 +33,34 @@ function productionHtml(): Plugin {
   return {
     name: 'scrollback-production-html',
     apply: 'build',
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        const assets = [
+          'favicon.svg',
+          'site.webmanifest',
+          'apple-touch-icon.png',
+          'icon-192.png',
+          'icon-512.png',
+          ...Object.keys(bundle).filter((file) => /\.(html|css|js|woff2)$/.test(file)),
+        ];
+        const hash = createHash('sha256');
+        for (const name of assets) {
+          const file = bundle[name];
+          hash.update(
+            file
+              ? file.type === 'chunk'
+                ? file.code
+                : file.source
+              : readFileSync('public/' + name),
+          );
+        }
+        const source = readFileSync('offline.template.js', 'utf8')
+          .replace('__ASSETS__.map', JSON.stringify(assets) + '.map')
+          .replace('__VERSION__', hash.digest('hex'));
+        this.emitFile({ type: 'asset', fileName: 'offline.js', source });
+      },
+    },
     transformIndexHtml(html) {
       let out = html.replace(
         '<meta charset="UTF-8" />',

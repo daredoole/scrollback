@@ -189,11 +189,20 @@ export async function ingestFiles(
   }
   onProgress?.({ file: '', done: files.length, total: files.length });
 
-  const activities = dedupe([...sink.activities, ...threadsToActivities(sink.threads)]);
+  for (const row of threadsToActivities(sink.threads)) sink.activities.push(row);
+  const activities = dedupe(sink.activities);
   if (activities.length === 0) {
     throw new IngestError(sink.sawHtml ? t('error.html') : t('error.nothing'));
   }
-  const data: Dataset = { activities, usernames: sink.usernames };
+  const data: Dataset = {
+    activities,
+    usernames: sink.usernames,
+    report: {
+      files: files.length,
+      bytes: sink.bytesRead,
+      duplicates: sink.activities.length - activities.length,
+    },
+  };
   if (sink.skippedFiles) data.skippedFiles = sink.skippedFiles;
   if (sink.topics.length > 0) data.topics = sink.topics;
   return data;

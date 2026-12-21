@@ -213,7 +213,7 @@ export async function recordVideo(
   ctx.scale(scale, scale);
   await document.fonts?.load(`900 96px Archivo`).catch(() => []);
 
-  const scenes = videoScenes(slides);
+  const scenes = videoScenes(slides).filter((s) => !o.omit?.includes(s.id));
   const total = videoLength(scenes.length);
   const stream = canvas.captureStream(FPS);
   const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5_000_000 });

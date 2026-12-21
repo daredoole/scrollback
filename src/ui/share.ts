@@ -63,6 +63,8 @@ export interface ShareOptions {
   stats: string[];
   showUsername: boolean;
   list: TopList;
+  omit?: string[];
+  mask?: boolean;
 }
 
 interface ThemeSpec {
@@ -182,11 +184,14 @@ export function availableLists(s: WrappedStats): TopList[] {
 export function summaryTop(
   s: WrappedStats,
   list: TopList = availableLists(s)[0] ?? 'none',
+  mask = false,
 ): { heading: string; items: string[] } | null {
   if (list === 'creators' && s.topCreators.length > 0) {
     return {
       heading: t('list.creators'),
-      items: s.topCreators.slice(0, 3).map((c) => `@${c.label}`),
+      items: s.topCreators
+        .slice(0, 3)
+        .map((c, i) => (mask ? `#${i + 1} · ${formatInt(c.count)}` : `@${c.label}`)),
     };
   }
   if (list === 'searches' && s.topSearches.length > 0) {
@@ -287,7 +292,7 @@ export function drawSummary(
     ctx.fillText(fitText(ctx, item.label, cellW - 80), cx + 40, cy + 180);
   });
 
-  const top = summaryTop(s, o.list);
+  const top = summaryTop(s, o.list, o.mask);
   if (top) {
     let ty = gridTop + Math.ceil(items.length / 2) * (cellH + 32) + 70;
     ctx.fillStyle = th.muted;

@@ -1405,3 +1405,16 @@ code {
   font-size: 0.9rem;
   text-align: center;
 }
+.import-report {
+  color: var(--muted);
+  margin: 12px auto;
+  font-size: 0.9rem;
+}
+.import-report summary {
+  cursor: pointer;
+  color: var(--fg);
+}
+.upload progress {
+  margin-right: 14px;
+  accent-color: var(--violet);
+}
