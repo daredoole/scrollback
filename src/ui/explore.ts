@@ -1,3 +1,4 @@
+import { rhythm, evolution, comparison, replay } from './rhythm';
 import {
   action,
   fingerprint,
@@ -110,6 +111,7 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     'lab.creators',
     'lab.insights',
     'lab.privacy',
+    'flow.compare',
   ] as const;
   const sections = [
     'calendar',
@@ -121,17 +123,24 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     'ranking',
     'insights',
     'privacy',
+    'rhythm',
+    'evolution',
+    'periods',
   ];
   const views = [
-    ['calendar', 'summary', 'annual', 'comparison'],
+    ['calendar', 'summary', 'annual', 'comparison', 'rhythm'],
     ['charts', 'calendar'],
     ['summary', 'timeline'],
     ['ranking'],
-    ['insights'],
+    ['insights', 'evolution', 'rhythm'],
     ['privacy'],
+    ['periods'],
   ];
+  let loadComparison: () => void;
   const choose = (index: number) => {
     active = index;
+    if (index === 6) loadComparison();
+    tools.hidden = year.hidden = index === 6;
     Array.from(tabs.children).forEach((b, i) =>
       b.setAttribute('aria-pressed', String(i === index)),
     );
@@ -258,7 +267,7 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
         ? formatDate(bounds.first) + ' – ' + formatDate(bounds.last)
         : t('ready.noWatch');
     };
-    const comparison = apps.map((p) => {
+    const appCards = apps.map((p) => {
       const list = rows.filter((a) => a.platform === p);
       const appWatches = list.filter((a) => a.kind === 'watch');
       const appTotal = p === filter ? total : view(+firstDate, until, p).minutes;
@@ -397,6 +406,13 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
       h('label', {}, t('est.device'), reference),
       difference,
     );
+    const custom = h('div');
+    loadComparison = () => {
+      if (!custom.firstChild)
+        custom.append(comparison(data.activities, view, filter, from.value, to.value));
+    };
+    const sessionHistory = timeline(sessions);
+    sessionHistory.prepend(replay(watches, sessions[0]));
     body.replaceChildren(
       h(
         'section',
@@ -474,13 +490,16 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
         data.skippedFiles
           ? h('p', { class: 'ready-note' }, t('x.skipped', { n: data.skippedFiles }))
           : null,
-        h('div', { class: 'x-compare' }, ...comparison),
+        h('div', { class: 'x-compare' }, ...appCards),
       ),
       plots,
-      timeline(sessions),
+      sessionHistory,
       creators(selected, data),
       insights(selected, data, sessions, total, summary.switches),
       privacy(description, watches.length, clear),
+      rhythm(watches),
+      evolution(selected),
+      custom,
       model,
     );
     choose(active);

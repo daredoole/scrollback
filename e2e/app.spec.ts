@@ -298,3 +298,21 @@ test('slide PNG shows a cancellable preview before downloading', async ({ page }
   await preview.getByRole('button', { name: 'Save image' }).click();
   expect((await pending).suggestedFilename()).toBe('scrollback-intro.png');
 });
+
+test('rhythm, cross-year comparisons and replay work on the demo', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-action=demo]').first().click();
+  await page.locator('[data-action=explore]').click();
+  await expect(page.locator('.pulse button')).toHaveCount(24);
+  await page.locator('.lab-nav button').last().click();
+  await expect(page.locator('.period-result article')).toHaveCount(2);
+  await page.locator('.periods summary').click();
+  await page.locator('.periods input[type=number]').fill('42');
+  await expect(page.locator('.periods output')).toContainText('Adjusted');
+  await page.locator('.lab-nav button').nth(2).click();
+  await page.locator('.scrub button').click();
+  await expect(page.locator('.scrub button')).toHaveText('Pause');
+  await page.locator('.lab-nav button').nth(4).click();
+  await page.locator('.mix-chart summary').first().click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

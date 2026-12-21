@@ -311,6 +311,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         const result = await loadFiles(
           files,
           (p) => {
+            if (mine === generation && p.done === p.total) setStatus(t('flow.loading'), 'info');
             if (p.done < p.total && mine === generation) {
               progress.max = p.total;
               if (p.total > 1) progress.value = p.done;

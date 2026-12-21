@@ -1,6 +1,28 @@
 import type { Catalog } from '.';
 
 const es: Catalog = {
+  'flow.title': 'Tu ritmo diario',
+  'flow.peak': 'Tu hora más activa empieza a las {hour}.',
+  'flow.days': 'Primera y última vista · medianas diarias',
+  'flow.week': 'Más vistas en 7 días',
+  'flow.change': 'Cómo cambiaron tus hábitos',
+  'flow.shift': 'De {from} a {to} · {a} → {b} vistas por día activo.',
+  'flow.rule':
+    'Destaca meses consecutivos con 7 días activos cada uno y un cambio de al menos 25 % en vistas por día activo. Puede faltar información.',
+  'flow.replay': 'Revive tu sesión más larga',
+  'flow.replayHint': 'Recorre las vistas. Las horas indican eventos, no duraciones.',
+  'flow.compare': 'Comparar',
+  'flow.period': 'Periodo {n}',
+  'flow.invalid': 'Elige fechas válidas para ambos periodos.',
+  'flow.rate': 'Vistas por día activo',
+  'flow.cal': 'Calibración opcional',
+  'flow.calHelp':
+    'Minutos vistos en el periodo 1. La proporción se aplica al periodo 2 como escenario aparte. Excluye mensajes y pausas. No se guarda.',
+  'flow.adjusted': 'Escenario ajustado · periodo 2',
+  'flow.saved': 'Cambio desde el último total',
+  'flow.loading': 'Revisando fechas y eliminando duplicados',
+  'flow.night': 'Vistas de medianoche a las 5',
+  'flow.mix': 'Porcentaje de vistas registradas',
   'est.record': 'Más vistas en 60 min · inicio',
   'est.preview': 'Revisa los nombres y búsquedas antes de guardar esta imagen.',
   'unit.seconds': 'segundos',

@@ -5,6 +5,28 @@
  */
 export const en = {
   // Page
+  'flow.title': 'Your daily rhythm',
+  'flow.peak': 'Your busiest hour starts at {hour}.',
+  'flow.days': 'First and last view · daily medians',
+  'flow.week': 'Most views in 7 days',
+  'flow.change': 'How your habits changed',
+  'flow.shift': '{from} to {to} · {a} → {b} views per active day.',
+  'flow.rule':
+    'Highlights adjacent months with at least 7 viewing days each and a change of 25% or more in views per active day. Gaps can reflect missing data.',
+  'flow.replay': 'Replay your longest session',
+  'flow.replayHint': 'Drag through recorded views. Times mark events, not video lengths.',
+  'flow.compare': 'Compare',
+  'flow.period': 'Period {n}',
+  'flow.invalid': 'Choose a valid start and end for both periods.',
+  'flow.rate': 'Views per active day',
+  'flow.cal': 'Optional calibration',
+  'flow.calHelp':
+    'Enter measured viewing minutes for period 1. Apply that ratio to period 2 as a separate scenario. Exclude messaging and idle time. Nothing is saved.',
+  'flow.adjusted': 'Adjusted scenario · period 2',
+  'flow.saved': 'Change from last saved total',
+  'flow.loading': 'Matching dates and removing duplicates',
+  'flow.night': 'Views from midnight to 5 AM',
+  'flow.mix': 'Share of recorded views',
   'est.record': 'Most views in 60 min · start',
   'est.preview': 'Check for names or searches before saving. This is the image you’ll download.',
   'unit.seconds': 'seconds',

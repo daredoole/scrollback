@@ -66,6 +66,30 @@ function chart(
     grid.append(button);
   });
   const box = h('article', { class: 'plot' }, h('h3', {}, title), read, grid);
+  const tip = h('span', { class: 'plot-tip', 'aria-hidden': 'true' });
+  box.append(tip);
+  const tooltip = (e: Event) => {
+    if (e.target instanceof HTMLButtonElement) {
+      const item = e.target;
+      tip.textContent = item.title;
+      tip.hidden = false;
+      const r = item.getBoundingClientRect();
+      tip.style.left =
+        Math.max(
+          8,
+          Math.min(window.innerWidth - tip.offsetWidth - 8, r.x + (r.width - tip.offsetWidth) / 2),
+        ) + 'px';
+      tip.style.top = Math.max(8, r.y - tip.offsetHeight - 8) + 'px';
+    }
+  };
+  grid.onpointerover = tooltip;
+  grid.addEventListener('focusin', tooltip);
+  const hide = () => {
+    tip.hidden = true;
+  };
+  grid.onpointerleave = hide;
+  grid.addEventListener('focusout', hide);
+  grid.onclick = hide;
   const expand = action(t('lab.expand'), () => {
     expand.textContent = box.classList.toggle('expanded') ? t('lab.collapse') : t('lab.expand');
   });
@@ -306,9 +330,16 @@ export function insights(
 const historyKey = 'scrollback.totals';
 export function privacy(label: string, n: number, clear: () => void) {
   const history = h('pre');
+  const previous = h('output', { 'aria-live': 'polite' });
   const read = () => {
     try {
       history.textContent = localStorage.getItem(historyKey) ?? '';
+      const saved = localStorage.getItem('scrollback.compare');
+      if (saved) {
+        const record = JSON.parse(saved);
+        if (record.label === label && Number.isSafeInteger(record.n))
+          previous.textContent = t('flow.saved') + ' · ' + formatInt(n - record.n);
+      }
     } catch {
       history.textContent = t('status.failed');
     }
@@ -321,6 +352,7 @@ export function privacy(label: string, n: number, clear: () => void) {
         (label + ' · ' + formatInt(n) + '\n' + history.textContent).slice(0, 4000),
       );
       read();
+      localStorage.setItem('scrollback.compare', JSON.stringify({ label, n }));
     } catch {
       history.textContent = t('status.failed');
     }
@@ -328,6 +360,7 @@ export function privacy(label: string, n: number, clear: () => void) {
   const erase = action(t('lab.clear'), () => {
     try {
       localStorage.removeItem(historyKey);
+      localStorage.removeItem('scrollback.compare');
     } catch {
       history.textContent = t('status.failed');
       return;
@@ -341,6 +374,7 @@ export function privacy(label: string, n: number, clear: () => void) {
     h('p', {}, t('lab.local')),
     save,
     erase,
+    previous,
     history,
   );
 }

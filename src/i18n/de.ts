@@ -1,6 +1,28 @@
 import type { Catalog } from '.';
 
 const de: Catalog = {
+  'flow.title': 'Dein Tagesrhythmus',
+  'flow.peak': 'Deine aktivste Stunde beginnt um {hour}.',
+  'flow.days': 'Erster und letzter Aufruf · Tagesmediane',
+  'flow.week': 'Meiste Aufrufe in 7 Tagen',
+  'flow.change': 'Deine Gewohnheiten im Wandel',
+  'flow.shift': '{from} bis {to} · {a} → {b} Aufrufe pro aktivem Tag.',
+  'flow.rule':
+    'Benachbarte Monate mit je 7 aktiven Tagen und mindestens 25 % Änderung der Aufrufe pro aktivem Tag. Daten können fehlen.',
+  'flow.replay': 'Längste Sitzung abspielen',
+  'flow.replayHint': 'Durch die Aufrufe blättern. Zeiten zeigen Ereignisse, keine Videolängen.',
+  'flow.compare': 'Vergleichen',
+  'flow.period': 'Zeitraum {n}',
+  'flow.invalid': 'Gültige Daten für beide Zeiträume wählen.',
+  'flow.rate': 'Aufrufe pro aktivem Tag',
+  'flow.cal': 'Optionale Kalibrierung',
+  'flow.calHelp':
+    'Gesehene Minuten in Zeitraum 1. Der Faktor gilt als eigenes Szenario für Zeitraum 2. Nachrichten und Pausen ausschließen. Keine Speicherung.',
+  'flow.adjusted': 'Angepasstes Szenario · Zeitraum 2',
+  'flow.saved': 'Änderung seit der letzten Summe',
+  'flow.loading': 'Daten abgleichen und Duplikate entfernen',
+  'flow.night': 'Aufrufe zwischen 0 und 5 Uhr',
+  'flow.mix': 'Anteil erfasster Aufrufe',
   'est.record': 'Meiste Aufrufe in 60 Min. · Beginn',
   'est.preview': 'Prüfe Namen und Suchanfragen, bevor du dieses Bild speicherst.',
   'unit.seconds': 'Sekunden',

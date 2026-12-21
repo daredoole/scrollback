@@ -1,6 +1,28 @@
 import type { Catalog } from '.';
 
 const fr: Catalog = {
+  'flow.title': 'Ton rythme quotidien',
+  'flow.peak': 'Ton heure la plus active commence à {hour}.',
+  'flow.days': 'Première et dernière vues · médianes quotidiennes',
+  'flow.week': 'Record de vues sur 7 jours',
+  'flow.change': 'Tes habitudes au fil du temps',
+  'flow.shift': 'De {from} à {to} · {a} → {b} vues par jour actif.',
+  'flow.rule':
+    'Mois consécutifs avec 7 jours actifs chacun et une variation d’au moins 25 % des vues par jour actif. Des données peuvent manquer.',
+  'flow.replay': 'Revoir ta plus longue session',
+  'flow.replayHint': 'Parcours les vues. Les horaires indiquent les événements, pas les durées.',
+  'flow.compare': 'Comparer',
+  'flow.period': 'Période {n}',
+  'flow.invalid': 'Choisis des dates valides pour les deux périodes.',
+  'flow.rate': 'Vues par jour actif',
+  'flow.cal': 'Ajustement facultatif',
+  'flow.calHelp':
+    'Minutes visionnées en période 1. Le ratio est appliqué à la période 2 à part. Exclure messages et pauses. Rien n’est enregistré.',
+  'flow.adjusted': 'Scénario ajusté · période 2',
+  'flow.saved': 'Écart depuis le dernier total',
+  'flow.loading': 'Vérification des dates et suppression des doublons',
+  'flow.night': 'Vues de minuit à 5 h',
+  'flow.mix': 'Part des vues enregistrées',
   'est.record': 'Record de vues en 60 min · début',
   'est.preview': 'Vérifie les noms et recherches avant d’enregistrer cette image.',
   'unit.seconds': 'secondes',

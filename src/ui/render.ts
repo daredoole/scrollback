@@ -440,9 +440,30 @@ const icons: Record<string, string> = {
   connoisseur: 'M5 23l14-12h26l14 12-27 33ZM5 23h54M19 11l13 45 13-45',
 };
 function emblem(id: string) {
+  const k = Object.keys(icons).indexOf(id);
+  const color = ['#ffcf63', '#fc93bf', '#77efff', '#caff78'][k % 4]!;
+  const stamp = Array.from({ length: 12 }, (_, i) =>
+    svg('circle', {
+      cx: 32,
+      cy: -6,
+      r: 1 + ((i + k) % 3),
+      fill: color,
+      transform: 'rotate(' + i * 30 + ' 32 32)',
+    }),
+  );
   return svg(
     'svg',
-    { class: 'emblem', viewBox: '0 0 64 64', 'aria-hidden': 'true' },
+    { class: 'emblem', viewBox: '-12 -12 88 88', 'aria-hidden': 'true' },
+    svg('circle', { cx: 32, cy: 32, r: 34, fill: '#241739', stroke: color, 'stroke-width': 2 }),
+    ...stamp,
+    svg('path', {
+      d: icons[id]!,
+      fill: 'none',
+      stroke: color,
+      transform: 'translate(1 3)',
+      'stroke-width': 5,
+      opacity: 0.55,
+    }),
     svg('path', {
       d: icons[id]!,
       fill: 'none',

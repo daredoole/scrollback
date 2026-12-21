@@ -1418,3 +1418,24 @@ code {
   margin-right: 14px;
   accent-color: var(--violet);
 }
+.upload progress {
+  width: min(60%, 300px);
+  height: 10px;
+  accent-color: var(--cyan);
+}
+.upload .status[data-tone='info']:not(:empty) {
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dropzone.is-busy .dz-icon {
+    animation: scan 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes scan {
+    to {
+      transform: translateY(5px) rotate(5deg);
+      filter: hue-rotate(65deg);
+    }
+  }
+}

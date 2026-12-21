@@ -2261,3 +2261,66 @@ a.viz-link::after {
   justify-content: center;
   flex-wrap: wrap;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .slide.is-entering[data-dir='fwd']:is(
+      [data-slide='time'],
+      [data-slide='hour'],
+      [data-slide='persona']
+    ) {
+    animation-name: iris-open;
+  }
+  .slide.is-entering[data-dir='fwd']:is(
+      [data-slide='creators'],
+      [data-slide='engagement'],
+      [data-slide='searches']
+    ) {
+    animation-name: sheet-up;
+  }
+  .slide.is-entering[data-dir='fwd']:is(
+      [data-slide='streak'],
+      [data-slide='month'],
+      [data-slide='weekday']
+    ) {
+    animation-name: pan-days;
+  }
+  @keyframes iris-open {
+    from {
+      clip-path: circle(7% at 50% 52%);
+      opacity: 0.2;
+    }
+    to {
+      clip-path: circle(76% at 50% 52%);
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(32%) scale(0.93);
+      opacity: 0;
+    }
+  }
+  @keyframes pan-days {
+    from {
+      transform: translateX(22%) skewX(-4deg);
+      opacity: 0;
+    }
+  }
+}
+.reveal-card .emblem {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  width: min(24cqw, 11cqh);
+  filter: drop-shadow(0 4px 7px #10042788);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .emblem circle:not(:first-child) {
+    animation: stamp-in 0.7s var(--ease-out) 0.42s backwards;
+    transform-origin: center;
+  }
+  @keyframes stamp-in {
+    from {
+      opacity: 0;
+      scale: 0.5;
+    }
+  }
+}
