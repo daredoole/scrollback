@@ -62,6 +62,28 @@ describe('animateNumber', () => {
     el.remove();
   });
 
+  it('finishes a stalled count and ignores late frames', () => {
+    vi.useFakeTimers();
+    const el = document.body.appendChild(document.createElement('p'));
+    try {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+      const frames: FrameRequestCallback[] = [];
+      vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+      const start = performance.now();
+      animateNumber(el, 60, (n) => String(Math.round(n)), 1400);
+      frames.shift()!(start + 420);
+      expect(el.textContent).toBe('46');
+      vi.advanceTimersByTime(1400);
+      expect(el.textContent).toBe('60');
+      frames.shift()!(start + 450);
+      expect(el.textContent).toBe('60');
+      expect(frames).toHaveLength(0);
+    } finally {
+      el.remove();
+      vi.useRealTimers();
+    }
+  });
+
   it('stops when the element leaves the page', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     const frames: FrameRequestCallback[] = [];

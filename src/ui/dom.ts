@@ -33,11 +33,20 @@ export function animateNumber(
     return;
   }
   const start = performance.now();
+  // WebKit can stop delivering frames mid-count. Finish on the clock as
+  // well, and ignore any stale frame delivered after the deadline.
+  let finished = false;
+  const deadline = setTimeout(() => {
+    finished = true;
+    el.textContent = format(to);
+  }, durationMs);
   const step = (now: number): void => {
-    const t = Math.min(1, (now - start) / durationMs);
+    if (finished) return;
+    const t = Math.min(1, Math.max(0, now - start) / durationMs);
     const eased = 1 - Math.pow(1 - t, 4);
     el.textContent = format(to * eased);
     if (t < 1 && el.isConnected) requestAnimationFrame(step);
+    else clearTimeout(deadline);
   };
   el.textContent = format(0);
   requestAnimationFrame(step);
