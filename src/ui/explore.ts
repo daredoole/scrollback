@@ -1,3 +1,4 @@
+import { recent, checkDays } from './quality';
 import { rhythm, evolution, comparison, replay } from './rhythm';
 import {
   action,
@@ -126,19 +127,22 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     'rhythm',
     'evolution',
     'periods',
+    'model',
+    'recent',
   ];
   const views = [
     ['calendar', 'summary', 'annual', 'comparison', 'rhythm'],
     ['charts', 'calendar'],
     ['summary', 'timeline'],
     ['ranking'],
-    ['insights', 'evolution', 'rhythm'],
+    ['insights', 'evolution', 'recent'],
     ['privacy'],
     ['periods'],
   ];
   let loadComparison: () => void;
   const choose = (index: number) => {
     active = index;
+    body.classList.toggle('session-layout', index === 2);
     if (index === 6) loadComparison();
     tools.hidden = year.hidden = index === 6;
     Array.from(tabs.children).forEach((b, i) =>
@@ -146,7 +150,7 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     );
     Array.from(body.children).forEach((el, i) => {
       const name = sections[i];
-      (el as HTMLElement).hidden = !!name && !views[index]!.includes(name);
+      (el as HTMLElement).hidden = !!name && name !== 'model' && !views[index]!.includes(name);
     });
   };
   pages.forEach((key, i) => tabs.append(action(t(key), () => choose(i))));
@@ -386,6 +390,7 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     const reference = h('input', {
       type: 'number',
       min: '0',
+      max: String((until - +firstDate) / 60000),
       step: 'any',
       inputmode: 'decimal',
       placeholder: 'min',
@@ -454,6 +459,7 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
                 ),
               ),
               calibration,
+              checkDays(from.value, to.value, intervals),
             )
           : null,
         sessions.length
@@ -501,6 +507,9 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
       evolution(selected),
       custom,
       model,
+      watches.length
+        ? recent(watches, +firstDate, !!data.skippedFiles)
+        : h('section', { class: 'recent' }, t('ready.noWatch')),
     );
     choose(active);
   };

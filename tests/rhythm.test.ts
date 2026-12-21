@@ -58,7 +58,7 @@ it('compares arbitrary periods, handles invalid boundaries and isolates calibrat
       v === '10' ? 'Adjusted' : '—',
     );
   }
-  panel.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  panel.querySelector('.periods form')!.dispatchEvent(new Event('submit', { cancelable: true }));
   expect(device.value).toBe('');
   expect(
     comparison(watches, view, 'tiktok', '2024-02-29', '2024-02-29').querySelector('input')!.value,

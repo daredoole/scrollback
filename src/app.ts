@@ -1,3 +1,4 @@
+import { importReport } from './ui/quality';
 import { confirmExport } from './ui/preview';
 import { explore } from './ui/explore';
 import { generateDemo } from './demo';
@@ -265,20 +266,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         }),
       ),
       coverageList,
-      data.report
-        ? h(
-            'details',
-            { class: 'import-report' },
-            h('summary', {}, t('lab.report')),
-            h('p', {}, data.report.files + ' × 📄 · ' + data.report.bytes.toLocaleString() + ' B'),
-            h('p', {}, t('lab.duplicates') + ' · ' + data.report.duplicates),
-            h(
-              'p',
-              {},
-              t('drop.dmTitle') + ' · ' + data.activities.filter((a) => a.kind === 'dm').length,
-            ),
-          )
-        : null,
+      data.report ? importReport(data.activities, data.report) : null,
       data.skippedFiles
         ? h('p', { class: 'ready-note' }, t('x.skipped', { n: data.skippedFiles }))
         : null,

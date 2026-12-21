@@ -821,3 +821,109 @@
   gap: 0.5rem;
   font-size: 0.9rem;
 }
+.x-body.session-layout > section:nth-child(2) {
+  grid-column: 1/-1;
+}
+@media (min-width: 901px) {
+  .x-body.session-layout > section:nth-child(2) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 32px;
+    align-content: start;
+    align-items: start;
+  }
+  .session-layout > section:nth-child(2) > h3 {
+    grid-column: 1/-1;
+  }
+  .session-layout .estimate {
+    grid-column: 2;
+    grid-row: 2/4;
+    margin: 0;
+  }
+  .session-layout > section:nth-child(2) > ol {
+    grid-column: 1;
+  }
+}
+.x-body .recent {
+  order: -3;
+  background: radial-gradient(ellipse at 90% 0, #28396166, transparent 75%), #17112b;
+}
+.recent p.pace {
+  font: 850 clamp(24px, 4vw, 38px)/1.1 var(--display);
+  letter-spacing: -0.04em;
+  color: var(--lime);
+  margin: 12px 0 20px;
+}
+.recent-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  margin-bottom: 16px;
+}
+.recent-grid article,
+.readings article {
+  padding: 16px;
+  background: #09071188;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.recent-grid meter {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  background: none;
+  margin-top: 10px;
+}
+.recent-grid meter::-webkit-meter-bar {
+  background: #ffffff12;
+  border: none;
+}
+.recent-grid article:first-child meter::-webkit-meter-optimum-value {
+  background: #c0a1ff;
+}
+.recent-grid article:last-child meter::-webkit-meter-optimum-value {
+  background: var(--cyan);
+}
+.recent small {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.days-check form {
+  display: grid;
+  gap: 10px;
+}
+.days-check label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.days-check input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.days-check output {
+  color: var(--cyan);
+  line-height: 1.6;
+}
+.readings article {
+  margin: 10px 0;
+  padding: 12px;
+}
+.readings button {
+  float: right;
+}
+.readings dl {
+  clear: both;
+}
+.session-layout > section:nth-child(2) {
+  grid-template-rows: auto auto 1fr;
+}
+.recent-grid dd {
+  white-space: nowrap;
+}
+.days-check input[type='date'] {
+  max-width: 100%;
+  font-size: 14px;
+}

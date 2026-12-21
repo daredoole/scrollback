@@ -182,7 +182,7 @@ function firstTimestamp(rec: Obj): number | undefined {
 
 export function parseInstagramRecord(kind: Kind, rec: Obj): Activity | undefined {
   const ts = firstTimestamp(rec);
-  if (ts === undefined) return undefined;
+  if (ts === undefined || ts >= 253402300800) return undefined;
   const activity: Activity = { platform: 'instagram', kind, at: ts * 1000 };
   const map = rec.string_map_data;
   const list = Array.isArray(rec.string_list_data) ? rec.string_list_data : [];
@@ -211,13 +211,14 @@ export function parseInstagramRecord(kind: Kind, rec: Obj): Activity | undefined
   return activity;
 }
 
-export function parseInstagramFile(kind: Kind, root: Json): Activity[] {
+export function parseInstagramFile(kind: Kind, root: Json, reject?: () => void): Activity[] {
   const records: Obj[] = [];
   collectRecords(root, records);
   const out: Activity[] = [];
   for (const rec of records) {
     const a = parseInstagramRecord(kind, rec);
     if (a) out.push(a);
+    else reject?.();
   }
   return out;
 }

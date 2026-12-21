@@ -2352,3 +2352,15 @@ a.viz-link::after {
 .summary-card.solid.card-ocean {
   background-color: #03101f;
 }
+.viz-bars {
+  padding-top: 19px;
+}
+.bar-col:first-child .bar em {
+  left: 0;
+  translate: 0;
+}
+.bar-col:last-child .bar em {
+  left: auto;
+  right: 0;
+  translate: 0;
+}

@@ -347,3 +347,36 @@ test.describe('Accessible charts', () => {
     await expect(page.locator('.friend-card button')).toBeFocused();
   });
 });
+
+test.describe('Local screen time checks', () => {
+  test.use({ timezoneId: 'America/New_York' });
+  test('reviews partial imports and respects 23 and 25 hour days', async ({ page }) => {
+    await page.goto('./');
+    await page.locator('#file-input').setInputFiles({
+      name: 'test.zip',
+      mimeType: 'application/zip',
+      buffer: zipBuffer({
+        'user_data.json': JSON.stringify(tiktokExport),
+        'videos_watched.json': '{',
+      }),
+    });
+    await page.locator('.import-report summary').click();
+    await expect(page.locator('.import-report')).toContainText('Invalid JSON');
+    await expect(page.locator('.import-report')).not.toContainText('sourdough');
+    await page.locator('[data-action=explore]').click();
+    await page.locator('.lab-nav button').nth(2).click();
+    await page.locator('.days-check summary').click();
+    const panel = page.locator('.days-check');
+    const date = panel.locator('input[type=date]');
+    const input = panel.locator('input[type=number]');
+    await date.fill('2025-03-09');
+    await expect(input).toHaveAttribute('max', '1380');
+    await date.fill('2025-11-02');
+    await expect(input).toHaveAttribute('max', '1500');
+    await input.fill('10');
+    await panel.locator('button[type=submit]').click();
+    await expect(panel.locator('output')).toContainText('10 min');
+    await page.locator('.x-controls select').last().selectOption({ index: 1 });
+    await expect(page.locator('.days-check article')).toHaveCount(0);
+  });
+});

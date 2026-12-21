@@ -43,7 +43,19 @@ export function parseTikTokDate(value: unknown): number | undefined {
     number,
     number,
   ];
-  return Date.UTC(y, mo - 1, d, h, mi, s);
+  const ms = Date.UTC(y, mo - 1, d, h, mi, s);
+  // Date.UTC would silently turn February 30 into a March activity.
+  const date = new Date(ms);
+  if (
+    date.getUTCFullYear() !== y ||
+    date.getUTCMonth() !== mo - 1 ||
+    date.getUTCDate() !== d ||
+    h > 23 ||
+    mi > 59 ||
+    s > 59
+  )
+    return undefined;
+  return ms;
 }
 
 function pick(item: Obj, keys: string[]): string | undefined {
@@ -177,6 +189,7 @@ export function profileUsername(root: Json): string | undefined {
 export function parseTikTokJson(
   root: Json,
   opts: { includeDms?: boolean } = {},
+  reject?: () => void,
 ): { activities: Activity[]; username?: string; incomplete?: boolean } {
   let incomplete = false;
   const activities: Activity[] = [];
@@ -196,6 +209,7 @@ export function parseTikTokJson(
         for (const item of items) {
           const a = toActivity(kind, item);
           if (a) activities.push(a);
+          else reject?.();
         }
         // A populated section with no usable dates can indicate a schema change.
         if (activities.length === before && hasRecords(value)) incomplete = true;
@@ -227,7 +241,7 @@ export function tiktokTxtKind(fileName: string): Kind | undefined {
 }
 
 /** Legacy TXT export: blank-line-separated blocks of "Key: value" lines. */
-export function parseTikTokTxt(kind: Kind, text: string): Activity[] {
+export function parseTikTokTxt(kind: Kind, text: string, reject?: () => void): Activity[] {
   const out: Activity[] = [];
   for (const block of text.split(/\r?\n\s*\r?\n/)) {
     // Null prototype: keys come from the file, so "__proto__" must stay an ordinary key.
@@ -238,6 +252,7 @@ export function parseTikTokTxt(kind: Kind, text: string): Activity[] {
     }
     const a = toActivity(kind, item);
     if (a) out.push(a);
+    else if (block.trim()) reject?.();
   }
   return out;
 }

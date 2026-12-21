@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { listEntries, readEntry, type SliceableBlob } from '../lib/zip';
-import type { Activity, Dataset, Platform } from '../types';
+import type { Activity, Dataset, Platform, ImportProblems } from '../types';
 import {
   type DmThread,
   instagramKind,
@@ -41,7 +41,8 @@ interface Sink {
   usernames: Partial<Record<Platform, string>>;
   topics: string[];
   threads: DmThread[];
-  skippedFiles: number;
+  rejected: number;
+  problems: ImportProblems;
   sawHtml: boolean;
   bytesRead: number;
   limits: IngestLimits;
@@ -74,16 +75,17 @@ function isRelevant(path: string, options: IngestOptions): boolean {
 }
 
 function absorb(path: string, text: string, sink: Sink): void {
+  const reject = () => sink.rejected++;
   const txtKind = tiktokTxtKind(path);
   if (txtKind) {
-    for (const row of parseTikTokTxt(txtKind, text)) sink.activities.push(row);
+    for (const row of parseTikTokTxt(txtKind, text, reject)) sink.activities.push(row);
     return;
   }
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch {
-    sink.skippedFiles++;
+    sink.problems.json++;
     return;
   }
   if (isInstagramThread(path)) {
@@ -102,17 +104,17 @@ function absorb(path: string, text: string, sink: Sink): void {
   }
   const igKind = instagramKind(path);
   if (igKind) {
-    const rows = parseInstagramFile(igKind, json);
-    if (!rows.length && /\[\s*\{/.test(text)) sink.skippedFiles++;
+    const rows = parseInstagramFile(igKind, json, reject);
+    if (!rows.length && /\[\s*\{/.test(text)) sink.problems.format++;
     for (const row of rows) sink.activities.push(row);
     return;
   }
   if (looksLikeTikTok(json)) {
-    const { activities, username, incomplete } = parseTikTokJson(json, sink.options);
+    const { activities, username, incomplete } = parseTikTokJson(json, sink.options, reject);
     for (const row of activities) sink.activities.push(row);
     if (username) sink.usernames.tiktok = username;
-    if (incomplete) sink.skippedFiles++;
-  } else if (/\[\s*\{/.test(text)) sink.skippedFiles++;
+    if (incomplete) sink.problems.format++;
+  } else if (/\[\s*\{/.test(text)) sink.problems.format++;
 }
 
 async function blobText(blob: SliceableBlob): Promise<string> {
@@ -130,7 +132,7 @@ async function ingestOne(file: InputFile, sink: Sink): Promise<void> {
         entry.uncompressedSize > sink.limits.maxEntryBytes ||
         sink.bytesRead + entry.uncompressedSize > sink.limits.maxTotalBytes
       ) {
-        sink.skippedFiles++;
+        sink.problems.size++;
         continue;
       }
       sink.bytesRead += entry.uncompressedSize;
@@ -138,7 +140,7 @@ async function ingestOne(file: InputFile, sink: Sink): Promise<void> {
       try {
         bytes = await readEntry(file, entry);
       } catch {
-        sink.skippedFiles++;
+        sink.problems.readError++;
         continue;
       }
       absorb(entry.name, decoder.decode(bytes), sink);
@@ -148,7 +150,7 @@ async function ingestOne(file: InputFile, sink: Sink): Promise<void> {
       file.size > sink.limits.maxEntryBytes ||
       sink.bytesRead + file.size > sink.limits.maxTotalBytes
     )
-      throw new Error(t('error.tooLarge'));
+      throw new IngestError(t('error.tooLarge'));
     sink.bytesRead += file.size;
     absorb(file.name, await blobText(file), sink);
   } else if (/\.html?$/.test(lower)) {
@@ -188,7 +190,8 @@ export async function ingestFiles(
     topics: [],
     threads: [],
     sawHtml: false,
-    skippedFiles: 0,
+    rejected: 0,
+    problems: { size: 0, json: 0, format: 0, readError: 0 },
     bytesRead: 0,
     limits,
     options,
@@ -199,7 +202,8 @@ export async function ingestFiles(
     try {
       await ingestOne(file, sink);
     } catch (err) {
-      sink.skippedFiles++;
+      if (err instanceof IngestError) sink.problems.size++;
+      else sink.problems.readError++;
       failure = new IngestError(
         t('error.unreadable', { file: file.name, reason: (err as Error).message }),
       );
@@ -217,12 +221,16 @@ export async function ingestFiles(
     activities,
     usernames: sink.usernames,
     report: {
+      rejected: sink.rejected,
+      problems: sink.problems,
+      includeDms: !!options.includeDms,
       files: files.length,
       bytes: sink.bytesRead,
       duplicates: sink.activities.length - activities.length,
     },
   };
-  if (sink.skippedFiles) data.skippedFiles = sink.skippedFiles;
+  const skipped = Object.values(sink.problems).reduce((n, v) => n + v, 0);
+  if (skipped) data.skippedFiles = skipped;
   if (sink.topics.length > 0) data.topics = sink.topics;
   return data;
 }

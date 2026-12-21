@@ -1439,3 +1439,65 @@ code {
     }
   }
 }
+.import-report[open] {
+  padding: 14px;
+  background: #0a071980;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-align: left;
+}
+.import-report summary {
+  font-weight: 700;
+}
+.import-report dl {
+  margin: 14px 0;
+}
+.import-report dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+}
+.import-report dd {
+  margin: 0;
+  color: var(--lime);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.import-report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(12px, 3vw, 14px);
+  overflow-wrap: anywhere;
+}
+.import-report :is(th, td) {
+  border-top: 1px solid var(--line);
+  padding: 7px 3px;
+  text-align: right;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.import-report th:first-child {
+  text-align: left;
+  color: var(--muted);
+  width: 44%;
+  font-weight: 500;
+}
+.import-report p {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.import-report thead th:not(:first-child) {
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .ready-card:has(.import-report[open]) {
+    padding-inline: 12px;
+  }
+  .import-report[open] {
+    padding: 10px;
+  }
+  .import-report th:first-child {
+    width: auto;
+  }
+}

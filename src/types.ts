@@ -43,9 +43,17 @@ export interface Activity {
   url?: string;
 }
 
+export type ImportProblems = Record<'size' | 'json' | 'format' | 'readError', number>;
 export interface Dataset {
   skippedFiles?: number;
-  report?: { files: number; bytes: number; duplicates: number };
+  report?: {
+    files: number;
+    bytes: number;
+    duplicates: number;
+    rejected: number;
+    problems: ImportProblems;
+    includeDms: boolean;
+  };
   activities: Activity[];
   usernames: Partial<Record<Platform, string>>;
   /** Interest topics the app inferred about you (Instagram), with no dates. */
