@@ -38,6 +38,15 @@ function productionHtml(): Plugin {
       order: 'post',
       handler(_, bundle) {
         if (site) {
+          // Keep Search Console ownership verification out of forks and local builds.
+          if (site === 'https://daredoole.github.io/scrollback/') {
+            const fileName = 'google5e6df9bee8cf9584.html';
+            this.emitFile({
+              type: 'asset',
+              fileName,
+              source: `google-site-verification: ${fileName}`,
+            });
+          }
           const location = site.replaceAll('&', '&amp;');
           this.emitFile({
             type: 'asset',
