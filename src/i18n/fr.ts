@@ -82,6 +82,18 @@ const fr: Catalog = {
     'Alerte indicative par appli dès 20 vues avec au moins 20 % de vues simultanées supplémentaires ou 20 vues avec lien dont 10 % de répétitions rapides.',
   'signal.visits': 'visites enregistrées pour une vidéo',
   'signal.visitRule': 'Chaque visite commence au moins 30 minutes après le début de la précédente.',
+  'est.evidence': 'Indices de durée',
+  'est.fitted': 'Pause estimée entre sessions · {seconds} s',
+  'est.pace': 'Rythme habituel · pause de secours',
+  'est.matches':
+    'Vues avec une action correspondante · {matched}. Estimations prolongées · {extended}.',
+  'est.actionRule':
+    'Un like, un enregistrement ou un partage de la même vidéo dans les 3 minutes peut prolonger l’estimation jusqu’à cette action. La lecture continue n’est pas garantie.',
+  'est.calHint':
+    'Ajoute au moins 3 jours avec une durée estimée pour voir un scénario distinct. Déduis si possible les messages et les pauses.',
+  'est.calResult':
+    'Scénario selon ton appareil · {time}. Le rapport entre le temps de l’appareil et l’estimation sur {days} jours communs est appliqué à cette période. Ton récap reste inchangé.',
+  'est.calInvalid': 'La durée ajustée dépasse la période choisie. Vérifie tes données.',
   'est.record': 'Record de vues en 60 min · début',
   'est.preview': 'Vérifie les noms et recherches avant d’enregistrer cette image.',
   'unit.seconds': 'secondes',
@@ -164,7 +176,7 @@ const fr: Catalog = {
     'Dates de la première et dernière vue. Les vides et zéros peuvent indiquer des données manquantes. Les deux applis sont affichées sans filtre.',
   'x.method': 'Méthode de calcul',
   'x.math':
-    'Heure locale. Avec 20 intervalles de 1–180 s par appli dans tout l’import, la médiane estime la dernière vue et le triple du 75e centile fixe le plafond. Les longues pauses réduisent l’estimation. Chevauchements comptés une fois. Le calendrier inclut vues, mentions J’aime, enregistrements, partages, commentaires, recherches et hashtags.',
+    'Nous utilisons les jours locaux et tout l’historique de chaque appli. Si les écarts courts et les pauses forment deux groupes distincts, nous estimons le plafond et la pause entre sessions. Sinon, nous utilisons le rythme habituel ou les valeurs par défaut. Les longs écarts comptent moins et les chevauchements une seule fois. Le calendrier inclut vues, likes, enregistrements, partages, commentaires, recherches et hashtags.',
   'doc.title': 'Scrollback · Ton année en scroll, pour TikTok et Instagram Reels',
   'doc.description':
     'Un Wrapped privé et open source pour tes données TikTok et Instagram Reels. Dépose ton export et revis ton année en scroll. Tout se passe dans ton navigateur. Rien n’est envoyé.',

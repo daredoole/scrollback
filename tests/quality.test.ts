@@ -102,3 +102,28 @@ it('rejects impossible dates and distinguishes invalid records from bad files', 
   expect(data.report!.rejected).toBe(7);
   expect(data.skippedFiles).toBeUndefined();
 });
+
+it('calibrates a separate scenario from overlapping days only and resets on removal', () => {
+  const intervals: [number, number][] = [1, 2, 3, 4].map((d) => {
+    const t = at(2025, 1, d);
+    return [t, t + (d === 4 ? 60 : 10) * 60000];
+  });
+  const panel = checkDays('2025-01-01', '2025-01-05', intervals);
+  const scenario = () => panel.querySelector('.device-scenario')!.textContent;
+  function enter(day: number, value: number) {
+    panel.querySelector<HTMLInputElement>('input[type=date]')!.value = '2025-01-0' + day;
+    panel.querySelector<HTMLInputElement>('input[type=number]')!.value = String(value);
+    panel.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  }
+  enter(5, 90);
+  enter(1, 0);
+  enter(2, 15);
+  expect(scenario()).toContain('at least 3');
+  enter(3, 45);
+  expect(scenario()).toContain('3h');
+  enter(1, 1440);
+  enter(2, 1440);
+  expect(scenario()).toContain('exceeds');
+  panel.querySelectorAll<HTMLButtonElement>('article button')[1]!.click();
+  expect(scenario()).toContain('at least 3');
+});

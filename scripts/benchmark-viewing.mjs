@@ -38,6 +38,18 @@ function baseline(times) {
   }
   return sum;
 }
+// Zannettou et al., CHI 2024, §§4.4–5 (https://arxiv.org/pdf/2301.04945).
+// Apply their published cutoff without refitting. Omit the final view in each
+// session, including the last observation in the log.
+function academic105(times) {
+  let ms = 0;
+  for (let i = 1; i < times.length; i++) {
+    const gap = times[i] - times[i - 1];
+    if (gap <= 105_000) ms += gap;
+  }
+  return ms;
+}
+assert.equal(academic105([0, 105_000, 210_001, 211_001]), 106_000);
 const server = await createServer({
   configFile: false,
   logLevel: 'error',
@@ -59,21 +71,36 @@ try {
       n: times.length,
       actual,
       previous: baseline(times),
+      academic: academic105(times),
+      batched: summary.profiles[0].batched,
       current: Math.round(summary.minutes * 60000),
       inside: summary.low * 60000 <= actual && summary.high * 60000 >= actual,
     });
   }
   const sum = (fn) => results.reduce((s, x) => s + fn(x), 0);
   const percent = (x) => Number((x * 100).toFixed(2));
-  function metrics(key) {
-    const errors = results.map((x) => Math.abs(x[key] - x.actual) / x.actual).sort((a, b) => a - b);
-    const total = sum((x) => x.actual);
+  function metrics(key, rows = results) {
+    const errors = rows.map((x) => Math.abs(x[key] - x.actual) / x.actual).sort((a, b) => a - b);
+    const total = rows.reduce((s, x) => s + x.actual, 0);
     return {
-      biasPct: percent(sum((x) => x[key]) / total - 1),
-      absoluteErrorWeightedPct: percent(sum((x) => Math.abs(x[key] - x.actual)) / total),
+      biasPct: percent(rows.reduce((s, x) => s + x[key], 0) / total - 1),
+      absoluteErrorWeightedPct: percent(
+        rows.reduce((s, x) => s + Math.abs(x[key] - x.actual), 0) / total,
+      ),
       medianAbsoluteErrorPct: percent(
         (errors[Math.floor((errors.length - 1) / 2)] + errors[Math.floor(errors.length / 2)]) / 2,
       ),
+    };
+  }
+  function compare(rows) {
+    if (!rows.length) return null;
+    return {
+      users: rows.length,
+      current: metrics('current', rows),
+      academic105: metrics('academic', rows),
+      academicCloser: rows.filter(
+        (x) => Math.abs(x.academic - x.actual) < Math.abs(x.current - x.actual),
+      ).length,
     };
   }
   process.stdout.write(
@@ -86,6 +113,9 @@ try {
         recordedHours: Math.round(sum((x) => x.actual) / 3600000),
         fixedV1: metrics('previous'),
         current: metrics('current'),
+        academic105: metrics('academic'),
+        unbatched: compare(results.filter((x) => !x.batched)),
+        batched: compare(results.filter((x) => x.batched)),
         insideSensitivityRange: sum((x) => Number(x.inside)),
       },
       null,

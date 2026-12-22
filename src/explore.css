@@ -973,3 +973,14 @@
     aspect-ratio: 0.55;
   }
 }
+
+.estimate .timing-evidence {
+  color: var(--lime);
+  font-weight: 700;
+}
+.days-check .device-scenario {
+  padding: 12px;
+  border-left: 3px solid var(--cyan);
+  background: #09071166;
+  border-radius: 0 10px 10px 0;
+}

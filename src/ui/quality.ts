@@ -2,7 +2,7 @@ import { formatInt, formatDecimal, t, intlLocale, type Key } from '../i18n';
 import { KINDS, type Kind, type Platform, type Activity, type Dataset } from '../types';
 import { startOfDay } from '../stats/compute';
 import { h } from './dom';
-import { percent } from './format';
+import { percent, formatDuration } from './format';
 import { iso } from './lab';
 
 const names: Record<Kind, Key> = {
@@ -203,11 +203,24 @@ export function checkDays(first: string, last: string, intervals: [number, numbe
   const readings = new Map<string, { actual: number; estimate: number }>();
   const list = h('div', { class: 'readings' });
   const summary = h('output', { 'aria-live': 'polite' });
+  const scenario = h('p', { class: 'device-scenario', 'aria-live': 'polite' });
+  const total = intervals.reduce((sum, [a, b]) => sum + b - a, 0) / 60000;
+  const maxMinutes =
+    (offset(+new Date(last + 'T00:00:00'), 1) - +new Date(first + 'T00:00:00')) / 60000;
   const draw = () => {
+    let measured = 0,
+      modeled = 0,
+      days = 0;
     let diff = 0,
       absolute = 0;
     list.replaceChildren();
     for (const [key, { actual, estimate }] of readings) {
+      // Missing history is not a measured zero. Scale only from overlapping days.
+      if (estimate > 0) {
+        measured += actual;
+        modeled += estimate;
+        days++;
+      }
       diff += estimate - actual;
       absolute += Math.abs(estimate - actual);
       const remove = h('button', { type: 'button', 'aria-label': t('qa.remove') + ' ' + key }, '×');
@@ -231,6 +244,13 @@ export function checkDays(first: string, last: string, intervals: [number, numbe
         ),
       );
     }
+    const adjusted = days >= 3 ? total * (measured / modeled) : 0;
+    scenario.textContent =
+      days < 3
+        ? t('est.calHint')
+        : adjusted <= maxMinutes
+          ? t('est.calResult', { days: formatInt(days), time: formatDuration(adjusted) })
+          : t('est.calInvalid');
     summary.textContent = readings.size
       ? t('est.diff') +
         ' ' +
@@ -242,6 +262,7 @@ export function checkDays(first: string, last: string, intervals: [number, numbe
         ' min'
       : '';
   };
+  draw();
   form.onsubmit = (e) => {
     e.preventDefault();
     const start = +new Date(date.value + 'T00:00:00'),
@@ -266,5 +287,6 @@ export function checkDays(first: string, last: string, intervals: [number, numbe
     form,
     list,
     summary,
+    scenario,
   );
 }

@@ -82,6 +82,18 @@ const es: Catalog = {
     'Aviso por app con 20+ vistas y al menos 20% de registros simultáneos extra, o 20+ vistas con enlace y 10% de repeticiones rápidas. Son criterios orientativos.',
   'signal.visits': 'visitas registradas a un video',
   'signal.visitRule': 'Cada visita empieza al menos 30 minutos después del inicio de la anterior.',
+  'est.evidence': 'Datos de tiempo',
+  'est.fitted': 'Pausa calculada entre sesiones · {seconds} s',
+  'est.pace': 'Ritmo habitual · pausa de respaldo',
+  'est.matches':
+    'Vistas con una acción coincidente · {matched}. Estimaciones ampliadas · {extended}.',
+  'est.actionRule':
+    'Un me gusta, un guardado o un envío del mismo vídeo en 3 minutos puede ampliar la estimación hasta esa acción. No demuestra reproducción continua.',
+  'est.calHint':
+    'Añade al menos 3 días con tiempo estimado para ver un escenario aparte. Excluye los mensajes y las pausas si puedes.',
+  'est.calResult':
+    'Escenario según el dispositivo · {time}. Se aplica al período la proporción entre el tiempo del dispositivo y el estimado en {days} días coincidentes. Tu resumen no cambia.',
+  'est.calInvalid': 'El tiempo ajustado supera el período seleccionado. Revisa los datos.',
   'est.record': 'Más vistas en 60 min · inicio',
   'est.preview': 'Revisa los nombres y búsquedas antes de guardar esta imagen.',
   'unit.seconds': 'segundos',
@@ -164,7 +176,7 @@ const es: Catalog = {
     'Fechas de la primera y última vista. Los huecos y ceros pueden indicar datos ausentes. Se muestran ambas apps sin aplicar el filtro.',
   'x.method': 'Cómo se calcula',
   'x.math':
-    'Hora local. Con 20 intervalos de 1–180 s por app en la importación completa usamos la mediana para la última vista y el triple del percentil 75 como límite. Las pausas largas reducen la estimación. Los solapamientos cuentan una vez. El calendario incluye vistas, me gusta, guardados, envíos, comentarios, búsquedas y hashtags.',
+    'Usamos días locales y el historial completo de cada app. Si los intervalos cortos y las pausas forman grupos distintos, calculamos el límite de duración y la pausa entre sesiones. En caso contrario usamos el ritmo habitual o valores predeterminados. Los intervalos largos cuentan menos. Los solapamientos cuentan una vez. El calendario incluye vistas, me gusta, guardados, envíos, comentarios, búsquedas y hashtags.',
   'doc.title': 'Scrollback · Tu año en scroll, para TikTok e Instagram Reels',
   'doc.description':
     'Un Wrapped privado y de código abierto para tus datos de TikTok e Instagram Reels. Sube tu exportación y revive tu año en scroll. Todo ocurre en tu navegador. No se sube nada.',

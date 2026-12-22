@@ -83,6 +83,17 @@ export const en = {
     'Timing warning per app at 20+ views with at least 20% extra same-time records, or 20+ linked views with at least 10% rapid repeats. These are screening rules.',
   'signal.visits': 'recorded visits to one video',
   'signal.visitRule': 'Each visit starts at least 30 minutes after the previous visit began.',
+  'est.evidence': 'Timing evidence',
+  'est.fitted': 'Learned session break · {seconds} s',
+  'est.pace': 'Typical pace · fallback session break',
+  'est.matches': 'Views with a matching action · {matched}. Estimates extended · {extended}.',
+  'est.actionRule':
+    'A like, save or share on the same video within 3 minutes can extend the estimate until that action. This does not prove continuous playback.',
+  'est.calHint':
+    'Add at least 3 days with estimated viewing to see a separate device-based scenario. Omit messaging and idle time where possible.',
+  'est.calResult':
+    'Device-based scenario for this range · {time}. Scaled by the ratio of device time to estimated time across {days} matching days. Your recap stays unchanged.',
+  'est.calInvalid': 'The scaled time exceeds the selected period. Check your entries.',
   'est.record': 'Most views in 60 min · start',
   'est.preview': 'Check for names or searches before saving. This is the image you’ll download.',
   'unit.seconds': 'seconds',
@@ -164,7 +175,7 @@ export const en = {
     'Dates show the first and last recorded views. Gaps and zeros can mean missing data. Both apps are shown regardless of filter.',
   'x.method': 'How we calculate this',
   'x.math':
-    'Days use local time. With 20 or more gaps of 1–180 s per app in the full import, we use the median for the last view and triple the 75th percentile for the cap. Long gaps taper toward the last-view estimate. Overlaps count once. The calendar includes views, likes, saves, shares, comments, searches and hashtags.',
+    'We use local days and learn each app’s pace from the full import. When short gaps and breaks form distinct groups, we learn a session break and a cap for full credit. Otherwise we use pace-based limits or defaults. Longer gaps count less. Overlaps count once. The calendar includes views, likes, saves, shares, comments, searches and hashtags.',
   'doc.title': 'TikTok Wrapped & Instagram Reels Stats | Scrollback',
   'doc.description':
     'Make a free TikTok Wrapped or Instagram Reels recap from your watch history. See video counts, estimated watch time and top creators. Your files stay on your device.',

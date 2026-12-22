@@ -1,3 +1,4 @@
+import { learnGaps } from './gap-model';
 import type { Activity, Platform } from '../types';
 
 export const SESSION_GAP_MS = 600_000;
@@ -26,8 +27,11 @@ function fit(times: number[], platform: Platform) {
   // Only infer batches with repeated evidence. A few collisions in ordinary
   // second-resolution histories should never change the model.
   const batched = adaptive && ties * 2 >= times.length;
+  const learned = adaptive && !batched ? learnGaps(times) : undefined;
+  if (learned && learned.cap >= tail)
+    return { platform, adaptive, samples: gaps.length, tail, ...learned, batched, learned: true };
   const split = batched ? SESSION_GAP_MS : clamp(4 * cap, 180000, SESSION_GAP_MS);
-  return { platform, adaptive, samples: gaps.length, tail, cap, split, batched };
+  return { platform, adaptive, samples: gaps.length, tail, cap, split, batched, learned: false };
 }
 
 type Profile = ReturnType<typeof fit>;
@@ -69,14 +73,56 @@ function union() {
   };
 }
 
+// Accept only stable video IDs. Ignore profile links, tracking parameters,
+// ambiguous start times, unrelated actions and stale revisits.
+function videoId(a: Activity) {
+  if (!a.url) return;
+  return a.platform === 'tiktok'
+    ? /^https?:\/\/(?:[\w-]+\.)*(?:tiktok|tiktokv)\.com\/(?:[^?#]*\/)?video\/(\d+)(?:[/?#]|$)/i.exec(
+        a.url,
+      )?.[1]
+    : /^https?:\/\/(?:[\w-]+\.)*instagram\.com\/(?:reel|p)\/([\w-]+)(?:[/?#]|$)/i.exec(a.url)?.[1];
+}
+
+function interactionDelays(activities: readonly Activity[], profiles: Record<Platform, Profile>) {
+  const last = new Map<Platform, Activity>();
+  const tied = new Set<Platform>();
+  const delays = new Map<Activity, number>();
+  for (const a of activities) {
+    const p = a.platform;
+    if (profiles[p].batched) continue;
+    const view = last.get(p);
+    if (a.kind === 'watch') {
+      if (view?.at === a.at) tied.add(p);
+      else tied.delete(p);
+      last.set(p, a);
+    } else if (
+      view &&
+      !tied.has(p) &&
+      (a.kind === 'like' || a.kind === 'save' || a.kind === 'share')
+    ) {
+      const delay = a.at - view.at;
+      if (delay <= 0 || delay > MAX_VIDEO_MS) continue;
+      const id = videoId(a);
+      if (id && id === videoId(view)) delays.set(view, delay);
+    }
+  }
+  return delays;
+}
+
 export function prepareViewing(activities: readonly Activity[]) {
-  const views = activities.filter((a) => a.kind === 'watch').sort((a, b) => a.at - b.at);
+  // Process watches before same-second interactions, independent of file order.
+  const ordered = activities
+    .slice()
+    .sort((a, b) => a.at - b.at || Number(b.kind === 'watch') - Number(a.kind === 'watch'));
+  const views = ordered.filter((a) => a.kind === 'watch');
   const times = { tiktok: [] as number[], instagram: [] as number[] };
   for (const a of views) times[a.platform].push(a.at);
   const profiles = {
     tiktok: fit(times.tiktok, 'tiktok'),
     instagram: fit(times.instagram, 'instagram'),
   };
+  const delays = interactionDelays(ordered, profiles);
   return (from = -Infinity, until = Infinity, filter?: Platform) => {
     const cursor = { tiktok: 0, instagram: 0 };
     const current: Partial<Record<Platform, ViewingSession>> = {};
@@ -86,6 +132,8 @@ export function prepareViewing(activities: readonly Activity[]) {
       mid = union(),
       high = union();
     const used = new Set<Profile>();
+    let matched = 0,
+      extended = 0;
     let switches = 0,
       tied = 0,
       isolated = 0;
@@ -102,7 +150,13 @@ export function prepareViewing(activities: readonly Activity[]) {
       // entry can receive a group interval, never one interval per video.
       const batch = p.batched && times[key][cursor[key] - 2] === start;
       const left = Math.max(start, from);
-      const stop = (factor: number) => Math.min(until, start + duration(gap, p, factor, batch));
+      const evidence = delays.get(a) ?? 0;
+      const stop = (factor: number) =>
+        Math.min(until, start + Math.max(evidence, duration(gap, p, factor, batch)));
+      if (evidence && start >= from && start + evidence < until) {
+        matched++;
+        if (evidence > duration(gap, p, 1, batch)) extended++;
+      }
       const right = stop(1);
       low.add(left, stop(0.5));
       high.add(left, stop(1.5));
@@ -134,6 +188,8 @@ export function prepareViewing(activities: readonly Activity[]) {
       low: low.minutes,
       high: high.minutes,
       profiles: [...used],
+      matched,
+      extended,
       switches,
       tied,
       isolated,

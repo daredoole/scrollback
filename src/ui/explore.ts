@@ -423,6 +423,7 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
       h('summary', {}, t('x.method')),
       h('p', {}, t('x.math')),
       h('p', {}, t('est.rangeInfo')),
+      h('p', {}, t('est.actionRule')),
       grouped && h('p', {}, t('est.batchRule')),
       ...summary.profiles.map((p) =>
         h(
@@ -533,6 +534,26 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
                   h('b', {}, t('signal.timing')),
                   h('p', {}, t('signal.reason')),
                 ),
+              h('b', {}, t('est.evidence')),
+              ...summary.profiles.map((p) =>
+                h(
+                  'p',
+                  { class: 'timing-evidence' },
+                  appName(p.platform) +
+                    ' · ' +
+                    (p.learned
+                      ? t('est.fitted', { seconds: formatInt(p.split / 1000) })
+                      : t(p.batched ? 'signal.timing' : p.adaptive ? 'est.pace' : 'est.default')),
+                ),
+              ),
+              h(
+                'p',
+                {},
+                t('est.matches', {
+                  matched: formatInt(summary.matched),
+                  extended: formatInt(summary.extended),
+                }),
+              ),
               h('b', {}, t('est.range')),
               h('span', {}, minutes(summary.low) + ' – ' + minutes(summary.high)),
               h(

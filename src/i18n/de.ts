@@ -82,6 +82,17 @@ const de: Catalog = {
     'Hinweis pro App ab 20 Aufrufen mit mindestens 20 % zusätzlichen zeitgleichen Einträgen oder 20 verlinkten Aufrufen mit mindestens 10 % schnellen Wiederholungen. Dies sind Richtwerte.',
   'signal.visits': 'erfasste Besuche eines Videos',
   'signal.visitRule': 'Jeder Besuch beginnt mindestens 30 Minuten nach Beginn des vorherigen.',
+  'est.evidence': 'Grundlage der Zeitschätzung',
+  'est.fitted': 'Ermittelte Sitzungspause · {seconds} s',
+  'est.pace': 'Typisches Tempo · Ersatzwert für Sitzungspause',
+  'est.matches': 'Aufrufe mit passender Aktion · {matched}. Verlängerte Schätzungen · {extended}.',
+  'est.actionRule':
+    'Ein Like, Speichern oder Teilen desselben Videos innerhalb von 3 Minuten kann die Schätzung bis zu dieser Aktion verlängern. Das belegt keine durchgehende Wiedergabe.',
+  'est.calHint':
+    'Gib mindestens 3 Tage mit geschätzter Wiedergabe ein, um ein separates Szenario zu sehen. Ziehe Nachrichten und Pausen möglichst ab.',
+  'est.calResult':
+    'Geräteszenario für diesen Zeitraum · {time}. Grundlage ist das Verhältnis von Gerätezeit zu Schätzung an {days} übereinstimmenden Tagen. Dein Rückblick bleibt gleich.',
+  'est.calInvalid': 'Die angepasste Zeit überschreitet den Zeitraum. Prüfe deine Eingaben.',
   'est.record': 'Meiste Aufrufe in 60 Min. · Beginn',
   'est.preview': 'Prüfe Namen und Suchanfragen, bevor du dieses Bild speicherst.',
   'unit.seconds': 'Sekunden',
@@ -164,7 +175,7 @@ const de: Catalog = {
     'Erster und letzter Aufruf. Lücken und Nullen können auf fehlende Daten hinweisen. Beide Apps werden ohne Filter angezeigt.',
   'x.method': 'So rechnen wir',
   'x.math':
-    'Ortszeit. Ab 20 Abständen von 1–180 s pro App im gesamten Import gilt der Median für den letzten Aufruf und das Dreifache des 75. Perzentils als Limit. Lange Pausen senken die Schätzung. Überschneidungen zählen einmal. Der Kalender enthält Aufrufe, Likes, gespeicherte und geteilte Inhalte, Kommentare, Suchen und Hashtags.',
+    'Wir nutzen lokale Tage und den gesamten Verlauf pro App. Wenn kurze Abstände und Pausen klar getrennt sind, ermitteln wir die Sitzungspause und das Zeitlimit. Sonst nutzen wir das typische Tempo oder Standardwerte. Lange Abstände zählen weniger, Überschneidungen nur einmal. Der Kalender enthält Aufrufe, Likes, gespeicherte und geteilte Inhalte, Kommentare, Suchen und Hashtags.',
   'doc.title': 'Scrollback · Dein Jahr im Scroll, für TikTok & Instagram Reels',
   'doc.description':
     'Ein privates Open-Source-Wrapped für deine TikTok- und Instagram-Reels-Daten. Export hochladen, Jahr im Scroll erleben. Alles passiert in deinem Browser. Nichts wird hochgeladen.',
