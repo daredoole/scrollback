@@ -6,6 +6,7 @@ import { loadFiles } from './background';
 import { IngestError, type InputFile } from './parsers';
 import {
   availableYears,
+  yearCoverage,
   computeStats,
   coverageByPlatform,
   calendarSpan,
@@ -163,7 +164,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
   };
   const filename = (ext = 'png'): string => `scrollback-${(stats as WrappedStats).scope}.${ext}`;
 
-  const renderReady = (data: Dataset): void => {
+  const renderReady = (data: Dataset, initialYear?: number): void => {
     const years = availableYears(data.activities);
     const first = data.activities[0]!.at;
     const lastAt = data.activities[data.activities.length - 1]!.at;
@@ -190,24 +191,32 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
     const igPartial = coverage.some(
       (c) => c.platform === 'instagram' && c.watchFirst === undefined,
     );
+    const { preferred, days, hasWatches } = yearCoverage(data.activities, years);
     const scopes: Scope[] = [...years, 'all'];
 
     const choices = h(
       'div',
       { class: 'year-chips', role: 'radiogroup', 'aria-label': t('ready.pickLabel') },
-      ...scopes.map((scope, i) => {
+      ...scopes.map((scope) => {
         const input = h('input', {
           type: 'radio',
           name: 'scope',
           value: String(scope),
           id: `scope-${scope}`,
         });
-        input.checked = i === 0;
+        input.checked = scope === (initialYear ?? preferred);
         return h(
           'label',
           { class: 'chip', for: `scope-${scope}` },
           input,
-          h('span', {}, scope === 'all' ? t('scope.all') : String(scope)),
+          h(
+            'span',
+            {},
+            scope === 'all' ? t('scope.all') : String(scope),
+            scope !== 'all' &&
+              years.length > 1 &&
+              h('small', {}, t('unit.day', { count: days.get(scope)!.size })),
+          ),
         );
       }),
     );
@@ -301,6 +310,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         : null,
       igPartial ? h('p', { class: 'ready-note' }, t('ready.igNote')) : null,
       h('p', { class: 'ready-label', id: 'scope-label' }, t('ready.pick')),
+      years.length > 1 && h('p', { class: 'year-guide' }, t(hasWatches ? 'x.days' : 'year.active')),
       choices,
       warning,
       h('div', { class: 'ready-actions' }, playBtn, exploreBtn, resetBtn),
@@ -369,7 +379,7 @@ export function mountApp(els: AppElements, opts: { now?: () => Date } = {}): App
         .activities.concat(dataset.activities)
         .sort((a, b) => a.at - b.at);
       setStatus('');
-      renderReady(dataset);
+      renderReady(dataset, year);
     },
     play(scope) {
       stats = computeStats(dataset as Dataset, scope);

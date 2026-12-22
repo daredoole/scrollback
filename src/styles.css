@@ -1177,6 +1177,7 @@ code {
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
@@ -1521,4 +1522,19 @@ code {
 }
 .window-warning:not(:empty) ~ .ready-actions {
   margin-top: 12px;
+}
+
+.year-guide {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.year-chips {
+  align-items: center;
+}
+.chip small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
 }

@@ -41,6 +41,8 @@ export interface Activity {
   /** Comment text or search term. */
   text?: string;
   url?: string;
+  /** Distinguish simultaneous TikTok shares across destinations. */
+  shareMethod?: string;
 }
 
 export type ImportProblems = Record<'size' | 'json' | 'format' | 'readError', number>;

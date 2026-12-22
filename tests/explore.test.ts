@@ -160,7 +160,9 @@ it('reveals hourly dates, compares matching years and checks device time without
   panel.querySelector<HTMLButtonElement>('.hour-days button')!.click();
   expect(panel.querySelector('.day-time')!.textContent).toContain('20 s');
   const longer = computeStats(dataset(rows), 'all');
-  expect(buildSlides(longer).find((s) => s.id === 'time')!.title).toContain('minutes');
+  expect(buildSlides(longer).find((s) => s.id === 'time')!.title).toBe(
+    'minutes of scrolling (estimated)',
+  );
   const short = computeStats(dataset(rows.slice(0, 1)), 'all');
   expect(statCatalog(short)[1]).toMatchObject({ label: 'seconds', value: '≈ 20' });
   expect(buildSlides(short).find((s) => s.id === 'time')!.title).toContain('seconds');
@@ -225,4 +227,28 @@ it('reviews chart exports and dismisses local previews before saving', async () 
   expect(last().querySelector('video')).toBeTruthy();
   last().close();
   expect(await movie).toBe(false);
+});
+
+it('opens active days for month selections, preserving exact day drilldowns', () => {
+  const panel = explore(
+    dataset([
+      act({ at: at(2024, 7, 15) }),
+      act({ at: at(2024, 10, 17) }),
+      act({ at: at(2025, 1, 1) }),
+    ]),
+    'all',
+    vi.fn(),
+  );
+  expect(panel.querySelector('select')!.value).toBe('2024');
+  const month = panel.querySelector('.x-calendar select') as HTMLSelectElement;
+  month.selectedIndex = 9;
+  month.dispatchEvent(new Event('change'));
+  const chosen = () => panel.querySelector('.x-grid [aria-pressed=true]')!.textContent;
+  expect(chosen()).toBe('17');
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  panel.querySelectorAll<HTMLButtonElement>('.bars button')[6]!.click();
+  expect(chosen()).toBe('15');
+  panel.querySelector<HTMLButtonElement>('.annual button')!.click();
+  expect(chosen()).toBe('1');
+  expect(panel.querySelector('.x-calendar strong')!.textContent).toBe('0');
 });

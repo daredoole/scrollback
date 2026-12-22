@@ -74,6 +74,10 @@ function toActivity(kind: Kind, item: Obj): Activity | undefined {
   const activity: Activity = { platform: 'tiktok', kind, at };
   const url = safeHttpUrl(pick(item, ['link', 'videolink', 'url']));
   if (url) activity.url = url;
+  if (kind === 'share') {
+    const method = pick(item, ['method']);
+    if (method) activity.shareMethod = method;
+  }
   const text = pick(item, ['searchterm', 'comment', 'text']);
   if (text) activity.text = text;
   const author = pick(item, ['username', 'user']);
@@ -196,6 +200,9 @@ export function parseTikTokJson(
   const walk = (node: Json): void => {
     if (!isObj(node)) return;
     for (const [key, value] of Object.entries(node)) {
+      // LIVE chat has its own schema (including sentinel CommentTime values).
+      // Its nested Comments lists are not video comments or missing export files.
+      if (/^tiktok live$/i.test(key.trim())) continue;
       if (/^direct messages?$/i.test(key.trim())) {
         // Private conversations: only ever read with explicit consent, and only video links.
         if (opts.includeDms) for (const row of parseTikTokChats(value)) activities.push(row);

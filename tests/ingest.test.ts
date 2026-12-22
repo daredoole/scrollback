@@ -215,3 +215,27 @@ it('flags unreadable watch history even when likes still parse and ignores empty
   expect(data.activities.map((a) => a.kind)).toEqual(['like']);
   expect(data.skippedFiles).toBe(1);
 });
+
+it('keeps shares by different methods and excludes unrelated LIVE comments', async () => {
+  const rows = ['copy', 'copy', 'message', undefined].map((Method) => ({
+    Date: '2024-11-02 18:00:12',
+    Link: 'https://example.org/1',
+    Method,
+  }));
+  const data = await ingestFiles([
+    file(
+      'user_data_tiktok.json',
+      json({
+        Activity: { 'Share History': { ShareHistoryList: rows } },
+        'Tiktok Live': {
+          'Watch Live History': {
+            session: { Comments: [{ CommentTime: '1969-12-31 23:59:59', RawTime: -1 }] },
+          },
+        },
+      }),
+    ),
+  ]);
+  expect(data.skippedFiles).toBeUndefined();
+  expect(data.activities.map((a) => a.kind)).toEqual(['share', 'share', 'share']);
+  expect(data.report?.duplicates).toBe(1);
+});

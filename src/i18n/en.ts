@@ -150,6 +150,7 @@ export const en = {
   'x.events': 'Recorded actions',
   'x.activity': 'Daily activity',
   'x.legend': 'Brighter days have more actions. Select a day for exact counts.',
+  'year.active': 'Days with recorded actions',
   'x.days': 'Days with views',
   'x.time': 'Estimated time',
   'x.sessions': 'Watch sessions',
@@ -291,7 +292,7 @@ export const en = {
   'coverage.partial':
     ' Your export’s watch history only covers {from} to {to}, so the real number is likely higher.',
   'time.eyebrow': 'Time in the feed',
-  'time.title': '{unit} of scrolling',
+  'time.title': '{unit} of scrolling (estimated)',
   'time.body': '{comparison} (Estimated from the gaps between videos.)',
   'time.ring': 'of every minute, day and night, from {from} to {to}',
   'distance.eyebrow': 'Your thumb traveled',

@@ -16,6 +16,7 @@ import {
   analyzeWatches,
   calendarSpan,
   availableYears,
+  yearCoverage,
   ENGAGED,
   span,
   startOfDay,
@@ -84,8 +85,16 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
   const view = prepareViewing(data.activities);
   const years = availableYears(data.activities);
   const year = select(t('ready.pickLabel'), years.map(String));
-  if (scope !== 'all') year.value = String(scope);
+  const coverage = yearCoverage(data.activities, years);
+  Array.from(year.options).forEach((option, i) => {
+    const y = years[i]!;
+    option.value = String(y);
+    option.textContent = y + ' · ' + t('unit.day', { count: coverage.days.get(y)!.size });
+  });
+  year.value = String(scope === 'all' ? coverage.preferred : scope);
   const platform = select(t('x.platform'), [t('x.both'), ...apps.map(appName)]);
+  const single = apps.findIndex((p) => data.activities.every((a) => a.platform === p));
+  if (single >= 0) platform.selectedIndex = single + 1;
   const close = h('button', { class: 'btn btn-ghost', type: 'button' }, '← ' + t('x.back'));
   close.onclick = back;
   const body = h('div', { class: 'x-body' });
@@ -162,7 +171,6 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
     });
   };
   pages.forEach((key, i) => tabs.append(action(t(key), () => choose(i))));
-  let chosen: Date | undefined;
   const render = () => {
     const y = Number(year.value);
     const filter = apps[platform.selectedIndex - 1];
@@ -190,7 +198,17 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
       if (!daily.has(date)) daily.set(date, []);
       daily.get(date)!.push(a);
     }
-    const peak = [...daily].sort((a, b) => b[1].length - a[1].length)[0];
+    const monthTotals = Array<number>(12).fill(0);
+    const monthPeaks = new Map<number, number>();
+    for (const [date, list] of daily) {
+      const m = new Date(date).getMonth();
+      monthTotals[m]! += list.length;
+      const best = monthPeaks.get(m);
+      if (best === undefined || list.length > daily.get(best)!.length) monthPeaks.set(m, date);
+    }
+    const peak = [...monthPeaks.values()].sort(
+      (a, b) => daily.get(b)!.length - daily.get(a)!.length,
+    )[0];
     const hourNames = Array.from({ length: 24 }, (_, h) => formatHour(h));
     const month = select(
       t('x.month'),
@@ -203,7 +221,7 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
       month.selectedIndex = date.getMonth();
       const first = new Date(y, date.getMonth(), 1);
       const offset = (first.getDay() + 6) % 7;
-      const max = peak?.[1].length ?? 1;
+      const max = peak === undefined ? 1 : daily.get(peak)!.length;
       grid.replaceChildren(...weekdaysShort().map((s) => h('span', {}, s)));
       for (let i = 0; i < offset; i++) grid.append(h('span'));
       for (let i = 1; i <= new Date(y, date.getMonth() + 1, 0).getDate(); i++) {
@@ -224,7 +242,6 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
         );
         btn.disabled = d < firstDate || d > lastDate;
         btn.onclick = () => {
-          chosen = d;
           grid.querySelector('[aria-pressed=true]')!.setAttribute('aria-pressed', 'false');
           btn.setAttribute('aria-pressed', 'true');
           const list = daily.get(n) ?? [];
@@ -271,8 +288,9 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
         if (n === date.getTime()) btn.click();
       }
     };
-    month.onchange = () => draw(new Date(y, month.selectedIndex, 1));
-    draw(chosen?.getFullYear() === y ? chosen : new Date(peak?.[0] ?? +firstDate));
+    const openMonth = (m: number) => new Date(monthPeaks.get(m) ?? +new Date(y, m, 1));
+    month.onchange = () => draw(openMonth(month.selectedIndex));
+    draw(new Date(peak ?? +firstDate));
     const range = (list: Activity[]) => {
       const bounds = span(list);
       return bounds
@@ -345,11 +363,17 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
       hour: 'numeric',
       minute: '2-digit',
     });
-    const plots = patterns(y, daily, intervals, (d) => {
-      plots.querySelector<HTMLButtonElement>('.expanded > button')?.click();
-      draw(d);
-      detail.scrollIntoView({ block: 'nearest' });
-    });
+    const plots = patterns(
+      y,
+      daily,
+      intervals,
+      (d) => {
+        plots.querySelector<HTMLButtonElement>('.expanded > button')?.click();
+        draw(d);
+        detail.scrollIntoView({ block: 'nearest' });
+      },
+      openMonth,
+    );
     const description = from.value + ' – ' + to.value + ' · ' + platform.value;
     plots.querySelector('.plot')!.append(action('↓ PNG', () => fingerprint(y, description, daily)));
     plots.querySelectorAll<HTMLButtonElement>('.annual button').forEach((b, i) => {
@@ -357,6 +381,7 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
       b.disabled = d < firstDate || d > lastDate;
     });
     Array.from(month.options).forEach((op, i) => {
+      op.textContent += ' · ' + formatInt(monthTotals[i]!);
       op.disabled = i < firstDate.getMonth() || i > lastDate.getMonth();
     });
     plots.querySelectorAll<HTMLButtonElement>('.bars button').forEach((b, i) => {
@@ -460,6 +485,17 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
           'div',
           {},
           h('header', {}, h('h3', {}, t('x.activity')), month),
+          h(
+            'p',
+            { class: 'year-summary' },
+            t('x.events') +
+              ' · ' +
+              formatInt(monthTotals.reduce((sum, n) => sum + n, 0)) +
+              '  ·  ' +
+              t('x.days') +
+              ' · ' +
+              formatInt(new Set(watches.map(day)).size),
+          ),
           grid,
           h('p', {}, t('x.legend')),
         ),
@@ -580,7 +616,6 @@ export function explore(data: Dataset, scope: Scope, back: () => void, clear = b
       from.value > to.value
     )
       resetDates();
-    chosen = undefined;
     render();
   };
 

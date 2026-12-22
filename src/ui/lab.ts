@@ -109,6 +109,7 @@ export function patterns(
   daily: Map<number, Activity[]>,
   intervals: Array<[number, number]>,
   pick: (d: Date) => void,
+  openMonth: (m: number) => Date,
 ) {
   const days: Date[] = [];
   for (let d = 1; new Date(y, 0, d).getFullYear() === y; d++) days.push(new Date(y, 0, d));
@@ -160,7 +161,7 @@ export function patterns(
     t('lab.monthly'),
     monthNames.map((m, i) => [m, totals[i]!]),
     'bars',
-    (i) => pick(new Date(y, i, 1)),
+    (i) => pick(openMonth(i)),
   );
   const first = annual.querySelector('.matrix')!.firstElementChild as HTMLElement;
   first.style.gridRowStart = String(((days[0]!.getDay() + 6) % 7) + 1);

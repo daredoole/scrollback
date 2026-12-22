@@ -130,6 +130,22 @@ export function availableYears(activities: readonly Activity[]): number[] {
   return [...new Set(activities.map((a) => new Date(a.at).getFullYear()))].sort((a, b) => b - a);
 }
 
+/** Prefer broad local-day coverage over a short burst at the end of an export.
+ * Years are newest first, so equal coverage keeps the more recent year. */
+export function yearCoverage(activities: readonly Activity[], years: number[]) {
+  const days = new Map(years.map((y) => [y, new Set<number>()]));
+  const hasWatches = activities.some((a) => a.kind === 'watch');
+  for (const a of activities) {
+    if (hasWatches ? a.kind !== 'watch' : !ENGAGED.has(a.kind)) continue;
+    const d = new Date(a.at);
+    days.get(d.getFullYear())!.add(d.setHours(0, 0, 0, 0));
+  }
+  const preferred = years.reduce((best, y) =>
+    days.get(y)!.size > days.get(best)!.size ? y : best,
+  );
+  return { preferred, days, hasWatches };
+}
+
 export function startOfDay(ms: number): number {
   const d = new Date(ms);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();

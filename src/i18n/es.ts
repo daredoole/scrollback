@@ -150,6 +150,7 @@ const es: Catalog = {
   'x.events': 'Acciones registradas',
   'x.activity': 'Actividad diaria',
   'x.legend': 'Más brillo indica más acciones. Elige un día para ver las cifras.',
+  'year.active': 'Días con actividad registrada',
   'x.days': 'Días con vistas',
   'x.time': 'Tiempo estimado',
   'x.sessions': 'Sesiones',
@@ -291,7 +292,7 @@ const es: Catalog = {
   'coverage.partial':
     ' El historial de tu exportación solo cubre del {from} al {to}, así que la cifra real probablemente es mayor.',
   'time.eyebrow': 'Tiempo en el feed',
-  'time.title': '{unit} de scroll',
+  'time.title': '{unit} de scroll (estimación)',
   'time.body': '{comparison} (Estimado a partir de las pausas entre videos.)',
   'time.ring': 'de cada minuto, de día y de noche, del {from} al {to}',
   'distance.eyebrow': 'Tu pulgar recorrió',

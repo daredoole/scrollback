@@ -7,20 +7,22 @@ Everything else in an export (media, login history, ads data) is ignored and nev
 One file: `user_data_tiktok.json` (older exports: `user_data.json`). Sections are matched by name anywhere in the tree,
 so both the `Activity` and `Your Activity` layouts work.
 
-| Section (aliases)                     | Becomes  | Fields used          |
-| ------------------------------------- | -------- | -------------------- |
-| Watch History, Video Browsing History | watch    | `Date`, `Link`       |
-| Like List, Likes                      | like     | `Date`, `Link`       |
-| Favorite Videos                       | save     | `Date`, `Link`       |
-| Share History                         | share    | `Date`, `Link`       |
-| Searches, Search History              | search   | `Date`, `SearchTerm` |
-| Comments                              | comment  | `Date`, `Comment`    |
-| Videos, Posts                         | post     | `Date`, `Link`       |
-| Following List                        | follow   | `Date`, `UserName`   |
-| Follower List, Fans List              | follower | `Date`, `UserName`   |
-| Favorite Hashtags                     | hashtag  | `Date`, `Link`       |
-| Chat History (opt-in)                 | dm       | `Date`, `Content`    |
-| Profile → `userName`                  | username |                      |
+| Section (aliases)                     | Becomes  | Fields used              |
+| ------------------------------------- | -------- | ------------------------ |
+| Watch History, Video Browsing History | watch    | `Date`, `Link`           |
+| Like List, Likes                      | like     | `Date`, `Link`           |
+| Favorite Videos                       | save     | `Date`, `Link`           |
+| Share History                         | share    | `Date`, `Link`, `Method` |
+| Searches, Search History              | search   | `Date`, `SearchTerm`     |
+| Comments                              | comment  | `Date`, `Comment`        |
+| Videos, Posts                         | post     | `Date`, `Link`           |
+| Following List                        | follow   | `Date`, `UserName`       |
+| Follower List, Fans List              | follower | `Date`, `UserName`       |
+| Favorite Hashtags                     | hashtag  | `Date`, `Link`           |
+| Chat History (opt-in)                 | dm       | `Date`, `Content`        |
+| Profile → `userName`                  | username |                          |
+
+TikTok LIVE chat is excluded from video comments. Shares with different methods are counted separately even when the link and timestamp match.
 
 Dates are `YYYY-MM-DD HH:MM:SS` with no offset. TikTok doesn't document the time zone; Scrollback assumes UTC (the community consensus, and consistent with real exports we've seen) and converts to the viewer's local time for hours, weekdays and streaks. The legacy **TXT** export (`Watch History.txt`, `Likes.txt`, …) is parsed from its
 `Key: value` blocks.

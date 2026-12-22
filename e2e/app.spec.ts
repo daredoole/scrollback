@@ -434,3 +434,44 @@ test.describe('search visibility', () => {
     expect(JSON.parse(schema!)).toMatchObject({ '@type': 'WebApplication', name: 'Scrollback' });
   });
 });
+
+test('year rollover shows the full activity chart and keeps the story inside its frame', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const VideoList = ['2024-07-05', '2024-10-11', '2024-10-11', '2025-01-01'].map((date, i) => ({
+    Date: date + ' 12:00:0' + i,
+  }));
+  await page.locator('#file-input').setInputFiles({
+    name: 'user_data_tiktok.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        Activity: { 'Video Browsing History': { VideoList } },
+        Profile: { 'Profile Information': { ProfileMap: { userName: 'long_sample_name_42' } } },
+      }),
+    ),
+  });
+  await expect(page.locator('#scope-2024')).toBeChecked();
+  await page.locator('[data-action=explore]').click();
+  await page.locator('.lab-nav button').nth(1).click();
+  await expect(page.locator('.annual button')).toHaveCount(366);
+  expect(
+    await page.locator('.annual').evaluate((el) => el.scrollWidth <= el.parentElement!.clientWidth),
+  ).toBe(true);
+  await expect(page.locator('.x-calendar strong')).toHaveText('2');
+  await page.locator('.x-controls button').click();
+  await page.locator('[data-action=play]').click();
+  const slide = page.locator('.slide:not(.is-leaving)');
+  await expect(slide.locator('.big-text')).toContainText('long_sample_name_42');
+  const fits = () =>
+    slide.evaluate(
+      (el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
+    );
+  expect(await fits()).toBe(true);
+  for (let i = 0; i < 20 && (await slide.getAttribute('data-slide')) !== 'peak-day'; i++)
+    await page.keyboard.press('ArrowRight');
+  await expect(slide).toHaveAttribute('data-slide', 'peak-day');
+  expect(await fits()).toBe(true);
+});

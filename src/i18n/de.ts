@@ -150,6 +150,7 @@ const de: Catalog = {
   'x.events': 'Erfasste Aktionen',
   'x.activity': 'Tägliche Aktivität',
   'x.legend': 'Heller bedeutet mehr Aktionen. Wähle einen Tag für genaue Zahlen.',
+  'year.active': 'Tage mit erfassten Aktionen',
   'x.days': 'Tage mit Aufrufen',
   'x.time': 'Geschätzte Zeit',
   'x.sessions': 'Sitzungen',
@@ -291,7 +292,7 @@ const de: Catalog = {
   'coverage.partial':
     ' Der Wiedergabeverlauf deines Exports reicht nur von {from} bis {to}, die echte Zahl ist also wahrscheinlich höher.',
   'time.eyebrow': 'Zeit im Feed',
-  'time.title': '{unit} Scrollen',
+  'time.title': '{unit} Scrollen (geschätzt)',
   'time.body': '{comparison} (Geschätzt aus den Abständen zwischen Videos.)',
   'time.ring': 'jeder Minute, Tag und Nacht, vom {from} bis {to}',
   'distance.eyebrow': 'Dein Daumen ist gereist',

@@ -515,3 +515,42 @@ it('cancels import and clears in-memory data from Explore', async () => {
   buttons.find((b) => b.textContent === 'Clear my data')!.click();
   expect(app.dataset).toBeNull();
 });
+
+it('opens the best-covered watch year while keeping the January tail selectable', async () => {
+  const rows = ['2024-07-08', '2024-10-14', '2025-01-01', '2025-01-01', '2025-01-01'].map(
+    (date, i) => ({ Date: date + ' 12:00:0' + i }),
+  );
+  await app.handleFiles([
+    file(
+      'user_data_tiktok.json',
+      JSON.stringify({ Activity: { 'Video Browsing History': { VideoList: rows } } }),
+    ),
+  ]);
+  const ready = els().ready;
+  expect(ready.querySelector<HTMLInputElement>('input:checked')!.value).toBe('2024');
+  expect(ready.querySelector('label[for=scope-2024] small')!.textContent).toBe('2 days');
+  ready.querySelector<HTMLButtonElement>('[data-action=explore]')!.click();
+  const year = ready.querySelector('select')!;
+  expect(year.value).toBe('2024');
+  year.value = '2025';
+  year.dispatchEvent(new Event('change'));
+  expect(ready.querySelector('.x-calendar strong')!.textContent).toBe('3');
+  ready.querySelector<HTMLButtonElement>('.x-controls button')!.click();
+  ready.querySelector<HTMLInputElement>('#scope-2025')!.click();
+  ready.querySelector<HTMLButtonElement>('[data-action=play]')!.click();
+  expect(document.querySelector('.slide')!.textContent).toContain('2025');
+});
+
+it('uses recorded action days when an export has no watch history', async () => {
+  const rows = ['2024-02-29', '2024-03-01', '2025-01-01'].map((day) => ({
+    Date: day + ' 12:00:00',
+  }));
+  await app.handleFiles([
+    file(
+      'user_data_tiktok.json',
+      JSON.stringify({ Activity: { 'Like List': { ItemFavoriteList: rows } } }),
+    ),
+  ]);
+  expect(els().ready.querySelector('.year-guide')!.textContent).toBe('Days with recorded actions');
+  expect(els().ready.querySelector<HTMLInputElement>('input:checked')!.value).toBe('2024');
+});

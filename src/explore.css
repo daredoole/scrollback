@@ -950,3 +950,26 @@
   font-size: 13px;
   margin: 4px 0 10px;
 }
+
+/* Show the complete year before zooming, even on narrow phone screens. */
+.plot:not(.expanded) :is(.annual, .hours, .bars, .axis) {
+  min-width: 0;
+}
+.plot:not(.expanded) .annual {
+  gap: clamp(1px, 0.25vw, 3px);
+}
+.plot:not(.expanded) .annual button {
+  border-radius: 22%;
+}
+.plot:not(.expanded) .bars {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+@media (max-width: 520px) {
+  .plot:not(.expanded) .axis,
+  .plot:not(.expanded) .bars button {
+    font-size: clamp(9px, 2.6vw, 12px);
+  }
+  .plot:not(.expanded) .annual button {
+    aspect-ratio: 0.55;
+  }
+}

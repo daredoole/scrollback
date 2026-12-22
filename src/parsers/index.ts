@@ -167,7 +167,7 @@ export function dedupe(activities: Activity[]): Activity[] {
     const a = out[i]!;
     if (a.at !== out[i - 1]?.at) seen.clear();
     if (a.at === out[i - 1]?.at || a.at === out[i + 1]?.at) {
-      const key = JSON.stringify([a.platform, a.kind, a.url, a.text, a.author]);
+      const key = JSON.stringify([a.platform, a.kind, a.url, a.text, a.author, a.shareMethod]);
       if (seen.has(key)) continue;
       seen.add(key);
     }

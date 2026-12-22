@@ -690,10 +690,7 @@
 
 .slide .big-text {
   white-space: normal;
-  overflow-wrap: break-word;
-}
-
-.slide .big-text {
+  overflow-wrap: anywhere;
   font-stretch: 112%;
   font-size: min(17cqw, 6rem);
   line-height: 0.92;
@@ -706,6 +703,11 @@
 .slide .big-text.is-xlong {
   font-size: min(9.4cqw, 3.4rem);
   line-height: 0.98;
+}
+
+.slide[data-slide='intro'] .big-text.is-long,
+.slide[data-slide='peak-day'] .big-text {
+  font-size: min(10cqw, 5.5cqh);
 }
 
 .slide .title {
@@ -729,6 +731,8 @@
 
 /* Word-by-word mask reveal. */
 .w {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   display: inline-block;
   overflow: hidden;
   vertical-align: top;
@@ -943,7 +947,8 @@
 
 /* Month calendar */
 .viz-cal {
-  margin: 16px 0 0;
+  width: min(100%, 42cqh);
+  margin: 12px auto 0;
   padding: 14px 14px 16px;
   border-radius: 24px;
   background: var(--glass);
