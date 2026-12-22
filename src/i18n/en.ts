@@ -164,9 +164,9 @@ export const en = {
   'x.method': 'How we calculate this',
   'x.math':
     'Days use local time. With 20 or more gaps of 1–180 s per app in the full import, we use the median for the last view and triple the 75th percentile for the cap. Long gaps taper toward the last-view estimate. Overlaps count once. The calendar includes views, likes, saves, shares, comments, searches and hashtags.',
-  'doc.title': 'Scrollback · Your year in scroll, for TikTok & Instagram Reels',
+  'doc.title': 'TikTok Wrapped & Instagram Reels Stats | Scrollback',
   'doc.description':
-    'A private, open-source Wrapped for your TikTok and Instagram Reels data. Upload your export, get your year in scroll. Everything happens in your browser. Nothing is uploaded.',
+    'Make a free TikTok Wrapped or Instagram Reels recap from your watch history. See video counts, estimated watch time and top creators. Your files stay on your device.',
   'nav.skip': 'Skip to upload',
   'nav.home': 'Scrollback home',
   'nav.primary': 'Primary',
@@ -179,7 +179,7 @@ export const en = {
   'hero.title1': 'Your year',
   'hero.title2': 'in scroll.',
   'hero.lede':
-    'Drop in your data export and get a gorgeous, shareable story of everything you watched, liked, and searched. Your data never leaves this device.',
+    'Turn your TikTok or Instagram Reels watch history into a shareable recap. See how many videos you watched and when you scrolled most. Your files stay on this device.',
   'drop.title': 'Drop your TikTok or Instagram export',
   'drop.or': 'or',
   'drop.browse': 'browse files',
@@ -204,7 +204,7 @@ export const en = {
   'steps.2.body': 'Use the .zip exactly as you downloaded it. Large Instagram exports are fine.',
   'steps.3.title': 'Relive & share',
   'steps.3.body': 'Tap through your story, then save a story-sized card or video to post anywhere.',
-  'guides.title': 'How to get your data',
+  'guides.title': 'How to download your TikTok or Instagram data',
   'guides.lede':
     'Ask each app for a copy of your data, wait for it to be prepared, then drop the ZIP here. Use JSON, not HTML, or there’s nothing to read.',
   'guides.note': '',
@@ -532,9 +532,12 @@ export const en = {
   'error.canvas': 'Canvas is not available in this browser.',
   'error.image': 'Could not create image.',
   'error.video': 'This browser can’t record video. Try Chrome, Edge or Safari.',
-  'faq.reels.q': 'Does it work with Instagram Reels?',
+  'faq.tiktok.q': 'How do I make my TikTok Wrapped?',
+  'faq.tiktok.a':
+    'Download your TikTok data in JSON format, then open the ZIP in Scrollback. Your recap covers the watch history in the file. You can save a share card or video without signing in to Scrollback.',
+  'faq.reels.q': 'How can I see my Instagram Reels watch stats?',
   'faq.reels.a':
-    'Yes. Scrollback reads Reels and videos watched, likes (including story likes), saves, comments, searches, followers, following, interest topics and your own posted Reels from an Instagram JSON export. Drop TikTok and Instagram together for a combined story.',
+    'Request an Instagram export in JSON format and select all the ZIP files together in Scrollback. You’ll see how many videos you watched, your busiest hours and estimated watch time. Instagram groups Reels with other watched videos, so the total can include both.',
   'faq.time.q': 'How is watch time calculated?',
   'faq.time.a':
     'We estimate viewing from timestamps. Pauses and missing history make exact playback time unknowable. Explore shows the assumptions and a range.',

@@ -191,9 +191,9 @@ src/
 
 1. Fork this repo (any name works because the build uses relative paths).
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
-3. Push to `main`. The [deploy workflow](.github/workflows/deploy.yml) runs the full check (lint, types, 100% coverage) and the Playwright e2e suite before it builds and publishes, and it sets the absolute social-preview URL automatically.
+3. Push to `main`. The [deploy workflow](.github/workflows/deploy.yml) runs the full check (lint, types, 100% coverage) and the Playwright e2e suite before it builds and publishes, and it sets the canonical URL, social preview URLs and `sitemap.xml` automatically.
 
-Any static host works too: upload `dist/`. For an even stronger guarantee, also send the CSP from [`vite.config.ts`](vite.config.ts) as an HTTP header.
+For another static host, run `SITE_URL=https://example.org/scrollback/ npm run build` with your public URL and publish `dist/`. Submit the deployed `sitemap.xml` in Google Search Console. On a project subpath, only the host’s root `/robots.txt` controls crawling. For an even stronger guarantee, also send the CSP from [`vite.config.ts`](vite.config.ts) as an HTTP header.
 
 ## Contributing
 

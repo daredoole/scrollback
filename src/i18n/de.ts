@@ -544,6 +544,9 @@ const de: Catalog = {
   'error.image': 'Das Bild konnte nicht erstellt werden.',
   'error.video':
     'Dieser Browser kann kein Video aufnehmen. Versuch es mit Chrome, Edge oder Safari.',
+  'faq.tiktok.q': 'Wie erstelle ich mein TikTok Wrapped?',
+  'faq.tiktok.a':
+    'Lade deine TikTok-Daten im JSON-Format herunter und öffne die ZIP-Datei in Scrollback. Dein Rückblick basiert auf dem Wiedergabeverlauf in der Datei. Du kannst eine Karte oder ein Video ohne Anmeldung bei Scrollback speichern.',
   'faq.reels.q': 'Funktioniert es mit Instagram Reels?',
   'faq.reels.a':
     'Ja. Scrollback liest angesehene Reels und Videos, Likes (auch auf Storys), Gespeichertes, Kommentare, Suchen, Follower, gefolgte Accounts, Interessen und deine eigenen Reels aus einem Instagram-JSON-Export. Lade TikTok und Instagram zusammen für eine gemeinsame Story.',

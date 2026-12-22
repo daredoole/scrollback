@@ -30,12 +30,25 @@ export const CSP = [
 function productionHtml(): Plugin {
   // Social previews need an absolute image URL; CI passes the Pages URL in.
   const siteUrl = process.env.SITE_URL;
+  const site = siteUrl ? new URL(siteUrl.replace(/\/?$/, '/')).href : undefined;
   return {
     name: 'scrollback-production-html',
     apply: 'build',
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
+        if (site) {
+          const location = site.replaceAll('&', '&amp;');
+          this.emitFile({
+            type: 'asset',
+            fileName: 'sitemap.xml',
+            source: `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${location}</loc></url>
+</urlset>
+`,
+          });
+        }
         const assets = [
           'favicon.svg',
           'site.webmanifest',
@@ -66,8 +79,7 @@ function productionHtml(): Plugin {
         '<meta charset="UTF-8" />',
         `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
       );
-      if (siteUrl) {
-        const site = new URL(siteUrl).href;
+      if (site) {
         out = out
           .replaceAll('content="og.jpg"', `content="${new URL('og.jpg', site).href}"`)
           .replace(

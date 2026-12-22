@@ -417,3 +417,20 @@ test('partial watch history and rapid repeats stay visible through the recap', a
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.slide:not(.is-leaving)')).toContainText('Limited timing data');
 });
+
+test.describe('search visibility', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('serves the recap description and guides without JavaScript', async ({ page }) => {
+    await page.goto('./');
+    await expect(page).toHaveTitle(/TikTok Wrapped.*Instagram Reels.*Scrollback/);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      'content',
+      /watch history/,
+    );
+    await expect(page.locator('#get-data h2')).toContainText('TikTok or Instagram');
+    await expect(page.locator('#faq')).toContainText('TikTok Wrapped');
+    const schema = await page.locator('script[type="application/ld+json"]').textContent();
+    expect(JSON.parse(schema!)).toMatchObject({ '@type': 'WebApplication', name: 'Scrollback' });
+  });
+});

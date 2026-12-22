@@ -5,18 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="dark" />
-    <meta name="robots" content="index, follow, noai, noimageai" />
+    <meta name="robots" content="index, follow, max-image-preview:large, noai, noimageai" />
     <meta name="theme-color" content="#07060b" />
-    <title>Scrollback · Your year in scroll, for TikTok &amp; Instagram Reels</title>
+    <title>TikTok Wrapped &amp; Instagram Reels Stats | Scrollback</title>
     <meta
       name="description"
       data-i18n-attr="content: doc.description"
-      content="A private, open-source Wrapped for your TikTok and Instagram Reels data. Upload your export, get your year in scroll. Everything happens in your browser. Nothing is uploaded."
+      content="Make a free TikTok Wrapped or Instagram Reels recap from your watch history. See video counts, estimated watch time and top creators. Your files stay on your device."
     />
-    <meta property="og:title" content="Scrollback · Your year in scroll" />
+    <meta property="og:title" content="TikTok Wrapped &amp; Instagram Reels Stats | Scrollback" />
     <meta
       property="og:description"
-      content="A private Wrapped for TikTok and Instagram Reels. 100% in your browser."
+      content="See your watch history as a shareable recap. Free, private and entirely in your browser."
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="og.jpg" />
@@ -31,6 +31,18 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="site.webmanifest" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Scrollback",
+        "description": "Create a private recap of your TikTok and Instagram Reels watch history in your browser.",
+        "applicationCategory": "EntertainmentApplication",
+        "operatingSystem": "Any",
+        "inLanguage": ["en", "es", "pt", "fr", "de"],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#upload" data-i18n="nav.skip">Skip to upload</a>
@@ -85,8 +97,8 @@
             >
           </h1>
           <p class="lede" data-i18n="hero.lede">
-            Drop in your data export and get a gorgeous, shareable story of everything you watched,
-            liked, and searched. Your data never leaves this device.
+            Turn your TikTok or Instagram Reels watch history into a shareable recap. See how many
+            videos you watched and when you scrolled most. Your files stay on this device.
           </p>
 
           <div id="upload" class="upload">
@@ -239,7 +251,7 @@
 
       <section id="get-data" class="guides" aria-labelledby="guides-title">
         <h2 id="guides-title" class="section-title" data-i18n="guides.title">
-          How to get your data
+          How to download your TikTok or Instagram data
         </h2>
         <p class="guides-lede" data-i18n="guides.lede">
           Ask each app for a copy of your data, wait for it to be prepared, then drop the ZIP here.
@@ -403,11 +415,20 @@
         <h2 id="faq-title" class="section-title" data-i18n="faq.title">Questions</h2>
         <p class="i18n-note" data-i18n="faq.note" data-i18n-hide-empty hidden></p>
         <details>
-          <summary data-i18n="faq.reels.q">Does it work with Instagram Reels?</summary>
+          <summary data-i18n="faq.tiktok.q">How do I make my TikTok Wrapped?</summary>
+          <p data-i18n="faq.tiktok.a">
+            Download your TikTok data in JSON format, then open the ZIP in Scrollback. Your recap
+            covers the watch history in the file. You can save a share card or video without signing
+            in to Scrollback.
+          </p>
+        </details>
+        <details>
+          <summary data-i18n="faq.reels.q">How can I see my Instagram Reels watch stats?</summary>
           <p data-i18n="faq.reels.a">
-            Yes. Scrollback reads Reels and videos watched, likes (including story likes), saves,
-            comments, searches, followers, following, interest topics and your own posted Reels from
-            an Instagram JSON export. Drop TikTok and Instagram together for a combined story.
+            Request an Instagram export in JSON format and select all the ZIP files together in
+            Scrollback. You’ll see how many videos you watched, your busiest hours and estimated
+            watch time. Instagram groups Reels with other watched videos, so the total can include
+            both.
           </p>
         </details>
         <details>

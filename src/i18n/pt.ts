@@ -528,6 +528,9 @@ const pt: Catalog = {
   'error.canvas': 'O canvas não está disponível neste navegador.',
   'error.image': 'Não foi possível criar a imagem.',
   'error.video': 'Este navegador não grava vídeo. Tente Chrome, Edge ou Safari.',
+  'faq.tiktok.q': 'Como criar meu TikTok Wrapped?',
+  'faq.tiktok.a':
+    'Baixe seus dados do TikTok em formato JSON e abra o ZIP no Scrollback. A retrospectiva usa o histórico de visualizações do arquivo. Você pode salvar um cartão ou vídeo sem fazer login no Scrollback.',
   'faq.reels.q': 'Funciona com Instagram Reels?',
   'faq.reels.a':
     'Sim. O Scrollback lê Reels e vídeos assistidos, curtidas (inclusive de stories), salvos, comentários, pesquisas, seguidores, quem você segue, temas de interesse e seus próprios Reels de uma exportação JSON do Instagram. Solte TikTok e Instagram juntos para uma história combinada.',
